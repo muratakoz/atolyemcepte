@@ -35,20 +35,24 @@ Admin modal: Per-material price, Machine Hourly Rate, Base Machining Speed.
 
 ## Implemented (2026-02)
 - Industrial dark UI with glass-cards, neon accents, CSS grid background, Exo 2 + IBM Plex Sans + JetBrains Mono fonts.
-- Input panel: 3 dimension fields, material Select, complexity segmented control.
+- Input panel: 3 dimension fields, material Select (grouped by category), complexity segmented control.
+- **Expanded material catalog — 18 items across 4 categories**:
+  - Metaller (9): Alüminyum 6061 / 7075, İmalat Çeliği 1050, Paslanmaz 304 / 316, Pirinç MS58, Bakır (Saf), Titanyum Grade 5, Pik Döküm
+  - Plastikler / Mühendislik (5): Kestamid, Delrin (POM), Teflon (PTFE), Fiber (Pertinaks), Pleksi (Akrilik)
+  - Ahşap (2): MDF, Sert Ağaç (Meşe/Ceviz)
+  - Cam ve Şeffaf (2): Polikarbonat (Lexan), Temperli Cam
 - Customer & Project name fields (optional) rendered in PDF + WhatsApp.
-- Live-updating results bento grid (Weight / Material Cost / Time / Volume) + glowing Sale-price card + breakdown "Maliyet → Satış".
-- Admin Settings dialog: 5 material prices + hourly rate + base speed + **kâr marjı %** + **hurda payı %** + save/reset.
+- Live results bento grid (Weight / Material Cost / Time / Volume) + glowing Sale-price card + breakdown "Maliyet → Satış".
+- Admin Settings dialog: category-grouped material prices + hourly rate + base speed + **kâr marjı %** + **hurda payı %** + save/reset.
 - Profit & scrap in formula: materialCost += scrap%, salePrice = totalCost × (1 + margin%).
-- jsPDF quote generator with customer block, specs, cost→sale breakdown and large Sale Price box; TR diacritics sanitized.
-- WhatsApp share button (wa.me link) with ASCII Turkish summary (customer, project, specs, cost, margin, sale price).
-- Mobile-responsive layout (stacks at <768px).
-- Toasts via sonner for save/PDF/WhatsApp feedback.
-- 100% (30/30) frontend E2E tests passed (iteration_1 + iteration_2).
+- jsPDF quote generator with customer block, specs, cost→sale breakdown and large Sale Price box.
+- WhatsApp share (wa.me link) with ASCII Turkish summary.
+- Mobile-responsive. Sonner toasts.
+- Tests: iteration_1 30/30, iteration_2 30/30, iteration_3 10/10 — all 100%.
 
 ## Backlog
 - P1: Embed Unicode TTF in PDF for native Turkish diacritics (currently ASCII-fold).
-- P2: Persist customer/project names across reload (if desired).
+- P2: Persist customer/project across reload.
 - P2: Quote history (MongoDB backend) with list/edit/search.
 - P2: Multi-part quoting (cart of parts in one PDF).
 - P2: Tolerance/surface-finish multipliers, setup & programming time.
