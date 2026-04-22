@@ -1,0 +1,127 @@
+{
+  "project_name": "CNC Quoting & Estimation Dashboard",
+  "theme": "dark",
+  "archetype": "7 (Electric & Neon) + Industrial Futuristic",
+  "emotional_tone": "Professional, instant, precise, high-end command center",
+  "colors": {
+    "background": {
+      "base": "bg-slate-950",
+      "hex": "#020617"
+    },
+    "surface": {
+      "glass": "bg-slate-900/60",
+      "solid": "bg-slate-900",
+      "elevated": "bg-slate-800/80"
+    },
+    "accents": {
+      "primary": "sky-500",
+      "primary_hex": "#0ea5e9",
+      "primary_glow": "drop-shadow-[0_0_8px_rgba(14,165,233,0.5)]",
+      "secondary": "orange-500",
+      "secondary_hex": "#f97316",
+      "secondary_glow": "drop-shadow-[0_0_8px_rgba(249,115,22,0.5)]"
+    },
+    "text": {
+      "primary": "text-slate-50",
+      "secondary": "text-slate-400",
+      "muted": "text-slate-500",
+      "accent_blue": "text-sky-400",
+      "accent_orange": "text-orange-400"
+    },
+    "borders": {
+      "subtle": "border-slate-800",
+      "glass": "border-white/10",
+      "active": "border-sky-500/50",
+      "warning": "border-orange-500/50"
+    }
+  },
+  "typography": {
+    "fonts": {
+      "heading": "Exo 2",
+      "body": "IBM Plex Sans",
+      "mono": "JetBrains Mono"
+    },
+    "scales": {
+      "h1": "text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight",
+      "h2": "text-xl sm:text-2xl font-bold tracking-tight",
+      "h3": "text-lg font-semibold",
+      "body": "text-base leading-relaxed",
+      "data_large": "text-4xl sm:text-5xl font-mono font-bold tracking-tighter",
+      "label": "text-xs font-mono uppercase tracking-[0.2em] text-slate-400"
+    },
+    "install_instructions": "Import 'Exo 2', 'IBM Plex Sans', and 'JetBrains Mono' from Google Fonts in index.css"
+  },
+  "spacing_and_layout": {
+    "philosophy": "The 'Control Room' Grid Protocol",
+    "container": "p-4 sm:p-6 md:p-8 max-w-[1600px] mx-auto min-h-screen",
+    "grid_system": {
+      "base": "grid grid-cols-1 md:grid-cols-12 gap-6",
+      "input_section": "md:col-span-7 lg:col-span-8 space-y-6",
+      "results_section": "md:col-span-5 lg:col-span-4 space-y-6 flex flex-col"
+    },
+    "card_padding": "p-6"
+  },
+  "surface_strategies": {
+    "main_cards": "Crystal Glassmorphism: backdrop-blur-xl bg-slate-900/60 border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.12)] rounded-xl",
+    "data_cards": "Retro-Futurism/Terminal: bg-slate-950/80 border border-slate-800 rounded-lg p-5 relative overflow-hidden",
+    "total_quote_card": "Glowing Accent Card: bg-slate-900 border border-orange-500/40 shadow-[0_0_20px_rgba(249,115,22,0.15)] rounded-xl relative",
+    "background_effect": "Add a fixed background image (carbon fiber texture) with 10% opacity and mix-blend-overlay to enrich the slate-950 background"
+  },
+  "components": {
+    "inputs": "Shadcn UI Input: customize to bg-slate-950 border-slate-800 focus:border-sky-500 focus:ring-1 focus:ring-sky-500/50 text-slate-100",
+    "dropdowns": "Shadcn UI Select: dark mode styling matching inputs, glassmorphic dropdown list",
+    "buttons": {
+      "primary": "bg-orange-500 hover:bg-orange-400 text-slate-950 font-bold uppercase tracking-wider rounded-md transition-all shadow-[0_0_15px_rgba(249,115,22,0.4)] hover:shadow-[0_0_25px_rgba(249,115,22,0.6)]",
+      "secondary": "bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition-colors"
+    },
+    "complexity_toggle": "Use a custom segmented control or Shadcn Tabs customized to look like an industrial physical switch (bg-slate-950 border-slate-800 p-1 rounded-lg). Active state: bg-sky-500/20 text-sky-400 border border-sky-500/50",
+    "icons": "lucide-react (size 20 or 24, text-sky-400 or text-slate-400 depending on state)"
+  },
+  "interactions_and_motion": {
+    "hover": "Subtle border color shift (border-white/10 to border-sky-500/40) and slight transform (-translate-y-[2px]) on interactive cards",
+    "focus": "High contrast focus rings focus:ring-2 focus:ring-sky-500 focus:outline-none",
+    "real_time_data": "Wrap numeric results in Framer Motion (if available) or CSS transitions to animate value changes smoothly"
+  },
+  "specific_features_design": {
+    "header": {
+      "layout": "Flex container, logo left, admin settings button right",
+      "style": "pb-6 border-b border-white/5 mb-8"
+    },
+    "input_section": {
+      "dimensions": "3-column grid (grid-cols-3 gap-4) for L, W, H with suffix 'mm' inside the input or as a label",
+      "material": "Select component for Malzeme. Include materials: Aluminum 6061, Steel 1050, Stainless 304, Brass MS58, Kestamid",
+      "complexity": "Toggle/Tabs for Basit, Orta, Karmaşık (Simple, Moderate, Complex). Add visual icons (e.g., Circle, Hexagon, Gear) to each."
+    },
+    "results_dashboard": {
+      "layout": "Bento style. 2x2 grid for sub-metrics (Weight, Cost, Time), and 1 large full-width card for Total Quote",
+      "metrics": "Use font-mono for all numbers. Weight (Ağırlık - kg), Material Cost (Malzeme Maliyeti - ₺ or $), Machining Time (İşleme Süresi - min)",
+      "total": "Make the Total Quote (Toplam Tutar) massive. text-5xl font-mono text-orange-400 drop-shadow-[0_0_10px_rgba(249,115,22,0.5)]"
+    },
+    "admin_modal": {
+      "trigger": "Icon button (Settings/Cog) in header",
+      "content": "Glassmorphism dialog. Dense grid of inputs for Material Price/kg, Hourly Rate, Base Speed."
+    }
+  },
+  "image_urls": [
+    {
+      "url": "https://images.unsplash.com/photo-1763805508094-901f2a79ff77?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NzB8MHwxfHNlYXJjaHwxfHxkYXJrJTIwY2FyYm9uJTIwZmliZXIlMjB0ZXh0dXJlfGVufDB8fHx8MTc3NjgzMzU4MHww&ixlib=rb-4.1.0&q=85",
+      "category": "background",
+      "description": "Abstract dark metallic curves. Use as a fixed background covering the whole page with opacity-5 or opacity-10 and mix-blend-overlay to give the slate-950 a premium industrial texture."
+    }
+  ],
+  "data_testid_guidelines": {
+    "required": true,
+    "instructions": "All interactive elements (inputs, select triggers, buttons) MUST have data-testid attributes like 'dimension-length-input', 'material-select', 'complexity-moderate-tab', 'generate-pdf-btn', 'admin-settings-trigger'."
+  },
+  "instructions_to_main_agent": [
+    "Do NOT use 'Inter' font for headings. Use 'Exo 2' for headings, 'IBM Plex Sans' for body, and 'JetBrains Mono' for numbers.",
+    "Implement the 'Control Room' grid layout for the dashboard. It must utilize horizontal space efficiently.",
+    "Ensure all text remains accessible (APCA contrast). Use text-slate-50 for primary text over the dark background.",
+    "The Results Dashboard MUST be strictly real-time. Any change in inputs should instantly update the values on the right.",
+    "Use Shadcn components but strip away default Vercel/light aesthetics. Inject glassmorphic and neon border styles as defined.",
+    "UI text MUST be in Turkish as specified (e.g., 'Uzunluk', 'Genişlik', 'Yükseklik', 'Malzeme', 'Basit', 'Orta', 'Karmaşık', 'PDF Teklif Oluştur').",
+    "For the background, stack 'bg-slate-950' and the provided image URL with 'opacity-10 mix-blend-screen/overlay' to achieve the futuristic industrial look.",
+    "Follow the exact color hexes: #0ea5e9 (Sky 500) for primary tech accents and #f97316 (Orange 500) for the CTA and Total Quote highlight.",
+    "Use standard HTML inputs customized via Tailwind if Shadcn is not suited for quick numeric entry with suffixes, but prefer Shadcn Input wrapped elegantly."
+  ]
+}
