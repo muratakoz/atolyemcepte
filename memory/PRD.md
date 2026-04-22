@@ -34,27 +34,23 @@ Admin modal: Per-material price, Machine Hourly Rate, Base Machining Speed.
 - Total = MaterialCost + (Time/60 · HourlyRate)
 
 ## Implemented (2026-02)
-- Industrial dark UI with glass-cards, neon accents, CSS grid background, Exo 2 + IBM Plex Sans + JetBrains Mono fonts.
-- Input panel: 3 dimension fields, material Select (grouped by category), complexity segmented control.
-- **Expanded material catalog — 18 items across 4 categories**:
-  - Metaller (9): Alüminyum 6061 / 7075, İmalat Çeliği 1050, Paslanmaz 304 / 316, Pirinç MS58, Bakır (Saf), Titanyum Grade 5, Pik Döküm
-  - Plastikler / Mühendislik (5): Kestamid, Delrin (POM), Teflon (PTFE), Fiber (Pertinaks), Pleksi (Akrilik)
-  - Ahşap (2): MDF, Sert Ağaç (Meşe/Ceviz)
-  - Cam ve Şeffaf (2): Polikarbonat (Lexan), Temperli Cam
-- Customer & Project name fields (optional) rendered in PDF + WhatsApp.
-- Live results bento grid (Weight / Material Cost / Time / Volume) + glowing Sale-price card + breakdown "Maliyet → Satış".
-- Admin Settings dialog: category-grouped material prices + hourly rate + base speed + **kâr marjı %** + **hurda payı %** + save/reset.
-- Profit & scrap in formula: materialCost += scrap%, salePrice = totalCost × (1 + margin%).
-- jsPDF quote generator with customer block, specs, cost→sale breakdown and large Sale Price box.
-- WhatsApp share (wa.me link) with ASCII Turkish summary.
+- Industrial dark UI (glassmorphic, Exo 2/IBM Plex/JetBrains Mono, neon accents, carbon-grid bg).
+- Input panel: müşteri/proje, boyutlar, malzeme (kategori-gruplu Select), karmaşıklık.
+- **18 malzeme / 4 kategori**: Metaller (9), Plastikler/Mühendislik (4), Ahşap (2), Cam ve Şeffaf (3).
+- **Gelişmiş Hesaplama Modu toggle** (header'da): açıldığında Takım & Uç kartı + Ek İşlemler kartı görünür.
+- Takım kütüphanesi (4 uç: Kaba Boşaltma / Finiş / Matkap-Kılavuz / Özel Form); her uç için birim fiyat + ömür (adet) admin'de düzenlenir; parça başı maliyet = unitPrice/partsPerLife.
+- Ek İşlemler: Kaplama/Boya ve Lojistik/Paketleme sabit ₺ girişleri.
+- Admin Ayarları: malzeme fiyatları (kategori-gruplu), saatlik ücret (basit), **tezgah dakika maliyeti (gelişmiş)**, temel hız, kâr marjı %, hurda payı %, **vergi/KDV %**, takım kütüphanesi.
+- Formül (Advanced): `productionCost = material + machining + tooling + postProcessing`; `customerPrice = productionCost × (1+margin%) × (1+tax%)`. Simple modda formül değişmez.
+- Sonuç ekranı: kalem kalem breakdown (Hammadde / Hurda / İşçilik / Takım Aşınması + detay / Ek İşlemler + detay / Üretim Maliyeti / Kâr / Vergi), üstte Müşteri Teklif Fiyatı + altta Gerçek Maliyet.
+- PDF teklif (jsPDF): müşteri bloğu, spec, gelişmiş breakdown, Sale/Customer Price kutusu.
+- WhatsApp Paylaş: wa.me linki ile ASCII Türkçe özet (gelişmiş modda vergi + kalem detay).
 - Mobile-responsive. Sonner toasts.
-- Tests: iteration_1 30/30, iteration_2 30/30, iteration_3 10/10 — all 100%.
+- Tests: iter1 30/30 · iter2 30/30 · iter3 10/10 · iter4 15/15 — 100% overall.
 
 ## Backlog
-- P1: Embed Unicode TTF in PDF for native Turkish diacritics (currently ASCII-fold).
-- P2: Persist customer/project across reload.
-- P2: Quote history (MongoDB backend) with list/edit/search.
-- P2: Multi-part quoting (cart of parts in one PDF).
-- P2: Tolerance/surface-finish multipliers, setup & programming time.
-- P2: Currency switcher (₺/$/€) with admin-editable FX.
-- P3: CSV export, shareable link, printable estimate.
+- P1: PDF'te Unicode TTF gömme (yerel Türkçe diakritik).
+- P2: Gelişmiş mod durumunu localStorage'a persist etme.
+- P2: Teklif geçmişi (MongoDB), çoklu parça sepeti, tolerans/yüzey kalitesi çarpanları, para birimi seçici.
+- P2: Toast positioning offset (admin save sırasında header'a kısa süre bindirme gözlemlendi).
+- P3: "Hassas işleme uyarısı" rozeti (zorluk çarpanı ≥ 4).
