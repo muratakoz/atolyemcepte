@@ -38,7 +38,10 @@ Admin modal: Per-material price, Machine Hourly Rate, Base Machining Speed.
 - Input panel: müşteri/proje, boyutlar, malzeme (kategori-gruplu Select), karmaşıklık.
 - **18 malzeme / 4 kategori**: Metaller (9), Plastikler/Mühendislik (4), Ahşap (2), Cam ve Şeffaf (3).
 - **Gelişmiş Hesaplama Modu toggle** (header'da): açıldığında Takım & Uç kartı + Ek İşlemler kartı görünür.
-- Takım kütüphanesi (4 uç: Kaba Boşaltma / Finiş / Matkap-Kılavuz / Özel Form); her uç için birim fiyat + ömür (adet) admin'de düzenlenir; parça başı maliyet = unitPrice/partsPerLife.
+- Takım kütüphanesi (4 uç: Kaba Boşaltma / Finiş / Matkap-Kılavuz / Özel Form); her uç için birim fiyat + parça ömrü (adet) + **süre ömrü (dk)** admin'de düzenlenir.
+- **Takım Aşınma Modeli (v1.2.1)**: Admin'de `parça bazlı` ↔ `süre bazlı` switcher. 
+  - perPart: `maliyet = unitPrice / partsPerLife` (sabit)
+  - perTime: `maliyet = unitPrice × (machiningTime / lifeMinutes)` (dinamik, yüksek μ malzemelerde kârı korur)
 - Ek İşlemler: Kaplama/Boya ve Lojistik/Paketleme sabit ₺ girişleri.
 - Admin Ayarları: malzeme fiyatları (kategori-gruplu), saatlik ücret (basit), **tezgah dakika maliyeti (gelişmiş)**, temel hız, kâr marjı %, hurda payı %, **vergi/KDV %**, takım kütüphanesi.
 - Formül (Advanced): `productionCost = material + machining + tooling + postProcessing`; `customerPrice = productionCost × (1+margin%) × (1+tax%)`. Simple modda formül değişmez.
@@ -46,7 +49,7 @@ Admin modal: Per-material price, Machine Hourly Rate, Base Machining Speed.
 - PDF teklif (jsPDF): müşteri bloğu, spec, gelişmiş breakdown, Sale/Customer Price kutusu.
 - WhatsApp Paylaş: wa.me linki ile ASCII Türkçe özet (gelişmiş modda vergi + kalem detay).
 - Mobile-responsive. Sonner toasts.
-- Tests: iter1 30/30 · iter2 30/30 · iter3 10/10 · iter4 15/15 — 100% overall.
+- Tests: iter1 30/30 · iter2 30/30 · iter3 10/10 · iter4 15/15 · iter5 11/11 — 100% overall.
 
 ## Backlog
 - P1: PDF'te Unicode TTF gömme (yerel Türkçe diakritik).
