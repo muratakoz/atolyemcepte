@@ -14,7 +14,8 @@ import { Separator } from "../ui/separator";
 import { Save, RotateCcw, Wrench, Coins, Gauge, TrendingUp } from "lucide-react";
 import {
   MATERIALS,
-  MATERIAL_KEYS,
+  MATERIAL_CATEGORIES,
+  materialsByCategory,
   DEFAULT_SETTINGS,
 } from "../../lib/cnc";
 import { toast } from "sonner";
@@ -82,43 +83,59 @@ export default function AdminSettings({ open, onOpenChange, settings, onSave }) 
                 ₺ / kg
               </span>
             </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {MATERIAL_KEYS.map((k) => {
-                const m = MATERIALS[k];
-                return (
-                  <div
-                    key={k}
-                    className="flex items-center gap-3 rounded-lg border border-slate-800 bg-slate-900/60 p-3"
-                  >
-                    <div className="flex-1 min-w-0">
-                      <Label
-                        htmlFor={`price-${k}`}
-                        className="text-xs font-semibold text-slate-200"
-                      >
-                        {m.label}
-                      </Label>
-                      <p className="mt-0.5 font-mono text-[10px] text-slate-500">
-                        ρ {m.density} · μ {m.machinability}
-                      </p>
-                    </div>
-                    <div className="relative w-28 shrink-0">
-                      <Input
-                        id={`price-${k}`}
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        value={local.prices[k]}
-                        onChange={(e) => updatePrice(k, e.target.value)}
-                        className="h-10 border-slate-800 bg-slate-950 pr-10 text-right font-mono font-semibold text-slate-100 focus-visible:ring-sky-500/40"
-                        data-testid={`price-input-${k}`}
-                      />
-                      <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-mono text-[10px] text-slate-500">
-                        ₺
+
+            <div className="space-y-4">
+              {Object.entries(materialsByCategory()).map(([cat, keys]) =>
+                keys.length === 0 ? null : (
+                  <div key={cat}>
+                    <div className="mb-2 flex items-center gap-2">
+                      <span className="h-px flex-1 bg-slate-800" />
+                      <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-sky-400/80">
+                        {MATERIAL_CATEGORIES[cat]}
                       </span>
+                      <span className="h-px flex-1 bg-slate-800" />
+                    </div>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      {keys.map((k) => {
+                        const m = MATERIALS[k];
+                        return (
+                          <div
+                            key={k}
+                            className="flex items-center gap-3 rounded-lg border border-slate-800 bg-slate-900/60 p-3"
+                          >
+                            <div className="flex-1 min-w-0">
+                              <Label
+                                htmlFor={`price-${k}`}
+                                className="text-xs font-semibold text-slate-200"
+                              >
+                                {m.label}
+                              </Label>
+                              <p className="mt-0.5 font-mono text-[10px] text-slate-500">
+                                ρ {m.density} · μ {m.machinability}
+                              </p>
+                            </div>
+                            <div className="relative w-28 shrink-0">
+                              <Input
+                                id={`price-${k}`}
+                                type="number"
+                                min="0"
+                                step="0.01"
+                                value={local.prices[k]}
+                                onChange={(e) => updatePrice(k, e.target.value)}
+                                className="h-10 border-slate-800 bg-slate-950 pr-10 text-right font-mono font-semibold text-slate-100 focus-visible:ring-sky-500/40"
+                                data-testid={`price-input-${k}`}
+                              />
+                              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-mono text-[10px] text-slate-500">
+                                ₺
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
-                );
-              })}
+                ),
+              )}
             </div>
           </section>
 

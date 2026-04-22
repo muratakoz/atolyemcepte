@@ -1,16 +1,37 @@
-// CNC Quoting calculation logic + constants + localStorage persistence
+// CNC Quoting calculation logic + material catalog + localStorage persistence
 
+export const MATERIAL_CATEGORIES = {
+  metals: "Metaller",
+  plastics: "Plastikler / Mühendislik",
+  wood: "Ahşap (Router CNC)",
+  glass: "Cam ve Şeffaf",
+};
+
+// Keys preserved (aluminum, steel, stainless, brass, kestamid) for backward
+// localStorage compatibility; new materials added with explicit keys.
 export const MATERIALS = {
+  // ---------------- METALLER ----------------
   aluminum: {
     key: "aluminum",
+    category: "metals",
     label: "Alüminyum 6061",
-    shortLabel: "Alüminyum",
-    density: 2.7, // g/cm3
+    shortLabel: "Alüminyum 6061",
+    density: 2.7,
     machinability: 1.0,
     defaultPricePerKg: 180,
   },
+  aluminum7075: {
+    key: "aluminum7075",
+    category: "metals",
+    label: "Alüminyum 7075",
+    shortLabel: "Alüminyum 7075",
+    density: 2.81,
+    machinability: 1.3,
+    defaultPricePerKg: 320,
+  },
   steel: {
     key: "steel",
+    category: "metals",
     label: "İmalat Çeliği 1050",
     shortLabel: "İmalat Çeliği",
     density: 7.85,
@@ -19,31 +40,159 @@ export const MATERIALS = {
   },
   stainless: {
     key: "stainless",
+    category: "metals",
     label: "Paslanmaz Çelik 304",
-    shortLabel: "Paslanmaz",
+    shortLabel: "Paslanmaz 304",
     density: 8.0,
     machinability: 3.5,
     defaultPricePerKg: 220,
   },
+  stainless316: {
+    key: "stainless316",
+    category: "metals",
+    label: "Paslanmaz Çelik 316",
+    shortLabel: "Paslanmaz 316",
+    density: 8.02,
+    machinability: 4.2,
+    defaultPricePerKg: 290,
+  },
   brass: {
     key: "brass",
+    category: "metals",
     label: "Pirinç MS58",
     shortLabel: "Pirinç",
     density: 8.5,
     machinability: 0.8,
     defaultPricePerKg: 450,
   },
+  copper: {
+    key: "copper",
+    category: "metals",
+    label: "Bakır (Saf)",
+    shortLabel: "Bakır",
+    density: 8.96,
+    machinability: 2.0,
+    defaultPricePerKg: 520,
+  },
+  titanium: {
+    key: "titanium",
+    category: "metals",
+    label: "Titanyum Grade 5",
+    shortLabel: "Titanyum",
+    density: 4.43,
+    machinability: 6.0,
+    defaultPricePerKg: 4500,
+  },
+  castIron: {
+    key: "castIron",
+    category: "metals",
+    label: "Pik Döküm",
+    shortLabel: "Pik Döküm",
+    density: 7.2,
+    machinability: 1.8,
+    defaultPricePerKg: 55,
+  },
+
+  // --------- PLASTİKLER / MÜHENDİSLİK ---------
   kestamid: {
     key: "kestamid",
-    label: "Kestamid (Plastik)",
+    category: "plastics",
+    label: "Kestamid (Polyamid)",
     shortLabel: "Kestamid",
     density: 1.15,
     machinability: 0.6,
     defaultPricePerKg: 320,
   },
+  delrin: {
+    key: "delrin",
+    category: "plastics",
+    label: "Delrin (POM)",
+    shortLabel: "Delrin",
+    density: 1.41,
+    machinability: 0.5,
+    defaultPricePerKg: 380,
+  },
+  teflon: {
+    key: "teflon",
+    category: "plastics",
+    label: "Teflon (PTFE)",
+    shortLabel: "Teflon",
+    density: 2.2,
+    machinability: 0.4,
+    defaultPricePerKg: 750,
+  },
+  fiber: {
+    key: "fiber",
+    category: "plastics",
+    label: "Fiber (Pertinaks)",
+    shortLabel: "Fiber",
+    density: 1.35,
+    machinability: 0.7,
+    defaultPricePerKg: 290,
+  },
+  acrylic: {
+    key: "acrylic",
+    category: "plastics",
+    label: "Pleksi (Akrilik)",
+    shortLabel: "Pleksi",
+    density: 1.18,
+    machinability: 0.5,
+    defaultPricePerKg: 180,
+  },
+
+  // ---------------- AHŞAP ----------------
+  mdf: {
+    key: "mdf",
+    category: "wood",
+    label: "MDF",
+    shortLabel: "MDF",
+    density: 0.75,
+    machinability: 0.2,
+    defaultPricePerKg: 40,
+  },
+  hardwood: {
+    key: "hardwood",
+    category: "wood",
+    label: "Sert Ağaç (Meşe/Ceviz)",
+    shortLabel: "Sert Ağaç",
+    density: 0.8,
+    machinability: 0.4,
+    defaultPricePerKg: 150,
+  },
+
+  // ------------- CAM / ŞEFFAF -------------
+  polycarbonate: {
+    key: "polycarbonate",
+    category: "glass",
+    label: "Polikarbonat (Lexan)",
+    shortLabel: "Polikarbonat",
+    density: 1.2,
+    machinability: 0.7,
+    defaultPricePerKg: 250,
+  },
+  temperedGlass: {
+    key: "temperedGlass",
+    category: "glass",
+    label: "Temperli Cam (Özel)",
+    shortLabel: "Temperli Cam",
+    density: 2.5,
+    machinability: 5.0,
+    defaultPricePerKg: 120,
+  },
 };
 
 export const MATERIAL_KEYS = Object.keys(MATERIALS);
+
+// Helper: keys grouped by category (preserves definition order)
+export function materialsByCategory() {
+  const groups = {};
+  Object.keys(MATERIAL_CATEGORIES).forEach((c) => (groups[c] = []));
+  MATERIAL_KEYS.forEach((k) => {
+    const cat = MATERIALS[k].category;
+    if (groups[cat]) groups[cat].push(k);
+  });
+  return groups;
+}
 
 export const COMPLEXITY = {
   simple: { key: "simple", label: "Basit", multiplier: 1.0 },
@@ -115,7 +264,8 @@ export function calculateQuote({
   const machiningTimeMin =
     volumeCm3 * material.machinability * complexity.multiplier * (1 / baseSpeed);
 
-  const machiningCost = (machiningTimeMin / 60) * (Number(settings.machineHourlyRate) || 0);
+  const machiningCost =
+    (machiningTimeMin / 60) * (Number(settings.machineHourlyRate) || 0);
   const totalCost = materialCost + machiningCost;
 
   const profitMarginPct = Number(settings.profitMarginPct) || 0;

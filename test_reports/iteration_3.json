@@ -1,0 +1,23 @@
+{
+  "summary": "Frontend-only regression for expanded CNC material catalog (5 -> 18 materials, 4 categories). All calculation targets (aluminum/titanium/mdf/teflon/polycarbonate) match expected Turkish-locale values exactly. Dropdown renders 4 SelectGroup category labels with all 18 material-option-{key} testids; Admin dialog renders all 18 price-input-{key} fields grouped under the same 4 category headers. Titanium price update flow (change -> save -> live recalculation -> reload persistence -> reset to default 4500) all functional.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "cnc.js materialsByCategory() is recomputed on every render in InputPanel/AdminSettings (line 211 and line 88). Harmless at n=18 but could be memoized with useMemo or exported as a static constant since MATERIALS is frozen at module load.",
+    "DEFAULT_SETTINGS.prices is built at module evaluation time, which is correct; loadSettings() merges new default keys into stored settings properly - good backward compatibility for users with the old 5-key localStorage payload."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (skipped)", "frontend": "100% (10/10)"},
+  "test_credentials": "N/A - no auth",
+  "seed_data_creation": "None",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Material catalog expanded to 18 across 4 categories. Key calc reference values (defaults, 100x80x40, Moderate x1.5): aluminum=6.713,84 ₺; titanium=47.771,40 ₺ (weight 1,418 kg, time 2.880,00 dk); mdf=1.313,20 ₺; teflon=3.326,00 ₺; polycarbonate=4.682,00 ₺. When asserting dropdown/admin category labels, use role=group + role=listbox DOM queries, NOT document.body.innerText (Radix portal edge case). All material-option-{key} and price-input-{key} testids are present for all 18 keys.",
+  "rca of the issue": "No bugs found. Two assertions failed initially due to using document.body.innerText for Radix portal-rendered dropdown content; switched to role-based DOM queries and confirmed all 4 category labels are present in both the Select dropdown and Admin dialog."
+}
