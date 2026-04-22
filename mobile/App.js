@@ -37,7 +37,11 @@ export default function App() {
 
   const ready = exoLoaded && ibmLoaded && jbLoaded;
 
-  if (!ready) {
+  // On web we don't gate render on fonts: show UI immediately with system
+  // fallback; custom TTFs swap in when ready. Keeps preview snappy.
+  const gate = typeof window !== "undefined" ? false : !ready;
+
+  if (gate) {
     return (
       <View style={styles.splash}>
         <StatusBar style="light" />

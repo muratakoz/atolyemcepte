@@ -33,6 +33,9 @@
     },
     "plugins": [
       "expo-font"
-    ]
+    ],
+    "experiments": {
+      "baseUrl": "/mobile-preview"
+    }
   }
 }
