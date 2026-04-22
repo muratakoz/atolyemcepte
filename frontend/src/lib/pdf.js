@@ -1,6 +1,14 @@
 import jsPDF from "jspdf";
 import { formatNumber } from "./cnc";
 
+// jsPDF core Helvetica font only supports WinAnsi. Map Turkish chars to ASCII.
+const TR_MAP = {
+  ç: "c", Ç: "C", ğ: "g", Ğ: "G", ı: "i", İ: "I",
+  ö: "o", Ö: "O", ş: "s", Ş: "S", ü: "u", Ü: "U",
+};
+const tr = (s) =>
+  String(s ?? "").replace(/[çÇğĞıİöÖşŞüÜ]/g, (c) => TR_MAP[c] || c);
+
 export function generateQuotePDF({
   length,
   width,
@@ -48,8 +56,8 @@ export function generateQuotePDF({
   doc.setTextColor(71, 85, 105);
 
   const specs = [
-    ["Malzeme", material.label],
-    ["Karmasiklik", complexity.label],
+    ["Malzeme", tr(material.label)],
+    ["Karmasiklik", tr(complexity.label)],
     ["Uzunluk (L)", `${formatNumber(Number(length), 2)} mm`],
     ["Genislik (W)", `${formatNumber(Number(width), 2)} mm`],
     ["Yukseklik (H)", `${formatNumber(Number(height), 2)} mm`],
