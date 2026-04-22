@@ -45,6 +45,14 @@ export function materialsByCategory() {
 }
 
 // --------------- TAKIM / UÇ KÜTÜPHANESİ ---------------
+// Wear models:
+//   perPart: maliyet = unitPrice / partsPerLife          (sabit, parça başı)
+//   perTime: maliyet = unitPrice * machiningTimeMin / lifeMinutes (dinamik)
+export const TOOL_WEAR_MODELS = {
+  perPart: { key: "perPart", label: "Parça Bazlı" },
+  perTime: { key: "perTime", label: "Süre Bazlı" },
+};
+
 export const TOOL_TYPES = {
   roughing: {
     key: "roughing",
@@ -52,6 +60,7 @@ export const TOOL_TYPES = {
     description: "Hızlı talaş kaldırma, orta ömür",
     defaultUnitPrice: 800,
     defaultPartsPerLife: 120,
+    defaultLifeMinutes: 480,
   },
   finishing: {
     key: "finishing",
@@ -59,6 +68,7 @@ export const TOOL_TYPES = {
     description: "Yüksek yüzey kalitesi, hassas aşınma",
     defaultUnitPrice: 1200,
     defaultPartsPerLife: 60,
+    defaultLifeMinutes: 240,
   },
   drillTap: {
     key: "drillTap",
@@ -66,6 +76,7 @@ export const TOOL_TYPES = {
     description: "Delik ve diş açma",
     defaultUnitPrice: 300,
     defaultPartsPerLife: 200,
+    defaultLifeMinutes: 600,
   },
   customForm: {
     key: "customForm",
@@ -73,6 +84,7 @@ export const TOOL_TYPES = {
     description: "İşe özel yaptırılan bıçak",
     defaultUnitPrice: 3500,
     defaultPartsPerLife: 30,
+    defaultLifeMinutes: 120,
   },
 };
 export const TOOL_KEYS = Object.keys(TOOL_TYPES);
@@ -93,12 +105,14 @@ export const DEFAULT_SETTINGS = {
   profitMarginPct: 25,
   scrapPct: 10,
   taxRatePct: 20, // KDV %
+  toolWearModel: "perPart", // "perPart" | "perTime"
   toolLibrary: Object.fromEntries(
     TOOL_KEYS.map((k) => [
       k,
       {
         unitPrice: TOOL_TYPES[k].defaultUnitPrice,
         partsPerLife: TOOL_TYPES[k].defaultPartsPerLife,
+        lifeMinutes: TOOL_TYPES[k].defaultLifeMinutes,
       },
     ]),
   ),
@@ -180,16 +194,27 @@ export function calculateQuote({
   // Tooling cost (advanced only)
   const toolingBreakdown = {};
   let toolingCost = 0;
+  const wearModel = settings.toolWearModel === "perTime" ? "perTime" : "perPart";
   if (advancedMode) {
     TOOL_KEYS.forEach((k) => {
       const active = !!selectedTools[k];
       const cfg = settings.toolLibrary?.[k] || {
         unitPrice: TOOL_TYPES[k].defaultUnitPrice,
         partsPerLife: TOOL_TYPES[k].defaultPartsPerLife,
+        lifeMinutes: TOOL_TYPES[k].defaultLifeMinutes,
       };
-      const parts = Number(cfg.partsPerLife) || 1;
-      const per = active ? (Number(cfg.unitPrice) || 0) / Math.max(parts, 1) : 0;
-      toolingBreakdown[k] = { active, perPartCost: per };
+      const unitPrice = Number(cfg.unitPrice) || 0;
+      let per = 0;
+      if (active) {
+        if (wearModel === "perTime") {
+          const life = Math.max(Number(cfg.lifeMinutes) || 1, 1);
+          per = unitPrice * (machiningTimeMin / life);
+        } else {
+          const parts = Math.max(Number(cfg.partsPerLife) || 1, 1);
+          per = unitPrice / parts;
+        }
+      }
+      toolingBreakdown[k] = { active, perPartCost: per, wearModel };
       toolingCost += per;
     });
   }

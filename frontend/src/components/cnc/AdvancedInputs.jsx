@@ -16,10 +16,13 @@ export default function AdvancedInputs({
   setCoatingCost,
   logisticsCost,
   setLogisticsCost,
+  machiningTimeMin = 0,
 }) {
   const toggleTool = (k) => {
     setSelectedTools((prev) => ({ ...prev, [k]: !prev[k] }));
   };
+  const wearModel =
+    settings.toolWearModel === "perTime" ? "perTime" : "perPart";
 
   return (
     <div className="space-y-6">
@@ -36,7 +39,19 @@ export default function AdvancedInputs({
             <div>
               <h2 className="text-lg font-bold text-slate-50">Takım & Uç</h2>
               <p className="text-xs text-slate-500">
-                Bu iş için kullanılan takımları seçin — aşınma payı fiyata eklenir
+                Bu iş için kullanılan takımları seçin —{" "}
+                <span
+                  className={
+                    wearModel === "perTime"
+                      ? "text-orange-300"
+                      : "text-sky-300"
+                  }
+                  data-testid="wear-model-badge"
+                >
+                  {wearModel === "perTime"
+                    ? "süre bazlı aşınma"
+                    : "parça bazlı aşınma"}
+                </span>
               </p>
             </div>
           </div>
@@ -49,10 +64,15 @@ export default function AdvancedInputs({
             const cfg = settings.toolLibrary?.[k] || {
               unitPrice: t.defaultUnitPrice,
               partsPerLife: t.defaultPartsPerLife,
+              lifeMinutes: t.defaultLifeMinutes,
             };
+            const unitPrice = Number(cfg.unitPrice) || 0;
             const perPart =
-              (Number(cfg.unitPrice) || 0) /
-              Math.max(Number(cfg.partsPerLife) || 1, 1);
+              wearModel === "perTime"
+                ? unitPrice *
+                  (machiningTimeMin /
+                    Math.max(Number(cfg.lifeMinutes) || 1, 1))
+                : unitPrice / Math.max(Number(cfg.partsPerLife) || 1, 1);
             const active = !!selectedTools[k];
             return (
               <label

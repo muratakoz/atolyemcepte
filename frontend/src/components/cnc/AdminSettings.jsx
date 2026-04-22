@@ -27,6 +27,7 @@ import {
   materialsByCategory,
   TOOL_TYPES,
   TOOL_KEYS,
+  TOOL_WEAR_MODELS,
   DEFAULT_SETTINGS,
 } from "../../lib/cnc";
 import { toast } from "sonner";
@@ -258,22 +259,49 @@ export default function AdminSettings({ open, onOpenChange, settings, onSave }) 
 
           {/* Tool library */}
           <section>
-            <div className="mb-3 flex items-center gap-2">
+            <div className="mb-3 flex flex-wrap items-center gap-2">
               <Wrench className="h-4 w-4 text-sky-400" />
               <h3 className="text-sm font-bold uppercase tracking-wider text-slate-200">
                 Takım Kütüphanesi
               </h3>
-              <span className="ml-auto label-tech text-[0.6rem]">
-                Birim Fiyat · Ömür (adet)
-              </span>
+              <div
+                className="ml-auto flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-950 p-0.5"
+                data-testid="wear-model-switcher"
+              >
+                {Object.values(TOOL_WEAR_MODELS).map((m) => (
+                  <button
+                    key={m.key}
+                    type="button"
+                    onClick={() =>
+                      setLocal((s) => ({ ...s, toolWearModel: m.key }))
+                    }
+                    data-active={local.toolWearModel === m.key}
+                    data-testid={`wear-model-${m.key}`}
+                    className={`rounded-md px-3 py-1 font-mono text-[10px] uppercase tracking-[0.2em] transition-all ${
+                      local.toolWearModel === m.key
+                        ? "bg-orange-500/15 text-orange-300 ring-1 ring-orange-500/40"
+                        : "text-slate-400 hover:text-slate-200"
+                    }`}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
             </div>
+            <p className="mb-3 font-mono text-[10px] text-slate-500">
+              {local.toolWearModel === "perTime"
+                ? "Süre Bazlı: Maliyet = Birim Fiyat × (İşleme Süresi / Takım Ömrü dk)"
+                : "Parça Bazlı: Maliyet = Birim Fiyat / Üretilecek Parça Sayısı"}
+            </p>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {TOOL_KEYS.map((k) => {
                 const t = TOOL_TYPES[k];
                 const cfg = local.toolLibrary?.[k] || {};
-                const perPart =
-                  (Number(cfg.unitPrice) || 0) /
-                  Math.max(Number(cfg.partsPerLife) || 1, 1);
+                const unitPrice = Number(cfg.unitPrice) || 0;
+                const preview =
+                  local.toolWearModel === "perTime"
+                    ? `${(unitPrice / Math.max(Number(cfg.lifeMinutes) || 1, 1)).toFixed(2)} ₺/dk`
+                    : `${(unitPrice / Math.max(Number(cfg.partsPerLife) || 1, 1)).toFixed(2)} ₺/parça`;
                 return (
                   <div
                     key={k}
@@ -283,11 +311,14 @@ export default function AdminSettings({ open, onOpenChange, settings, onSave }) 
                       <Label className="text-xs font-semibold text-slate-200">
                         {t.label}
                       </Label>
-                      <span className="font-mono text-[10px] text-orange-300">
-                        {perPart.toFixed(2)} ₺/parça
+                      <span
+                        className="font-mono text-[10px] text-orange-300"
+                        data-testid={`tool-preview-${k}`}
+                      >
+                        {preview}
                       </span>
                     </div>
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-3 gap-2">
                       <div className="relative">
                         <Input
                           type="number"
@@ -297,7 +328,7 @@ export default function AdminSettings({ open, onOpenChange, settings, onSave }) 
                           onChange={(e) =>
                             updateTool(k, "unitPrice", e.target.value)
                           }
-                          className="h-10 border-slate-800 bg-slate-950 pr-10 font-mono text-sm font-semibold text-slate-100 focus-visible:ring-sky-500/40"
+                          className="h-10 border-slate-800 bg-slate-950 pr-7 font-mono text-sm font-semibold text-slate-100 focus-visible:ring-sky-500/40"
                           data-testid={`tool-unit-price-${k}`}
                         />
                         <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 font-mono text-[9px] text-slate-500">
@@ -313,13 +344,34 @@ export default function AdminSettings({ open, onOpenChange, settings, onSave }) 
                           onChange={(e) =>
                             updateTool(k, "partsPerLife", e.target.value)
                           }
-                          className="h-10 border-slate-800 bg-slate-950 pr-12 font-mono text-sm font-semibold text-slate-100 focus-visible:ring-sky-500/40"
+                          className="h-10 border-slate-800 bg-slate-950 pr-9 font-mono text-sm font-semibold text-slate-100 focus-visible:ring-sky-500/40"
                           data-testid={`tool-life-${k}`}
                         />
                         <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 font-mono text-[9px] text-slate-500">
                           adet
                         </span>
                       </div>
+                      <div className="relative">
+                        <Input
+                          type="number"
+                          min="1"
+                          step="1"
+                          value={cfg.lifeMinutes ?? ""}
+                          onChange={(e) =>
+                            updateTool(k, "lifeMinutes", e.target.value)
+                          }
+                          className="h-10 border-slate-800 bg-slate-950 pr-7 font-mono text-sm font-semibold text-slate-100 focus-visible:ring-sky-500/40"
+                          data-testid={`tool-life-minutes-${k}`}
+                        />
+                        <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 font-mono text-[9px] text-slate-500">
+                          dk
+                        </span>
+                      </div>
+                    </div>
+                    <div className="mt-1.5 grid grid-cols-3 gap-2 font-mono text-[9px] uppercase tracking-widest text-slate-500">
+                      <span>Birim</span>
+                      <span>Parça Ömrü</span>
+                      <span>Süre Ömrü</span>
                     </div>
                   </div>
                 );

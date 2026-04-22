@@ -216,6 +216,7 @@ export default function CNCDashboard() {
                 setCoatingCost={setCoatingCost}
                 logisticsCost={logisticsCost}
                 setLogisticsCost={setLogisticsCost}
+                machiningTimeMin={result.machiningTimeMin}
               />
             )}
 
