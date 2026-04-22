@@ -132,7 +132,7 @@ export const MATERIALS = {
   },
   acrylic: {
     key: "acrylic",
-    category: "plastics",
+    category: "glass",
     label: "Pleksi (Akrilik)",
     shortLabel: "Pleksi",
     density: 1.18,
