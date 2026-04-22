@@ -57,6 +57,8 @@ export const DEFAULT_SETTINGS = {
   ),
   machineHourlyRate: 650, // ₺ / hour
   baseSpeed: 1.0, // adjustment factor
+  profitMarginPct: 25, // % kar marjı
+  scrapPct: 10, // % hurda/fire payı
   currency: "₺",
 };
 
@@ -103,7 +105,10 @@ export function calculateQuote({
   const weightKg = (L * W * H * material.density) / 1_000_000;
 
   const pricePerKg = settings.prices[materialKey] ?? material.defaultPricePerKg;
-  const materialCost = weightKg * pricePerKg;
+  const rawMaterialCost = weightKg * pricePerKg;
+  const scrapPct = Number(settings.scrapPct) || 0;
+  const scrapCost = rawMaterialCost * (scrapPct / 100);
+  const materialCost = rawMaterialCost + scrapCost;
 
   const baseSpeed = Number(settings.baseSpeed) || 1;
   // Machining time (min) = (Volume / 1000) * MaterialMultiplier * ComplexityMultiplier * (1 / BaseSpeed)
@@ -111,15 +116,27 @@ export function calculateQuote({
     volumeCm3 * material.machinability * complexity.multiplier * (1 / baseSpeed);
 
   const machiningCost = (machiningTimeMin / 60) * (Number(settings.machineHourlyRate) || 0);
-  const totalQuote = materialCost + machiningCost;
+  const totalCost = materialCost + machiningCost;
+
+  const profitMarginPct = Number(settings.profitMarginPct) || 0;
+  const profitAmount = totalCost * (profitMarginPct / 100);
+  const salePrice = totalCost + profitAmount;
+  const totalQuote = salePrice; // public quote = sale price
 
   return {
     volumeCm3,
     weightKg,
     pricePerKg,
+    rawMaterialCost,
+    scrapCost,
+    scrapPct,
     materialCost,
     machiningTimeMin,
     machiningCost,
+    totalCost,
+    profitMarginPct,
+    profitAmount,
+    salePrice,
     totalQuote,
     material,
     complexity,

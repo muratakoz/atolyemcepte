@@ -10,6 +10,8 @@ const tr = (s) =>
   String(s ?? "").replace(/[çÇğĞıİöÖşŞüÜ]/g, (c) => TR_MAP[c] || c);
 
 export function generateQuotePDF({
+  customerName,
+  projectName,
   length,
   width,
   height,
@@ -42,7 +44,35 @@ export function generateQuotePDF({
   doc.text(`Teklif No: ${quoteId}`, pageW - 15, 14, { align: "right" });
   doc.text(`Tarih: ${dateStr} ${timeStr}`, pageW - 15, 20, { align: "right" });
 
-  let y = 45;
+  let y = 42;
+
+  // Customer block (only if provided)
+  if (customerName || projectName) {
+    doc.setFillColor(241, 245, 249);
+    doc.roundedRect(15, y, pageW - 30, 18, 2, 2, "F");
+    doc.setTextColor(71, 85, 105);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(9);
+    if (customerName) {
+      doc.text("MUSTERI", 20, y + 7);
+      doc.setFont("helvetica", "normal");
+      doc.setTextColor(15, 23, 42);
+      doc.setFontSize(11);
+      doc.text(tr(customerName), 20, y + 14);
+    }
+    if (projectName) {
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(9);
+      doc.setTextColor(71, 85, 105);
+      doc.text("PROJE / PARCA", pageW / 2 + 5, y + 7);
+      doc.setFont("helvetica", "normal");
+      doc.setTextColor(15, 23, 42);
+      doc.setFontSize(11);
+      doc.text(tr(projectName), pageW / 2 + 5, y + 14);
+    }
+    y += 24;
+  }
+
   doc.setTextColor(30, 41, 59);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(12);
@@ -50,10 +80,9 @@ export function generateQuotePDF({
   doc.setDrawColor(226, 232, 240);
   doc.line(15, y + 1.5, pageW - 15, y + 1.5);
 
-  y += 10;
+  y += 9;
   doc.setFont("helvetica", "normal");
   doc.setFontSize(10);
-  doc.setTextColor(71, 85, 105);
 
   const specs = [
     ["Malzeme", tr(material.label)],
@@ -62,47 +91,68 @@ export function generateQuotePDF({
     ["Genislik (W)", `${formatNumber(Number(width), 2)} mm`],
     ["Yukseklik (H)", `${formatNumber(Number(height), 2)} mm`],
     ["Hacim", `${formatNumber(result.volumeCm3, 2)} cm3`],
+    ["Agirlik", `${formatNumber(result.weightKg, 3)} kg`],
+    ["Isleme Suresi", `${formatNumber(result.machiningTimeMin, 2)} dk`],
   ];
   specs.forEach(([k, v]) => {
     doc.setTextColor(100, 116, 139);
     doc.text(k, 15, y);
     doc.setTextColor(15, 23, 42);
     doc.setFont("helvetica", "bold");
-    doc.text(v, 80, y);
+    doc.text(v, 85, y);
     doc.setFont("helvetica", "normal");
-    y += 7;
+    y += 6.5;
   });
 
-  y += 6;
+  // Cost breakdown
+  y += 5;
   doc.setFont("helvetica", "bold");
   doc.setFontSize(12);
   doc.setTextColor(30, 41, 59);
-  doc.text("HESAPLAMA DETAYLARI", 15, y);
+  doc.text("MALIYET -> SATIS FIYATI", 15, y);
   doc.line(15, y + 1.5, pageW - 15, y + 1.5);
-  y += 10;
+  y += 9;
 
-  const rows = [
-    ["Tahmini Agirlik", `${formatNumber(result.weightKg, 3)} kg`],
-    ["Malzeme Fiyati", `${formatNumber(result.pricePerKg, 2)} ${settings.currency}/kg`],
-    ["Malzeme Maliyeti", `${formatNumber(result.materialCost, 2)} ${settings.currency}`],
-    ["Isleme Suresi", `${formatNumber(result.machiningTimeMin, 2)} dk`],
-    ["Makine Saat Ucreti", `${formatNumber(settings.machineHourlyRate, 2)} ${settings.currency}/saat`],
-    ["Isleme Maliyeti", `${formatNumber(result.machiningCost, 2)} ${settings.currency}`],
+  const c = settings.currency;
+  const costRows = [
+    ["Hammadde", `${formatNumber(result.rawMaterialCost, 2)} ${c}`],
+    [`Hurda Payi (%${result.scrapPct})`, `${formatNumber(result.scrapCost, 2)} ${c}`],
+    ["Iscilik", `${formatNumber(result.machiningCost, 2)} ${c}`],
   ];
   doc.setFont("helvetica", "normal");
   doc.setFontSize(10);
-  rows.forEach(([k, v]) => {
+  costRows.forEach(([k, v]) => {
     doc.setTextColor(100, 116, 139);
     doc.text(k, 15, y);
     doc.setTextColor(15, 23, 42);
     doc.setFont("helvetica", "bold");
-    doc.text(v, 120, y);
+    doc.text(v, pageW - 15, y, { align: "right" });
     doc.setFont("helvetica", "normal");
-    y += 7;
+    y += 6.5;
   });
 
-  // Total box
-  y += 8;
+  // Total cost
+  doc.setDrawColor(203, 213, 225);
+  doc.line(15, y - 1, pageW - 15, y - 1);
+  y += 4;
+  doc.setTextColor(71, 85, 105);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(10);
+  doc.text("TOPLAM MALIYET", 15, y);
+  doc.setTextColor(15, 23, 42);
+  doc.text(`${formatNumber(result.totalCost, 2)} ${c}`, pageW - 15, y, {
+    align: "right",
+  });
+  y += 7;
+  doc.setTextColor(249, 115, 22);
+  doc.text(`Kar Marji (%${result.profitMarginPct})`, 15, y);
+  doc.text(`+ ${formatNumber(result.profitAmount, 2)} ${c}`, pageW - 15, y, {
+    align: "right",
+  });
+  y += 4;
+
+  // Sale price box
+  y += 6;
   doc.setFillColor(15, 23, 42);
   doc.roundedRect(15, y, pageW - 30, 26, 3, 3, "F");
   doc.setDrawColor(249, 115, 22);
@@ -112,12 +162,12 @@ export function generateQuotePDF({
   doc.setTextColor(148, 163, 184);
   doc.setFontSize(9);
   doc.setFont("helvetica", "bold");
-  doc.text("TOPLAM TEKLIF TUTARI", 22, y + 10);
+  doc.text("SATIS FIYATI (TEKLIF)", 22, y + 10);
 
   doc.setTextColor(249, 115, 22);
   doc.setFontSize(22);
   doc.text(
-    `${formatNumber(result.totalQuote, 2)} ${settings.currency}`,
+    `${formatNumber(result.salePrice, 2)} ${c}`,
     pageW - 22,
     y + 17,
     { align: "right" },

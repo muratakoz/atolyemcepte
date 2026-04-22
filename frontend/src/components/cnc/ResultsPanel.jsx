@@ -6,6 +6,8 @@ import {
   Activity,
   FileDown,
   Sparkles,
+  MessageCircle,
+  TrendingUp,
 } from "lucide-react";
 import { Button } from "../ui/button";
 import { formatNumber, formatCurrency } from "../../lib/cnc";
@@ -16,10 +18,7 @@ const Metric = ({ icon: Icon, label, value, unit, accent = "sky", testId }) => {
       ? "text-orange-400 bg-orange-500/10 ring-orange-500/30"
       : "text-sky-400 bg-sky-500/10 ring-sky-500/30";
   return (
-    <div
-      className="data-card rounded-xl p-5"
-      data-testid={testId}
-    >
+    <div className="data-card rounded-xl p-5" data-testid={testId}>
       <div className="mb-4 flex items-center justify-between">
         <div
           className={`flex h-9 w-9 items-center justify-center rounded-lg ring-1 ${colorClasses}`}
@@ -45,9 +44,22 @@ export default function ResultsPanel({
   result,
   settings,
   onGeneratePDF,
+  onShareWhatsApp,
   isValid,
 }) {
-  const { weightKg, materialCost, machiningTimeMin, totalQuote } = result;
+  const {
+    weightKg,
+    materialCost,
+    machiningTimeMin,
+    machiningCost,
+    totalCost,
+    profitAmount,
+    profitMarginPct,
+    salePrice,
+    volumeCm3,
+  } = result;
+
+  const currency = settings.currency;
 
   return (
     <div className="space-y-5">
@@ -61,9 +73,7 @@ export default function ResultsPanel({
             </p>
           </div>
         </div>
-        <span className="label-tech hidden sm:inline text-sky-400">
-          · CANLI
-        </span>
+        <span className="label-tech hidden sm:inline text-sky-400">· CANLI</span>
       </header>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -72,15 +82,13 @@ export default function ResultsPanel({
           label="Ağırlık"
           value={formatNumber(weightKg, 3)}
           unit="kg"
-          accent="sky"
           testId="result-weight"
         />
         <Metric
           icon={Coins}
           label="Malzeme Maliyeti"
           value={formatNumber(materialCost, 2)}
-          unit={settings.currency}
-          accent="sky"
+          unit={currency}
           testId="result-material-cost"
         />
         <Metric
@@ -88,30 +96,61 @@ export default function ResultsPanel({
           label="İşleme Süresi"
           value={formatNumber(machiningTimeMin, 2)}
           unit="dk"
-          accent="sky"
           testId="result-machining-time"
         />
         <Metric
           icon={Activity}
           label="Hacim"
-          value={formatNumber(result.volumeCm3, 2)}
+          value={formatNumber(volumeCm3, 2)}
           unit="cm³"
-          accent="sky"
           testId="result-volume"
         />
       </div>
 
-      {/* Total card */}
+      {/* Cost vs Sale breakdown */}
       <div
-        className="total-card rounded-2xl p-6 sm:p-7"
-        data-testid="total-quote-card"
+        className="data-card rounded-xl p-5"
+        data-testid="cost-breakdown-card"
       >
+        <div className="mb-4 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <TrendingUp className="h-4 w-4 text-sky-400" />
+            <span className="label-tech">Maliyet → Satış</span>
+          </div>
+          <span className="rounded-full border border-sky-500/30 bg-sky-500/10 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-widest text-sky-300">
+            Analiz
+          </span>
+        </div>
+        <div className="space-y-2 font-mono text-sm">
+          <Row label="Hammadde" value={formatCurrency(result.rawMaterialCost, currency)} />
+          <Row
+            label={`Hurda Payı (%${result.scrapPct})`}
+            value={formatCurrency(result.scrapCost, currency)}
+            muted
+          />
+          <Row label="İşçilik" value={formatCurrency(machiningCost, currency)} />
+          <div className="my-2 border-t border-slate-800" />
+          <Row
+            label="Toplam Maliyet"
+            value={formatCurrency(totalCost, currency)}
+            strong
+            testId="result-total-cost"
+          />
+          <Row
+            label={`Kâr Marjı (%${profitMarginPct})`}
+            value={formatCurrency(profitAmount, currency)}
+            accent="orange"
+            testId="result-profit-amount"
+          />
+        </div>
+      </div>
+
+      {/* Sale price (quote) card */}
+      <div className="total-card rounded-2xl p-6 sm:p-7" data-testid="total-quote-card">
         <div className="mb-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-orange-400" />
-            <span className="label-tech text-orange-400">
-              Toplam Teklif Tutarı
-            </span>
+            <span className="label-tech text-orange-400">Satış Fiyatı (Teklif)</span>
           </div>
           <span className="rounded-full border border-orange-500/30 bg-orange-500/5 px-3 py-1 font-mono text-[10px] uppercase tracking-widest text-orange-400">
             Net
@@ -122,37 +161,59 @@ export default function ResultsPanel({
           data-testid="total-quote-display"
         >
           <span className="font-mono text-4xl font-black tracking-tight text-orange-400 sm:text-5xl lg:text-6xl">
-            {formatNumber(totalQuote, 2)}
+            {formatNumber(salePrice, 2)}
           </span>
-          <span className="font-mono text-xl text-orange-400/80">
-            {settings.currency}
-          </span>
+          <span className="font-mono text-xl text-orange-400/80">{currency}</span>
         </div>
-        <div className="mt-5 grid grid-cols-2 gap-3 border-t border-white/5 pt-4 text-xs">
-          <div className="flex flex-col">
-            <span className="label-tech">Malzeme</span>
-            <span className="mt-1 font-mono font-semibold text-slate-300">
-              {formatCurrency(materialCost, settings.currency)}
-            </span>
-          </div>
-          <div className="flex flex-col text-right sm:text-left">
-            <span className="label-tech">İşçilik</span>
-            <span className="mt-1 font-mono font-semibold text-slate-300">
-              {formatCurrency(result.machiningCost, settings.currency)}
-            </span>
-          </div>
+        <div className="mt-4 flex items-center justify-between border-t border-white/5 pt-3 text-xs">
+          <span className="label-tech">Net Maliyetiniz</span>
+          <span className="font-mono font-semibold text-slate-300" data-testid="net-cost-inline">
+            {formatCurrency(totalCost, currency)}
+          </span>
         </div>
       </div>
 
-      <Button
-        onClick={onGeneratePDF}
-        disabled={!isValid}
-        data-testid="generate-pdf-btn"
-        className="group relative h-14 w-full overflow-hidden rounded-xl bg-orange-500 font-bold uppercase tracking-[0.2em] text-slate-950 shadow-[0_0_20px_rgba(249,115,22,0.35)] transition-all hover:-translate-y-0.5 hover:bg-orange-400 hover:shadow-[0_0_28px_rgba(249,115,22,0.55)] disabled:cursor-not-allowed disabled:opacity-40"
-      >
-        <FileDown className="mr-2 h-5 w-5" />
-        PDF Teklif Oluştur
-      </Button>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-5">
+        <Button
+          onClick={onGeneratePDF}
+          disabled={!isValid}
+          data-testid="generate-pdf-btn"
+          className="group relative h-14 w-full overflow-hidden rounded-xl bg-orange-500 font-bold uppercase tracking-[0.2em] text-slate-950 shadow-[0_0_20px_rgba(249,115,22,0.35)] transition-all hover:-translate-y-0.5 hover:bg-orange-400 hover:shadow-[0_0_28px_rgba(249,115,22,0.55)] disabled:cursor-not-allowed disabled:opacity-40 sm:col-span-3"
+        >
+          <FileDown className="mr-2 h-5 w-5" />
+          PDF Teklif Oluştur
+        </Button>
+        <Button
+          onClick={onShareWhatsApp}
+          disabled={!isValid}
+          variant="outline"
+          data-testid="share-whatsapp-btn"
+          className="h-14 w-full rounded-xl border-emerald-500/40 bg-emerald-500/10 font-bold uppercase tracking-widest text-emerald-400 transition-all hover:-translate-y-0.5 hover:border-emerald-400 hover:bg-emerald-500/20 hover:text-emerald-300 disabled:cursor-not-allowed disabled:opacity-40 sm:col-span-2"
+        >
+          <MessageCircle className="mr-2 h-5 w-5" />
+          WhatsApp
+        </Button>
+      </div>
     </div>
   );
 }
+
+const Row = ({ label, value, strong = false, muted = false, accent, testId }) => {
+  const valueColor = accent === "orange"
+    ? "text-orange-300"
+    : strong
+      ? "text-slate-50"
+      : muted
+        ? "text-slate-400"
+        : "text-slate-200";
+  return (
+    <div className="flex items-center justify-between" data-testid={testId}>
+      <span className={`text-xs uppercase tracking-wider ${muted ? "text-slate-500" : "text-slate-400"}`}>
+        {label}
+      </span>
+      <span className={`font-mono ${strong ? "text-base font-bold" : "font-semibold"} ${valueColor}`}>
+        {value}
+      </span>
+    </div>
+  );
+};

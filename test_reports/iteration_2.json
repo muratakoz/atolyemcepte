@@ -1,0 +1,27 @@
+{
+  "summary": "Frontend E2E re-test of CNC Quoting Dashboard enhancement pass. All 30/30 Playwright assertions passed across 8 new feature groups: (1) customer-card with customer-name-input and project-name-input render and wire into state; (2) cost-breakdown-card shows Hammadde 155,52, Hurda Payı (%10) 15,55, İşçilik 5.200,00, Toplam Maliyet 5.371,07 ₺, Kâr Marjı (%25) 1.342,77 ₺ for default scenario; (3) total-quote-display shows SALE PRICE 6.713,84 ₺ and net-cost-inline shows 5.371,07 ₺; (4) admin profit-margin-input defaults 25 and scrap-pct-input defaults 10; changing profit to 50% instantly updates sale price to 8.056,61 ₺ and persists across reload (localStorage key cnc_dashboard_settings_v1); (5) Reset defaults restores profit=25 and scrap=10, sale returns to 6.713,84 ₺ after save; (6) share-whatsapp-btn opens https://wa.me/?text=... containing SATIS FIYATI, customer (Atlas) and project (Flans-42) and the ASCII-sanitized Turkish summary; (7) generate-pdf-btn triggers download with filename CNC-YYYYMMDD-HHMM.pdf and success toast 'PDF teklif oluşturuldu'; (8) mobile 390px viewport: no horizontal overflow (scrollWidth==clientWidth==390), WhatsApp + PDF buttons both visible and stack cleanly. Reference scenario computation matches spec exactly.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Good: All new data-testids (customer-card, customer-name-input, project-name-input, cost-breakdown-card, result-total-cost, result-profit-amount, net-cost-inline, share-whatsapp-btn, profit-margin-input, scrap-pct-input) are present and unique.",
+    "Good: calculateQuote in /app/frontend/src/lib/cnc.js matches the spec formulas exactly (rawMaterialCost, scrapCost, materialCost, machiningCost, totalCost, profitAmount, salePrice, totalQuote=salePrice).",
+    "Good: Persistence via localStorage key cnc_dashboard_settings_v1 preserves profitMarginPct and scrapPct across reload; loadSettings merges with DEFAULT_SETTINGS so newly added fields stay safe for users on older storage.",
+    "Minor: After page reload, customerName/projectName are cleared (component-level state, not persisted). If the product intent is that these survive a reload this would be an enhancement; current behavior is reasonable since they are per-quote.",
+    "Minor (carry-over from iter_1): PDF uses default Helvetica font which may not render Turkish diacritics (ç,ğ,ı,ö,ş,ü) correctly. WhatsApp message is already ASCII-sanitized which is appropriate.",
+    "Minor: profit-margin-input/scrap-pct-input use `Number(e.target.value) || 0` which prevents explicit '0' being entered when the field is empty; acceptable since 0 is still reachable via typing '0'."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (skipped per request)", "frontend": "100% (30/30)"},
+  "test_credentials": "none required",
+  "seed_data_creation": "none (localStorage cleared before default-scenario assertions)",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Frontend-only React SPA, Turkish locale. Default scenario (100x80x40, Alüminyum 6061, Orta, defaults profit=25 scrap=10) => weight 0,864 kg, materialCost 171,07 ₺, totalCost 5.371,07 ₺, salePrice 6.713,84 ₺. WhatsApp uses ASCII-only text ('Kar Marji', 'SATIS FIYATI', 'Musteri', 'Proje'). Clear localStorage before default assertions. For WhatsApp tests, override window.open to capture URL rather than following popup. PDF via page.expect_download; filename pattern CNC-YYYYMMDD-HHMM.pdf.",
+  "rca of the issue": "No issues found."
+}

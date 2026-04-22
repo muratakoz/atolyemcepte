@@ -11,7 +11,7 @@ import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Separator } from "../ui/separator";
-import { Save, RotateCcw, Wrench, Coins, Gauge } from "lucide-react";
+import { Save, RotateCcw, Wrench, Coins, Gauge, TrendingUp } from "lucide-react";
 import {
   MATERIALS,
   MATERIAL_KEYS,
@@ -192,6 +192,82 @@ export default function AdminSettings({ open, onOpenChange, settings, onSave }) 
                   />
                   <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-mono text-[10px] text-slate-500">
                     ×
+                  </span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <Separator className="bg-slate-800" />
+
+          <section>
+            <div className="mb-3 flex items-center gap-2">
+              <TrendingUp className="h-4 w-4 text-orange-400" />
+              <h3 className="text-sm font-bold uppercase tracking-wider text-slate-200">
+                Ticari Ayarlar
+              </h3>
+            </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="rounded-lg border border-orange-500/20 bg-orange-500/5 p-4">
+                <Label
+                  htmlFor="profit-margin"
+                  className="text-xs font-semibold text-slate-200"
+                >
+                  Kâr Marjı
+                </Label>
+                <p className="mt-0.5 mb-3 font-mono text-[10px] text-slate-500">
+                  Maliyet üzerine eklenecek yüzde
+                </p>
+                <div className="relative">
+                  <Input
+                    id="profit-margin"
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={local.profitMarginPct}
+                    onChange={(e) =>
+                      setLocal((s) => ({
+                        ...s,
+                        profitMarginPct: Number(e.target.value) || 0,
+                      }))
+                    }
+                    className="h-11 border-slate-800 bg-slate-950 pr-14 font-mono text-lg font-bold text-orange-300 focus-visible:ring-orange-500/40"
+                    data-testid="profit-margin-input"
+                  />
+                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-mono text-[10px] text-slate-500">
+                    %
+                  </span>
+                </div>
+              </div>
+
+              <div className="rounded-lg border border-slate-800 bg-slate-900/60 p-4">
+                <Label
+                  htmlFor="scrap-pct"
+                  className="text-xs font-semibold text-slate-200"
+                >
+                  Hurda / Fire Payı
+                </Label>
+                <p className="mt-0.5 mb-3 font-mono text-[10px] text-slate-500">
+                  Malzeme maliyetine eklenecek yüzde
+                </p>
+                <div className="relative">
+                  <Input
+                    id="scrap-pct"
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={local.scrapPct}
+                    onChange={(e) =>
+                      setLocal((s) => ({
+                        ...s,
+                        scrapPct: Number(e.target.value) || 0,
+                      }))
+                    }
+                    className="h-11 border-slate-800 bg-slate-950 pr-14 font-mono text-lg font-bold text-slate-100 focus-visible:ring-sky-500/40"
+                    data-testid="scrap-pct-input"
+                  />
+                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-mono text-[10px] text-slate-500">
+                    %
                   </span>
                 </div>
               </div>

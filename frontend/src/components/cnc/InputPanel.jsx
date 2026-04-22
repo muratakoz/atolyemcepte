@@ -1,5 +1,14 @@
 import React from "react";
-import { Ruler, Layers3, Gauge, Circle, Hexagon, Cog } from "lucide-react";
+import {
+  Ruler,
+  Layers3,
+  Gauge,
+  Circle,
+  Hexagon,
+  Cog,
+  User,
+  Briefcase,
+} from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -7,6 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../ui/select";
+import { Input } from "../ui/input";
 import { MATERIALS, MATERIAL_KEYS, COMPLEXITY } from "../../lib/cnc";
 
 const DimField = ({ id, label, value, onChange, icon: Icon, testId }) => (
@@ -53,9 +63,70 @@ export default function InputPanel({
   setMaterialKey,
   complexityKey,
   setComplexityKey,
+  customerName,
+  setCustomerName,
+  projectName,
+  setProjectName,
 }) {
   return (
     <div className="space-y-6">
+      {/* Customer / Project */}
+      <section
+        className="glass-card rounded-2xl p-6 sm:p-7"
+        data-testid="customer-card"
+      >
+        <header className="mb-5 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-sky-500/10 ring-1 ring-sky-500/30">
+              <User className="h-4 w-4 text-sky-400" />
+            </div>
+            <div>
+              <h2 className="text-lg font-bold text-slate-50">Müşteri Bilgileri</h2>
+              <p className="text-xs text-slate-500">
+                PDF ve WhatsApp teklifinde görünür (opsiyonel)
+              </p>
+            </div>
+          </div>
+          <span className="label-tech hidden sm:inline">00 · Teklif</span>
+        </header>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <User className="h-3.5 w-3.5 text-sky-400" />
+              <label htmlFor="customer-name" className="label-tech">
+                Müşteri Adı
+              </label>
+            </div>
+            <Input
+              id="customer-name"
+              type="text"
+              value={customerName}
+              onChange={(e) => setCustomerName(e.target.value)}
+              placeholder="Örn. Atlas Metal Ltd."
+              className="h-12 border-slate-800 bg-slate-950/90 font-semibold text-slate-100 placeholder:text-slate-600 focus-visible:border-sky-500 focus-visible:ring-sky-500/30"
+              data-testid="customer-name-input"
+            />
+          </div>
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <Briefcase className="h-3.5 w-3.5 text-sky-400" />
+              <label htmlFor="project-name" className="label-tech">
+                Proje / Parça
+              </label>
+            </div>
+            <Input
+              id="project-name"
+              type="text"
+              value={projectName}
+              onChange={(e) => setProjectName(e.target.value)}
+              placeholder="Örn. Flanş-42"
+              className="h-12 border-slate-800 bg-slate-950/90 font-semibold text-slate-100 placeholder:text-slate-600 focus-visible:border-sky-500 focus-visible:ring-sky-500/30"
+              data-testid="project-name-input"
+            />
+          </div>
+        </div>
+      </section>
+
       {/* Dimensions */}
       <section
         className="glass-card rounded-2xl p-6 sm:p-7"

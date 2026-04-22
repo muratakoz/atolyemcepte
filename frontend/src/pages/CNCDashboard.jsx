@@ -12,9 +12,12 @@ import {
   COMPLEXITY,
 } from "../lib/cnc";
 import { generateQuotePDF } from "../lib/pdf";
+import { buildWhatsAppMessage } from "../lib/whatsapp";
 import { toast } from "sonner";
 
 export default function CNCDashboard() {
+  const [customerName, setCustomerName] = useState("");
+  const [projectName, setProjectName] = useState("");
   const [length, setLength] = useState("100");
   const [width, setWidth] = useState("80");
   const [height, setHeight] = useState("40");
@@ -54,6 +57,8 @@ export default function CNCDashboard() {
       return;
     }
     const id = generateQuotePDF({
+      customerName,
+      projectName,
       length,
       width,
       height,
@@ -64,6 +69,30 @@ export default function CNCDashboard() {
     });
     toast.success("PDF teklif oluşturuldu", {
       description: `Dosya indirildi: ${id}.pdf`,
+    });
+  };
+
+  const handleShareWhatsApp = () => {
+    if (!isValid) {
+      toast.error("Geçersiz veri", {
+        description: "Paylaşmadan önce geçerli boyutlar girin.",
+      });
+      return;
+    }
+    const { url } = buildWhatsAppMessage({
+      customerName,
+      projectName,
+      length,
+      width,
+      height,
+      material: MATERIALS[materialKey],
+      complexity: COMPLEXITY[complexityKey],
+      result,
+      settings,
+    });
+    window.open(url, "_blank", "noopener,noreferrer");
+    toast.success("WhatsApp açılıyor", {
+      description: "Teklif mesajı hazır; sohbeti seçip gönderebilirsiniz.",
     });
   };
 
@@ -89,7 +118,7 @@ export default function CNCDashboard() {
                   CNC Teklif Panosu
                 </h1>
                 <span className="hidden rounded border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest text-sky-400 sm:inline">
-                  v1.0
+                  v1.1
                 </span>
               </div>
               <p className="mt-0.5 text-xs text-slate-400 sm:text-sm">
@@ -131,6 +160,10 @@ export default function CNCDashboard() {
               setMaterialKey={setMaterialKey}
               complexityKey={complexityKey}
               setComplexityKey={setComplexityKey}
+              customerName={customerName}
+              setCustomerName={setCustomerName}
+              projectName={projectName}
+              setProjectName={setProjectName}
             />
 
             {/* Info strip */}
@@ -166,6 +199,7 @@ export default function CNCDashboard() {
               result={result}
               settings={settings}
               onGeneratePDF={handleGeneratePDF}
+              onShareWhatsApp={handleShareWhatsApp}
               isValid={isValid}
             />
           </div>
