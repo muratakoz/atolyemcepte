@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Cpu, Settings2, Zap } from "lucide-react";
+import { Cpu, Settings2, Zap, Sliders } from "lucide-react";
 import { Button } from "../components/ui/button";
+import { Switch } from "../components/ui/switch";
 import InputPanel from "../components/cnc/InputPanel";
+import AdvancedInputs from "../components/cnc/AdvancedInputs";
 import ResultsPanel from "../components/cnc/ResultsPanel";
 import AdminSettings from "../components/cnc/AdminSettings";
 import {
@@ -10,10 +12,13 @@ import {
   saveSettings,
   MATERIALS,
   COMPLEXITY,
+  TOOL_KEYS,
 } from "../lib/cnc";
 import { generateQuotePDF } from "../lib/pdf";
 import { buildWhatsAppMessage } from "../lib/whatsapp";
 import { toast } from "sonner";
+
+const defaultTools = Object.fromEntries(TOOL_KEYS.map((k) => [k, false]));
 
 export default function CNCDashboard() {
   const [customerName, setCustomerName] = useState("");
@@ -25,6 +30,12 @@ export default function CNCDashboard() {
   const [complexityKey, setComplexityKey] = useState("moderate");
   const [settings, setSettings] = useState(() => loadSettings());
   const [adminOpen, setAdminOpen] = useState(false);
+
+  // Advanced mode state
+  const [advancedMode, setAdvancedMode] = useState(false);
+  const [selectedTools, setSelectedTools] = useState(defaultTools);
+  const [coatingCost, setCoatingCost] = useState("");
+  const [logisticsCost, setLogisticsCost] = useState("");
 
   useEffect(() => {
     saveSettings(settings);
@@ -39,8 +50,23 @@ export default function CNCDashboard() {
         materialKey,
         complexityKey,
         settings,
+        advancedMode,
+        selectedTools,
+        coatingCost,
+        logisticsCost,
       }),
-    [length, width, height, materialKey, complexityKey, settings],
+    [
+      length,
+      width,
+      height,
+      materialKey,
+      complexityKey,
+      settings,
+      advancedMode,
+      selectedTools,
+      coatingCost,
+      logisticsCost,
+    ],
   );
 
   const isValid =
@@ -49,6 +75,20 @@ export default function CNCDashboard() {
     Number(height) > 0 &&
     result.totalQuote > 0;
 
+  const quotePayload = () => ({
+    customerName,
+    projectName,
+    length,
+    width,
+    height,
+    material: MATERIALS[materialKey],
+    complexity: COMPLEXITY[complexityKey],
+    result,
+    settings,
+    advancedMode,
+    selectedTools,
+  });
+
   const handleGeneratePDF = () => {
     if (!isValid) {
       toast.error("Geçersiz veri", {
@@ -56,17 +96,7 @@ export default function CNCDashboard() {
       });
       return;
     }
-    const id = generateQuotePDF({
-      customerName,
-      projectName,
-      length,
-      width,
-      height,
-      material: MATERIALS[materialKey],
-      complexity: COMPLEXITY[complexityKey],
-      result,
-      settings,
-    });
+    const id = generateQuotePDF(quotePayload());
     toast.success("PDF teklif oluşturuldu", {
       description: `Dosya indirildi: ${id}.pdf`,
     });
@@ -79,17 +109,7 @@ export default function CNCDashboard() {
       });
       return;
     }
-    const { url } = buildWhatsAppMessage({
-      customerName,
-      projectName,
-      length,
-      width,
-      height,
-      material: MATERIALS[materialKey],
-      complexity: COMPLEXITY[complexityKey],
-      result,
-      settings,
-    });
+    const { url } = buildWhatsAppMessage(quotePayload());
     window.open(url, "_blank", "noopener,noreferrer");
     toast.success("WhatsApp açılıyor", {
       description: "Teklif mesajı hazır; sohbeti seçip gönderebilirsiniz.",
@@ -118,7 +138,7 @@ export default function CNCDashboard() {
                   CNC Teklif Panosu
                 </h1>
                 <span className="hidden rounded border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest text-sky-400 sm:inline">
-                  v1.1
+                  v1.2
                 </span>
               </div>
               <p className="mt-0.5 text-xs text-slate-400 sm:text-sm">
@@ -127,13 +147,34 @@ export default function CNCDashboard() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <div className="hidden items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/50 px-3 py-2 sm:flex">
-              <Zap className="h-3.5 w-3.5 text-sky-400" />
-              <span className="font-mono text-[11px] uppercase tracking-widest text-slate-400">
-                Realtime
+          <div className="flex flex-wrap items-center gap-2">
+            <label
+              htmlFor="advanced-mode-toggle"
+              className={`flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 transition-all ${
+                advancedMode
+                  ? "border-orange-500/50 bg-orange-500/10 shadow-[0_0_12px_rgba(249,115,22,0.15)]"
+                  : "border-slate-800 bg-slate-900/60 hover:border-slate-700"
+              }`}
+              data-testid="advanced-mode-container"
+            >
+              <Sliders
+                className={`h-4 w-4 ${advancedMode ? "text-orange-400" : "text-slate-400"}`}
+              />
+              <span
+                className={`font-mono text-[11px] font-semibold uppercase tracking-widest ${
+                  advancedMode ? "text-orange-300" : "text-slate-300"
+                }`}
+              >
+                Gelişmiş Mod
               </span>
-            </div>
+              <Switch
+                id="advanced-mode-toggle"
+                checked={advancedMode}
+                onCheckedChange={setAdvancedMode}
+                className="data-[state=checked]:bg-orange-500"
+                data-testid="advanced-mode-toggle"
+              />
+            </label>
             <Button
               onClick={() => setAdminOpen(true)}
               variant="outline"
@@ -148,7 +189,7 @@ export default function CNCDashboard() {
 
         {/* Main grid */}
         <div className="grid grid-cols-1 gap-6 md:grid-cols-12 lg:gap-8">
-          <div className="md:col-span-7 lg:col-span-8">
+          <div className="md:col-span-7 lg:col-span-8 space-y-6">
             <InputPanel
               length={length}
               width={width}
@@ -166,9 +207,20 @@ export default function CNCDashboard() {
               setProjectName={setProjectName}
             />
 
-            {/* Info strip */}
+            {advancedMode && (
+              <AdvancedInputs
+                settings={settings}
+                selectedTools={selectedTools}
+                setSelectedTools={setSelectedTools}
+                coatingCost={coatingCost}
+                setCoatingCost={setCoatingCost}
+                logisticsCost={logisticsCost}
+                setLogisticsCost={setLogisticsCost}
+              />
+            )}
+
             <div
-              className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4"
+              className="grid grid-cols-2 gap-3 sm:grid-cols-4"
               data-testid="info-strip"
             >
               <InfoTile
@@ -198,6 +250,7 @@ export default function CNCDashboard() {
             <ResultsPanel
               result={result}
               settings={settings}
+              advancedMode={advancedMode}
               onGeneratePDF={handleGeneratePDF}
               onShareWhatsApp={handleShareWhatsApp}
               isValid={isValid}

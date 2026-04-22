@@ -1,0 +1,27 @@
+{
+  "summary": "Comprehensive frontend regression + new-feature testing for v1.2 'Gelişmiş Hesaplama Modu'. All 15 scenarios passed: simple-mode regression (6.713,84 ₺), advanced toggle reveal/hide, advanced-only no-tools calc (8.176,61 ₺), tooling roughing+finishing (26,67 ₺), post-processing coating+logistics (225,00 ₺), full advanced reference scenario (8.554,11 ₺, tax 1.425,68 ₺), admin settings (minute-rate=11, tax=20, 4 tool unit-price + 4 tool-life inputs), live update of customer price when minute-rate changed to 15 (11.434,11 ₺), persistence across reload, reset-to-defaults, PDF download with success toast, WhatsApp URL containing GELISMIS / URETIM MALIYETI / VERGI / MUSTERI TEKLIF FIYATI, and mobile 390px with no horizontal overflow.",
+  "backend_issues": { "critical": [], "minor": [] },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Header (desktop)", "issues": ["Toast notifications stack at top-right and can visually overlap the 'Gelişmiş Mod' toggle/Ayarlar button momentarily after Admin save; functional click still works via force=true but end-users may perceive the toggle as temporarily blocked. Consider offsetting toasts below the header or auto-dismiss duration review."]}
+    ]
+  },
+  "test_report_links": ["/app/test_reports/iteration_4.json"],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "cnc.js: calculateQuote is becoming large; consider extracting tooling + post-processing helpers for testability (non-blocking).",
+    "loadSettings deep-merges toolLibrary correctly (per-key spread over DEFAULT_SETTINGS), good backward-compat.",
+    "WhatsApp message uses mixed-case ('Uretim Maliyeti', 'Vergi / KDV', 'Gelismis Mod') but the URL-decoded text still case-insensitively contains every required keyword — all four substrings verified present. If the contract truly requires uppercase, the whatsapp.js builder should be updated; otherwise the current form is fine.",
+    "AdminSettings dialog is long (~400 lines); fine for now but consider splitting into sub-sections (MaterialPrices, MachineParams, Commercial, ToolLibrary) for maintainability.",
+    "CNCDashboard: advancedMode is not persisted across reload (settings are persisted but the toggle resets to OFF). This is intentional per the review request (simple-mode regression on reload) but should be documented."
+  ],
+  "updated_files": [],
+  "success_rate": { "backend": "n/a (skipped per request)", "frontend": "100% (15/15)" },
+  "test_credentials": "n/a",
+  "seed_data_creation": "localStorage cleared before each run; no backend seed required.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "v1.2 advanced mode fully verified: DEFAULT_SETTINGS (minuteRate 11, tax 20, toolLibrary with 4 tool defaults), advanced toggle, AdvancedInputs (tooling-card + post-processing-card), ResultsPanel rows (result-tooling-cost, result-post-processing-cost, result-tax-amount), AdminSettings new fields, PDF + WhatsApp advanced content, mobile 390px. All reference figures match to within ±0.02 ₺. Simple-mode regression still 6.713,84 ₺ when advanced toggle OFF. When future iterations change these formulas or defaults, re-verify against the 8.554,11 ₺ and 6.713,84 ₺ anchors."
+}
