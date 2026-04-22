@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+.expo/
+.expo-shared/
+web-build/
+dist/
+
+# Expo + Native build artifacts
+.expo/
+android/
+ios/
+*.keystore
+*.apk
+*.ipa
+*.aab
+
+# Misc
+.DS_Store
+npm-debug.*
+yarn-error.log
+.env.local

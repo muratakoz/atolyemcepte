@@ -1,0 +1,186 @@
+// CNC Quoting calculation engine — ported as-is from the web app.
+// Pure JavaScript: no DOM / no React dependency; runs identically on RN.
+
+export const MATERIAL_CATEGORIES = {
+  metals: "Metaller",
+  plastics: "Plastikler / Mühendislik",
+  wood: "Ahşap (Router CNC)",
+  glass: "Cam ve Şeffaf",
+};
+
+export const MATERIALS = {
+  aluminum: { key: "aluminum", category: "metals", label: "Alüminyum 6061", shortLabel: "Alüminyum 6061", density: 2.7, machinability: 1.0, defaultPricePerKg: 180 },
+  aluminum7075: { key: "aluminum7075", category: "metals", label: "Alüminyum 7075", shortLabel: "Alüminyum 7075", density: 2.81, machinability: 1.3, defaultPricePerKg: 320 },
+  steel: { key: "steel", category: "metals", label: "İmalat Çeliği 1050", shortLabel: "İmalat Çeliği", density: 7.85, machinability: 2.2, defaultPricePerKg: 60 },
+  stainless: { key: "stainless", category: "metals", label: "Paslanmaz Çelik 304", shortLabel: "Paslanmaz 304", density: 8.0, machinability: 3.5, defaultPricePerKg: 220 },
+  stainless316: { key: "stainless316", category: "metals", label: "Paslanmaz Çelik 316", shortLabel: "Paslanmaz 316", density: 8.02, machinability: 4.2, defaultPricePerKg: 290 },
+  brass: { key: "brass", category: "metals", label: "Pirinç MS58", shortLabel: "Pirinç", density: 8.5, machinability: 0.8, defaultPricePerKg: 450 },
+  copper: { key: "copper", category: "metals", label: "Bakır (Saf)", shortLabel: "Bakır", density: 8.96, machinability: 2.0, defaultPricePerKg: 520 },
+  titanium: { key: "titanium", category: "metals", label: "Titanyum Grade 5", shortLabel: "Titanyum", density: 4.43, machinability: 6.0, defaultPricePerKg: 4500 },
+  castIron: { key: "castIron", category: "metals", label: "Pik Döküm", shortLabel: "Pik Döküm", density: 7.2, machinability: 1.8, defaultPricePerKg: 55 },
+  kestamid: { key: "kestamid", category: "plastics", label: "Kestamid (Polyamid)", shortLabel: "Kestamid", density: 1.15, machinability: 0.6, defaultPricePerKg: 320 },
+  delrin: { key: "delrin", category: "plastics", label: "Delrin (POM)", shortLabel: "Delrin", density: 1.41, machinability: 0.5, defaultPricePerKg: 380 },
+  teflon: { key: "teflon", category: "plastics", label: "Teflon (PTFE)", shortLabel: "Teflon", density: 2.2, machinability: 0.4, defaultPricePerKg: 750 },
+  fiber: { key: "fiber", category: "plastics", label: "Fiber (Pertinaks)", shortLabel: "Fiber", density: 1.35, machinability: 0.7, defaultPricePerKg: 290 },
+  mdf: { key: "mdf", category: "wood", label: "MDF", shortLabel: "MDF", density: 0.75, machinability: 0.2, defaultPricePerKg: 40 },
+  hardwood: { key: "hardwood", category: "wood", label: "Sert Ağaç (Meşe/Ceviz)", shortLabel: "Sert Ağaç", density: 0.8, machinability: 0.4, defaultPricePerKg: 150 },
+  acrylic: { key: "acrylic", category: "glass", label: "Pleksi (Akrilik)", shortLabel: "Pleksi", density: 1.18, machinability: 0.5, defaultPricePerKg: 180 },
+  polycarbonate: { key: "polycarbonate", category: "glass", label: "Polikarbonat (Lexan)", shortLabel: "Polikarbonat", density: 1.2, machinability: 0.7, defaultPricePerKg: 250 },
+  temperedGlass: { key: "temperedGlass", category: "glass", label: "Temperli Cam (Özel)", shortLabel: "Temperli Cam", density: 2.5, machinability: 5.0, defaultPricePerKg: 120 },
+};
+export const MATERIAL_KEYS = Object.keys(MATERIALS);
+
+export function materialsByCategory() {
+  const groups = {};
+  Object.keys(MATERIAL_CATEGORIES).forEach((c) => (groups[c] = []));
+  MATERIAL_KEYS.forEach((k) => {
+    const cat = MATERIALS[k].category;
+    if (groups[cat]) groups[cat].push(k);
+  });
+  return groups;
+}
+
+export const TOOL_WEAR_MODELS = {
+  perPart: { key: "perPart", label: "Parça Bazlı" },
+  perTime: { key: "perTime", label: "Süre Bazlı" },
+};
+
+export const TOOL_TYPES = {
+  roughing: { key: "roughing", label: "Kaba Boşaltma", description: "Hızlı talaş kaldırma, orta ömür", defaultUnitPrice: 800, defaultPartsPerLife: 120, defaultLifeMinutes: 480 },
+  finishing: { key: "finishing", label: "Finiş (Hassas)", description: "Yüksek yüzey kalitesi, hassas aşınma", defaultUnitPrice: 1200, defaultPartsPerLife: 60, defaultLifeMinutes: 240 },
+  drillTap: { key: "drillTap", label: "Matkap / Kılavuz", description: "Delik ve diş açma", defaultUnitPrice: 300, defaultPartsPerLife: 200, defaultLifeMinutes: 600 },
+  customForm: { key: "customForm", label: "Özel Form Takımı", description: "İşe özel yaptırılan bıçak", defaultUnitPrice: 3500, defaultPartsPerLife: 30, defaultLifeMinutes: 120 },
+};
+export const TOOL_KEYS = Object.keys(TOOL_TYPES);
+
+export const COMPLEXITY = {
+  simple: { key: "simple", label: "Basit", multiplier: 1.0 },
+  moderate: { key: "moderate", label: "Orta", multiplier: 1.5 },
+  complex: { key: "complex", label: "Karmaşık", multiplier: 2.5 },
+};
+
+export const DEFAULT_SETTINGS = {
+  prices: Object.fromEntries(
+    MATERIAL_KEYS.map((k) => [k, MATERIALS[k].defaultPricePerKg]),
+  ),
+  machineHourlyRate: 650,
+  machineMinuteRate: 11,
+  baseSpeed: 1.0,
+  profitMarginPct: 25,
+  scrapPct: 10,
+  taxRatePct: 20,
+  toolWearModel: "perPart",
+  toolLibrary: Object.fromEntries(
+    TOOL_KEYS.map((k) => [k, {
+      unitPrice: TOOL_TYPES[k].defaultUnitPrice,
+      partsPerLife: TOOL_TYPES[k].defaultPartsPerLife,
+      lifeMinutes: TOOL_TYPES[k].defaultLifeMinutes,
+    }]),
+  ),
+  currency: "₺",
+};
+
+export function calculateQuote({
+  length, width, height, materialKey, complexityKey, settings,
+  advancedMode = false, selectedTools = {}, coatingCost = 0, logisticsCost = 0,
+}) {
+  const L = Number(length) || 0;
+  const W = Number(width) || 0;
+  const H = Number(height) || 0;
+  const material = MATERIALS[materialKey] || MATERIALS.aluminum;
+  const complexity = COMPLEXITY[complexityKey] || COMPLEXITY.simple;
+
+  const volumeCm3 = (L * W * H) / 1000;
+  const weightKg = (L * W * H * material.density) / 1_000_000;
+
+  const pricePerKg = settings.prices?.[materialKey] ?? material.defaultPricePerKg;
+  const rawMaterialCost = weightKg * pricePerKg;
+  const scrapPct = Number(settings.scrapPct) || 0;
+  const scrapCost = rawMaterialCost * (scrapPct / 100);
+  const materialCost = rawMaterialCost + scrapCost;
+
+  const baseSpeed = Number(settings.baseSpeed) || 1;
+  const machiningTimeMin =
+    volumeCm3 * material.machinability * complexity.multiplier * (1 / baseSpeed);
+
+  const minuteRate = advancedMode
+    ? Number(settings.machineMinuteRate) || 0
+    : (Number(settings.machineHourlyRate) || 0) / 60;
+  const machiningCost = machiningTimeMin * minuteRate;
+
+  const toolingBreakdown = {};
+  let toolingCost = 0;
+  const wearModel = settings.toolWearModel === "perTime" ? "perTime" : "perPart";
+  if (advancedMode) {
+    TOOL_KEYS.forEach((k) => {
+      const active = !!selectedTools[k];
+      const cfg = settings.toolLibrary?.[k] || {
+        unitPrice: TOOL_TYPES[k].defaultUnitPrice,
+        partsPerLife: TOOL_TYPES[k].defaultPartsPerLife,
+        lifeMinutes: TOOL_TYPES[k].defaultLifeMinutes,
+      };
+      const unitPrice = Number(cfg.unitPrice) || 0;
+      let per = 0;
+      if (active) {
+        if (wearModel === "perTime") {
+          const life = Math.max(Number(cfg.lifeMinutes) || 1, 1);
+          per = unitPrice * (machiningTimeMin / life);
+        } else {
+          const parts = Math.max(Number(cfg.partsPerLife) || 1, 1);
+          per = unitPrice / parts;
+        }
+      }
+      toolingBreakdown[k] = { active, perPartCost: per, wearModel };
+      toolingCost += per;
+    });
+  }
+
+  const coating = advancedMode ? Number(coatingCost) || 0 : 0;
+  const logistics = advancedMode ? Number(logisticsCost) || 0 : 0;
+  const postProcessingCost = coating + logistics;
+
+  const productionCost =
+    materialCost + machiningCost + toolingCost + postProcessingCost;
+
+  const profitMarginPct = Number(settings.profitMarginPct) || 0;
+  const profitAmount = productionCost * (profitMarginPct / 100);
+  const subtotalBeforeTax = productionCost + profitAmount;
+
+  const taxRatePct = advancedMode ? Number(settings.taxRatePct) || 0 : 0;
+  const taxAmount = subtotalBeforeTax * (taxRatePct / 100);
+  const customerPrice = subtotalBeforeTax + taxAmount;
+
+  return {
+    volumeCm3, weightKg, pricePerKg,
+    rawMaterialCost, scrapCost, scrapPct, materialCost,
+    machiningTimeMin, machiningCost, minuteRate,
+    toolingCost, toolingBreakdown, toolWearModel: wearModel,
+    coatingCost: coating, logisticsCost: logistics, postProcessingCost,
+    productionCost, totalCost: productionCost,
+    profitMarginPct, profitAmount, subtotalBeforeTax,
+    taxRatePct, taxAmount,
+    customerPrice, salePrice: customerPrice, totalQuote: customerPrice,
+    advancedMode, material, complexity,
+  };
+}
+
+export function formatNumber(value, digits = 2) {
+  if (!Number.isFinite(value)) return "0";
+  // tr-TR: comma decimal, dot thousands. Hermes engine supports this.
+  try {
+    return value.toLocaleString("tr-TR", {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    });
+  } catch {
+    // Fallback manual format if locale unavailable.
+    const fixed = value.toFixed(digits);
+    const [intPart, decPart] = fixed.split(".");
+    const withDots = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    return decPart ? `${withDots},${decPart}` : withDots;
+  }
+}
+
+export function formatCurrency(value, currency = "₺") {
+  return `${formatNumber(value, 2)} ${currency}`;
+}
