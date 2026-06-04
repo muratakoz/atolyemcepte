@@ -95,17 +95,35 @@ export const COMPLEXITY = {
   complex: { key: "complex", label: "Karmaşık", multiplier: 2.5 },
 };
 
+// --------------- MAKINE PARKI ---------------
+export const DEFAULT_MACHINES = [
+  { id: "m1", name: "3 Eksen CNC Freze", hourlyRate: 650 },
+  { id: "m2", name: "5 Eksen CNC Freze", hourlyRate: 1200 },
+  { id: "m3", name: "CNC Torna", hourlyRate: 550 },
+  { id: "m4", name: "Tel Erozyon", hourlyRate: 800 },
+];
+
+// --------------- FASON / EK İŞLEMLER ---------------
+export const FASON_TYPES = {
+  heatTreatment: { key: "heatTreatment", label: "Isıl İşlem (Sertleştirme)", defaultMode: "perKg", defaultValue: 50 },
+  anodize: { key: "anodize", label: "Eloksal Kaplama", defaultMode: "perKg", defaultValue: 30 },
+  galvanize: { key: "galvanize", label: "Galvaniz Kaplama", defaultMode: "perKg", defaultValue: 25 },
+  grinding: { key: "grinding", label: "Taşlama", defaultMode: "fixed", defaultValue: 100 },
+};
+export const FASON_KEYS = Object.keys(FASON_TYPES);
+export const FASON_MODES = { perKg: "KG Başı (₺/kg)", fixed: "Sabit (₺)" };
+
 export const DEFAULT_SETTINGS = {
   prices: Object.fromEntries(
     MATERIAL_KEYS.map((k) => [k, MATERIALS[k].defaultPricePerKg]),
   ),
-  machineHourlyRate: 650, // simple mode (₺/saat)
+  machineHourlyRate: 650, // legacy fallback
   machineMinuteRate: 11, // advanced mode (₺/dk)
   baseSpeed: 1.0,
   profitMarginPct: 25,
   scrapPct: 10,
-  taxRatePct: 20, // KDV %
-  toolWearModel: "perPart", // "perPart" | "perTime"
+  taxRatePct: 20,
+  toolWearModel: "perPart",
   toolLibrary: Object.fromEntries(
     TOOL_KEYS.map((k) => [
       k,
@@ -114,6 +132,15 @@ export const DEFAULT_SETTINGS = {
         partsPerLife: TOOL_TYPES[k].defaultPartsPerLife,
         lifeMinutes: TOOL_TYPES[k].defaultLifeMinutes,
       },
+    ]),
+  ),
+  // YENİ:
+  machines: DEFAULT_MACHINES,
+  setupCost: 150, // tek seferlik programlama/setup ücreti (₺)
+  fasonDefaults: Object.fromEntries(
+    FASON_KEYS.map((k) => [
+      k,
+      { mode: FASON_TYPES[k].defaultMode, value: FASON_TYPES[k].defaultValue },
     ]),
   ),
   currency: "₺",
@@ -142,6 +169,14 @@ export function loadSettings() {
       ...parsed,
       prices: { ...DEFAULT_SETTINGS.prices, ...(parsed.prices || {}) },
       toolLibrary: mergedTools,
+      machines:
+        Array.isArray(parsed.machines) && parsed.machines.length > 0
+          ? parsed.machines
+          : DEFAULT_SETTINGS.machines,
+      fasonDefaults: {
+        ...DEFAULT_SETTINGS.fasonDefaults,
+        ...(parsed.fasonDefaults || {}),
+      },
     };
   } catch {
     return { ...DEFAULT_SETTINGS };
@@ -161,9 +196,12 @@ export function calculateQuote({
   complexityKey,
   settings,
   advancedMode = false,
-  selectedTools = {}, // { roughing: true, ... }
+  selectedTools = {},
   coatingCost = 0,
   logisticsCost = 0,
+  selectedMachineId = null,
+  quantity = 1,
+  postProcesses = {},
 }) {
   const L = Number(length) || 0;
   const W = Number(width) || 0;
@@ -185,10 +223,18 @@ export function calculateQuote({
   const machiningTimeMin =
     volumeCm3 * material.machinability * complexity.multiplier * (1 / baseSpeed);
 
-  // Labour cost: simple -> hourly/60, advanced -> minute rate
+  // Selected machine drives hourly rate (machine park)
+  const machines =
+    Array.isArray(settings.machines) && settings.machines.length > 0
+      ? settings.machines
+      : DEFAULT_MACHINES;
+  const machine =
+    machines.find((m) => m.id === selectedMachineId) || machines[0];
+  const hourlyRate =
+    Number(machine?.hourlyRate) || Number(settings.machineHourlyRate) || 650;
   const minuteRate = advancedMode
-    ? Number(settings.machineMinuteRate) || 0
-    : (Number(settings.machineHourlyRate) || 0) / 60;
+    ? Number(settings.machineMinuteRate) || hourlyRate / 60
+    : hourlyRate / 60;
   const machiningCost = machiningTimeMin * minuteRate;
 
   // Tooling cost (advanced only)
@@ -219,26 +265,50 @@ export function calculateQuote({
     });
   }
 
-  // Post-processing (advanced only)
+  // Post-processing (advanced kaplama/lojistik sabit)
   const coating = advancedMode ? Number(coatingCost) || 0 : 0;
   const logistics = advancedMode ? Number(logisticsCost) || 0 : 0;
   const postProcessingCost = coating + logistics;
 
-  // Production cost (üretim maliyeti / gerçek maliyet)
+  // FASON / Ek İşlemler (her modda)
+  const fasonBreakdown = {};
+  let fasonCost = 0;
+  FASON_KEYS.forEach((k) => {
+    const pp = postProcesses?.[k] || {};
+    const active = !!pp.active;
+    const mode = pp.mode || FASON_TYPES[k].defaultMode;
+    const value = Number(pp.value) || 0;
+    let cost = 0;
+    if (active) {
+      cost = mode === "perKg" ? weightKg * value : value;
+    }
+    fasonBreakdown[k] = { active, mode, value, cost };
+    fasonCost += cost;
+  });
+
+  // Setup / Programlama — sabit, adet üzerine bölünür
+  const qty = Math.max(Math.floor(Number(quantity) || 1), 1);
+  const setupCostTotal = Number(settings.setupCost) || 0;
+  const setupCostPerUnit = setupCostTotal / qty;
+
   const productionCost =
-    materialCost + machiningCost + toolingCost + postProcessingCost;
+    materialCost +
+    machiningCost +
+    toolingCost +
+    postProcessingCost +
+    fasonCost +
+    setupCostPerUnit;
 
   const profitMarginPct = Number(settings.profitMarginPct) || 0;
   const profitAmount = productionCost * (profitMarginPct / 100);
   const subtotalBeforeTax = productionCost + profitAmount;
 
-  // Tax only in advanced mode
   const taxRatePct = advancedMode ? Number(settings.taxRatePct) || 0 : 0;
   const taxAmount = subtotalBeforeTax * (taxRatePct / 100);
-  const customerPrice = subtotalBeforeTax + taxAmount;
+  const customerPrice = subtotalBeforeTax + taxAmount; // birim
+  const totalOrderPrice = customerPrice * qty; // toplam
 
   return {
-    // shared
     volumeCm3,
     weightKg,
     pricePerKg,
@@ -249,24 +319,30 @@ export function calculateQuote({
     machiningTimeMin,
     machiningCost,
     minuteRate,
-    // advanced breakdown
+    hourlyRate,
+    machine,
     toolingCost,
     toolingBreakdown,
+    toolWearModel: wearModel,
     coatingCost: coating,
     logisticsCost: logistics,
     postProcessingCost,
-    // totals
-    productionCost, // = toplam gerçek maliyet
-    totalCost: productionCost, // alias (used by breakdown UI)
+    fasonCost,
+    fasonBreakdown,
+    setupCostTotal,
+    setupCostPerUnit,
+    quantity: qty,
+    productionCost,
+    totalCost: productionCost,
     profitMarginPct,
     profitAmount,
     subtotalBeforeTax,
     taxRatePct,
     taxAmount,
     customerPrice,
-    salePrice: customerPrice, // alias kept for backward UI
-    totalQuote: customerPrice, // public headline quote
-    // context
+    salePrice: customerPrice,
+    totalQuote: customerPrice,
+    totalOrderPrice,
     advancedMode,
     material,
     complexity,
