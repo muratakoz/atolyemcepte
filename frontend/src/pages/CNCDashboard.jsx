@@ -234,14 +234,14 @@ export default function CNCDashboard() {
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-2xl font-black uppercase tracking-tight text-slate-50 sm:text-3xl">
-                  CNC Teklif Panosu
+                  AtölyemCepte
                 </h1>
                 <span className="hidden rounded border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest text-sky-400 sm:inline">
                   v1.3
                 </span>
               </div>
               <p className="mt-0.5 text-xs text-slate-400 sm:text-sm">
-                Endüstriyel hassasiyette anlık fiyatlandırma motoru
+                CNC Teklif Panosu · Endüstriyel hassasiyette anlık fiyatlandırma
               </p>
             </div>
           </div>
@@ -420,7 +420,7 @@ export default function CNCDashboard() {
 
         <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-white/5 pt-6 text-[11px] text-slate-500">
           <span className="font-mono uppercase tracking-widest">
-            © CNC Teklif Panosu · Endüstriyel
+            © AtölyemCepte · CNC Teklif Panosu
           </span>
           <span className="font-mono">
             Hesaplamalar tahmini olup bilgilendirme amaçlıdır.

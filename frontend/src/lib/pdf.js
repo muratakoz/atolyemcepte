@@ -45,7 +45,7 @@ export function generateQuotePDF({
   doc.setTextColor(255, 255, 255);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(20);
-  doc.text("CNC TEKLIF FORMU", 15, 18);
+  doc.text("ATOLYEMCEPTE  ·  CNC TEKLIF FORMU", 15, 18);
 
   doc.setFontSize(9);
   doc.setFont("helvetica", "normal");
@@ -266,7 +266,7 @@ export function generateQuotePDF({
   doc.setFontSize(8);
   doc.setFont("helvetica", "normal");
   doc.text(
-    "Bu teklif otomatik hesaplama yapan CNC Teklif Panosu tarafindan olusturulmustur. Fiyatlar tahmini olup nihai teklif degildir.",
+    "Bu teklif AtolyemCepte CNC Teklif Panosu tarafindan otomatik olarak olusturulmustur. Fiyatlar tahmini olup nihai teklif degildir.",
     pageW / 2,
     285,
     { align: "center", maxWidth: pageW - 30 },

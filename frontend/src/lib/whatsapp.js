@@ -23,7 +23,7 @@ export function buildWhatsAppMessage({
   const isBatch = qty > 1;
 
   const lines = [
-    "*CNC TEKLIF OZETI*",
+    "*ATOLYEMCEPTE - CNC TEKLIF OZETI*",
     advancedMode ? "(Gelismis Mod - KDV Dahil)" : null,
     "",
     customerName ? `Musteri: ${customerName}` : null,
