@@ -109,6 +109,17 @@ export function buildWhatsAppMessage({
     lines.push(
       `- Isçilik (${result.constructionLaborDetails || "Usta"}): ${formatNumber(result.machiningCost, 2)} ${c}`,
     );
+    if (result.equipmentCost > 0) {
+      lines.push(`- Ekipman Gideri: ${formatNumber(result.equipmentCost, 2)} ${c}`);
+      (result.equipmentBreakdown || []).forEach((e) => {
+        lines.push(`   . ${e.label}: ${formatNumber(e.cost, 2)} ${c}`);
+      });
+    }
+    if (result.consLogisticsCost > 0) {
+      lines.push(
+        `- Nakliye (${result.consLogisticsDetails || ""}): ${formatNumber(result.consLogisticsCost, 2)} ${c}`,
+      );
+    }
   }
 
   if (isPrint3D && result.print3dPostOpsCost > 0) {

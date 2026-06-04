@@ -223,6 +223,18 @@ export function generateQuotePDF({
       `Isçilik (${tr(result.constructionLaborDetails || "Usta")})`,
       `${formatNumber(result.machiningCost, 2)} ${c}`,
     );
+    if (result.equipmentCost > 0) {
+      line("Ekipman Gideri", `${formatNumber(result.equipmentCost, 2)} ${c}`);
+      (result.equipmentBreakdown || []).forEach((e) => {
+        line(`  - ${tr(e.label)}`, `${formatNumber(e.cost, 2)} ${c}`);
+      });
+    }
+    if (result.consLogisticsCost > 0) {
+      line(
+        `Nakliye (${tr(result.consLogisticsDetails || "")})`,
+        `${formatNumber(result.consLogisticsCost, 2)} ${c}`,
+      );
+    }
   } else {
     line(
       advancedMode

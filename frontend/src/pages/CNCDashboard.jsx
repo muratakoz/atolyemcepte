@@ -131,6 +131,22 @@ export default function CNCDashboard() {
       values: buildConstructionDefaults(subId),
     };
   });
+  const [consCrew, setConsCrew] = useState({
+    active: false,
+    ustaCount: "1",
+    cirakCount: "1",
+    hours: "8",
+  });
+  const [consEquipment, setConsEquipment] = useState({
+    vinc: { active: false, mode: "daily", days: "1", hours: "0" },
+    iskele: { active: false, m2: "120", days: "10" },
+  });
+  const [consLogistics, setConsLogistics] = useState({
+    active: false,
+    vehicle: "small",
+    trips: "1",
+    customCost: "0",
+  });
 
   // Advanced mode state
   const [advancedMode, setAdvancedMode] = useState(false);
@@ -243,8 +259,18 @@ export default function CNCDashboard() {
         values: constructionState.values,
         quantity,
         settings,
+        crew: consCrew,
+        equipment: consEquipment,
+        logistics: consLogistics,
       }),
-    [constructionState, quantity, settings],
+    [
+      constructionState,
+      quantity,
+      settings,
+      consCrew,
+      consEquipment,
+      consLogistics,
+    ],
   );
 
   const result =
@@ -394,6 +420,9 @@ export default function CNCDashboard() {
       snap = {
         ...baseSnap,
         constructionState,
+        consCrew,
+        consEquipment,
+        consLogistics,
         materialLabel: sub.label,
       };
     } else {
@@ -493,6 +522,14 @@ export default function CNCDashboard() {
           ...q.constructionState,
           values: { ...constructionState.values, ...(q.constructionState.values || {}) },
         });
+      if (q.consCrew) setConsCrew({ ...consCrew, ...q.consCrew });
+      if (q.consEquipment)
+        setConsEquipment({
+          vinc: { ...consEquipment.vinc, ...(q.consEquipment.vinc || {}) },
+          iskele: { ...consEquipment.iskele, ...(q.consEquipment.iskele || {}) },
+        });
+      if (q.consLogistics)
+        setConsLogistics({ ...consLogistics, ...q.consLogistics });
     } else {
       setActiveModule("cnc");
       setLength(String(q.length ?? "100"));
@@ -714,6 +751,13 @@ export default function CNCDashboard() {
                 quantity={quantity}
                 setQuantity={setQuantity}
                 result={result}
+                crew={consCrew}
+                setCrew={setConsCrew}
+                equipment={consEquipment}
+                setEquipment={setConsEquipment}
+                logistics={consLogistics}
+                setLogistics={setConsLogistics}
+                settings={settings}
               />
             )}
 

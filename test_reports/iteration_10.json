@@ -1,0 +1,33 @@
+{
+  "summary": "Frontend testing of AtölyemCepte v2.3 Construction extension (Crew Engine + Equipment + Logistics). All formula/UI verifications passed: crew override 6.880₺ (2u/3c/8h), crew-off reverts to 5.760₺ formula labor, Vinç daily 1d=8.500₺, hourly 4h=6.000₺, İskele 120·10·4.5=5.400₺, combined 11.400₺, Logistics small×2=3.000₺, custom 2500×3=7.500₺. Right panel 5-emoji category grid (📦/👥/🏗️/🚚/📈) renders correctly with cons-cat-* testids. Headline '📈 Nihai Teklif Tutarı' shows in construction; not shown for laser (cons-cat-* count = 0). Module switching CNC↔Construction preserves all 3 toggles + values. Admin Settings groups present (cons-ustaHourly→400 → crew labor recalcs to 9.280₺). Cost-breakdown rows result-equipment-cost, result-equipment-vinc, result-equipment-iskele, result-logistics-cost render when applicable. Mobile 390×844 — no horizontal overflow, cards stack to single column.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {
+        "flow": "History save → restore (construction module)",
+        "issue": "Save toast 'Teklif geçmişe kaydedildi' fires AND localStorage key 'cnc_dashboard_quotes_v1' is populated (915 bytes confirmed). However on subsequent open of 'Geçmiş Teklifler' dialog, the items list renders empty ('0 kayıt — Henüz kayıtlı teklif yok.') in the same browser session immediately after save. Could not verify history restore of consCrew/consEquipment/consLogistics end-to-end through UI. The persistence layer works; the QuoteHistory.jsx useEffect([open]) may not be re-loading items between open cycles, OR a separate state issue clears entries. Worth main agent investigation (likely either Dialog content remount timing or a clearQuotes call somewhere on mount).",
+        "affected_selectors": ["[data-testid='quote-history-dialog']", "[data-testid^='history-item-']", "[data-testid='save-quote-btn']"]
+      }
+    ],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Investigate QuoteHistory dialog: items list shows empty even though localStorage cnc_dashboard_quotes_v1 contains saved entries (verified in-session). Could be useEffect dependency / Dialog content lazy-mount race. Manual verification recommended.",
+    "Verify history restore of consCrew, consEquipment, consLogistics after the load issue above is resolved."
+  ],
+  "critical_code_review_comments": [
+    "constructionModules.js line 1056: result.logisticsCost is hardcoded to 0 while construction-specific logistics goes into consLogisticsCost — fine for ResultsPanel branching, but any non-construction code paths that read result.logisticsCost won't see the value. Acceptable since branch isCons handles it via cons-cat-logistics-value.",
+    "QuoteHistory.jsx useEffect(()=>{ if(open) setItems(loadQuotes()); },[open]) — fires only when open transitions; if the dialog component stays mounted and open toggles false→true, the deps should re-run. Suspected non-rerun behaviour observed in testing.",
+    "ConstructionInputs CrewField uses raw string values from input onChange (e.target.value). Calculator coerces with Number(); empty string becomes 0 which is OK. No negative numbers via min='0'."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (skipped)", "frontend": "95%"},
+  "test_credentials": "none required (single-user local app)",
+  "seed_data_creation": "none",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "All 3 new construction toggles (crew/equipment/logistics) and their math verified live on https://machining-calc-2.preview.emergentagent.com construction tab against Çelik Yapı IPE200/12m/4ad default. Admin settings groups (cons-ustaHourly/cirakHourly/vincDaily/vincHourly/iskeleM2PerDay/truckSmall/truck10w/truckTir) all present and edits propagate to crew calc (verified ustaHourly 250→400 → labor 6.880→9.280₺). Module switching preserves state. Mobile no overflow. Outstanding: history save UI sometimes shows 0 entries despite LS containing data — needs main-agent reproduction and fix in QuoteHistory.jsx or save flow. PDF/WhatsApp lines were not directly inspected (would require downloading PDF) — pdf.js and whatsapp.js inclusion of Ekipman/Nakliye lines should be verified by main agent visually.",
+  "rca of the issue": "RCA pending for history list empty-state: localStorage write confirmed (cnc_dashboard_quotes_v1 = 915 bytes after save). QuoteHistory mounts via DialogContent. The useEffect with [open] dep should call loadQuotes() on each open=true transition. Hypothesis: either (a) Dialog's underlying Radix component remounts DialogContent so initial useEffect fires before localStorage is read in this session, (b) parent CNCDashboard onPick handler or some other effect calls clearQuotes()/setItems([]) on dialog mount. Reproduction: open construction module, activate all 3 toggles, click save-quote-btn (toast appears), click history-trigger — dialog shows '0 kayıt'. Mitigation: change useEffect deps to also re-run when items length changes, or call loadQuotes() inside render via useState lazy initializer; alternatively add console.log in QuoteHistory useEffect to confirm fire."
+}

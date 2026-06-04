@@ -86,6 +86,20 @@ export const CONSTRUCTION_DEFAULT_PRICES = {
   petekPerM: 380, // ₺/m petek
   ybrBoruPerM: 38, // ₺/m oksijen bariyerli boru
   isitmaLaborPerM2: 150, // ₺/m²
+
+  // ---- EKİP İŞÇİLİK MOTORU (varsayılan saatlik ücretler) ----
+  ustaHourly: 250, // Usta/Kalfa ₺/sa
+  cirakHourly: 120, // Çırak/Düz İşçi ₺/sa
+
+  // ---- EKİPMAN & AMORTİSMAN ----
+  vincDailyRate: 8500, // ₺/gün
+  vincHourlyRate: 1500, // ₺/sa (saatlik kira modu)
+  iskeleM2PerDay: 4.5, // ₺/m²·gün
+
+  // ---- LOJİSTİK / NAKLİYE (sefer başı sabit ücretler) ----
+  truckSmall: 1500, // Küçük Kamyonet ₺/sefer
+  truck10w: 4500, // 10 Teker Kamyon ₺/sefer
+  truckTir: 12000, // Tır ₺/sefer
 };
 
 // Yardımcı: sıfırdan büyük sayıya çevir
@@ -911,6 +925,12 @@ export function calculateConstructionQuote({
   values,
   quantity = 1,
   settings,
+  crew = { active: false, ustaCount: 1, cirakCount: 1, hours: 8 },
+  equipment = {
+    vinc: { active: false, mode: "daily", days: 1, hours: 0 },
+    iskele: { active: false, m2: 0, days: 1 },
+  },
+  logistics = { active: false, vehicle: "small", trips: 1, customCost: 0 },
 }) {
   const cons = settings.construction || CONSTRUCTION_DEFAULT_PRICES;
   const sub =
@@ -923,7 +943,80 @@ export function calculateConstructionQuote({
   const scrapPct = Number(settings.scrapPct) || 0;
   const scrapCost = materialCostRaw * (scrapPct / 100);
   const materialCost = materialCostRaw + scrapCost;
-  const machiningCost = Number(out.laborCost) || 0;
+
+  // Default labor (form bazlı)
+  const defaultLabor = Number(out.laborCost) || 0;
+  const defaultLaborDetails = out.laborDetails;
+
+  // ---- EKİP (override) ----
+  let crewCost = 0;
+  let crewDetails = "";
+  if (crew?.active) {
+    const us = Math.max(Math.floor(Number(crew.ustaCount) || 0), 0);
+    const ci = Math.max(Math.floor(Number(crew.cirakCount) || 0), 0);
+    const h = Math.max(Number(crew.hours) || 0, 0);
+    const ustaRate = Number(cons.ustaHourly) || 0;
+    const cirakRate = Number(cons.cirakHourly) || 0;
+    crewCost = (us * ustaRate + ci * cirakRate) * h;
+    crewDetails = `${us} usta × ${ustaRate} + ${ci} çırak × ${cirakRate} × ${h} sa`;
+  }
+  // İşçilik = ekip override varsa o, yoksa default
+  const laborCost = crew?.active ? crewCost : defaultLabor;
+  const laborDetails = crew?.active ? crewDetails : defaultLaborDetails;
+
+  // ---- EKİPMAN ----
+  let equipmentCost = 0;
+  const equipmentBreakdown = [];
+  if (equipment?.vinc?.active) {
+    const isDaily = equipment.vinc.mode !== "hourly";
+    const cost = isDaily
+      ? Math.max(Number(equipment.vinc.days) || 0, 0) *
+        (Number(cons.vincDailyRate) || 0)
+      : Math.max(Number(equipment.vinc.hours) || 0, 0) *
+        (Number(cons.vincHourlyRate) || 0);
+    equipmentBreakdown.push({
+      key: "vinc",
+      label: isDaily
+        ? `Mobil Vinç · ${equipment.vinc.days} gün × ${cons.vincDailyRate} ₺/gün`
+        : `Mobil Vinç · ${equipment.vinc.hours} sa × ${cons.vincHourlyRate} ₺/sa`,
+      cost,
+    });
+    equipmentCost += cost;
+  }
+  if (equipment?.iskele?.active) {
+    const m2 = Math.max(Number(equipment.iskele.m2) || 0, 0);
+    const days = Math.max(Number(equipment.iskele.days) || 0, 0);
+    const cost = m2 * days * (Number(cons.iskeleM2PerDay) || 0);
+    equipmentBreakdown.push({
+      key: "iskele",
+      label: `İskele · ${m2} m² × ${days} gün × ${cons.iskeleM2PerDay} ₺/m²·gün`,
+      cost,
+    });
+    equipmentCost += cost;
+  }
+
+  // ---- LOJİSTİK / NAKLİYE ----
+  let logisticsCost = 0;
+  let logisticsDetails = "";
+  if (logistics?.active) {
+    const trips = Math.max(Math.floor(Number(logistics.trips) || 0), 0);
+    const vehicleRate =
+      logistics.vehicle === "custom"
+        ? Math.max(Number(logistics.customCost) || 0, 0)
+        : logistics.vehicle === "tir"
+          ? Number(cons.truckTir) || 0
+          : logistics.vehicle === "truck10w"
+            ? Number(cons.truck10w) || 0
+            : Number(cons.truckSmall) || 0;
+    logisticsCost = trips * vehicleRate;
+    const vehicleLabel = {
+      small: "Küçük Kamyonet",
+      truck10w: "10 Teker Kamyon",
+      tir: "Tır",
+      custom: "Özel",
+    }[logistics.vehicle];
+    logisticsDetails = `${vehicleLabel} · ${trips} sefer × ${vehicleRate} ₺`;
+  }
 
   // Setup (proje hazırlama) — adete bölünür
   const qty = Math.max(Math.floor(Number(quantity) || 1), 1);
@@ -931,7 +1024,7 @@ export function calculateConstructionQuote({
   const setupCostPerUnit = setupCostTotal / qty;
 
   const productionCost =
-    materialCost + machiningCost + setupCostPerUnit;
+    materialCost + laborCost + equipmentCost + logisticsCost + setupCostPerUnit;
   const profitMarginPct = Number(settings.profitMarginPct) || 0;
   const profitAmount = productionCost * (profitMarginPct / 100);
   const subtotalBeforeTax = productionCost + profitAmount;
@@ -953,7 +1046,7 @@ export function calculateConstructionQuote({
     scrapPct,
     materialCost,
     machiningTimeMin: 0,
-    machiningCost,
+    machiningCost: laborCost,
     minuteRate: 0,
     hourlyRate: 0,
     machine: null,
@@ -983,6 +1076,12 @@ export function calculateConstructionQuote({
     complexity: { label: sub.sub, multiplier: 1 },
     // construction-spesifik:
     constructionMaterials: out.materials,
-    constructionLaborDetails: out.laborDetails,
+    constructionLaborDetails: laborDetails,
+    crewActive: !!crew?.active,
+    crewCost,
+    equipmentCost,
+    equipmentBreakdown,
+    consLogisticsCost: logisticsCost,
+    consLogisticsDetails: logisticsDetails,
   };
 }

@@ -82,6 +82,12 @@ export default function ResultsPanel({
   } = result;
   const currency = settings.currency;
   const isBatch = quantity > 1;
+  const isCons = result.moduleId === "construction";
+  // Construction kategorize toplamlar (UI için)
+  const consMaterials = result.materialCost || 0;
+  const consLabor = result.machiningCost || 0; // ekip aktifse zaten ekip toplamı
+  const consEquipment = result.equipmentCost || 0;
+  const consLog = result.consLogisticsCost || 0;
 
   return (
     <div className="space-y-5">
@@ -100,36 +106,96 @@ export default function ResultsPanel({
         <span className="label-tech hidden sm:inline text-sky-400">· CANLI</span>
       </header>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Metric
-          icon={Weight}
-          label="Ağırlık"
-          value={formatNumber(weightKg, 3)}
-          unit="kg"
-          testId="result-weight"
-        />
-        <Metric
-          icon={Coins}
-          label="Malzeme Maliyeti"
-          value={formatNumber(materialCost, 2)}
-          unit={currency}
-          testId="result-material-cost"
-        />
-        <Metric
-          icon={Timer}
-          label="İşleme Süresi"
-          value={formatNumber(machiningTimeMin, 2)}
-          unit="dk"
-          testId="result-machining-time"
-        />
-        <Metric
-          icon={Activity}
-          label="Hacim"
-          value={formatNumber(volumeCm3, 2)}
-          unit="cm³"
-          testId="result-volume"
-        />
-      </div>
+      {isCons ? (
+        <div
+          className="grid grid-cols-1 gap-3"
+          data-testid="cons-category-grid"
+        >
+          <ConsCategory
+            emoji="📦"
+            label="Toplam Malzeme Maliyeti"
+            sub="Demir, çimento, tuğla, fayans, sarfiyatlar vb."
+            value={consMaterials}
+            currency={currency}
+            testId="cons-cat-materials"
+            tone="sky"
+          />
+          <ConsCategory
+            emoji="👥"
+            label="Toplam Ekip İşçilik Maliyeti"
+            sub={
+              result.crewActive
+                ? "Ekip Motoru · Kalfa + Çırak × saat"
+                : result.constructionLaborDetails || "Formül bazlı işçilik"
+            }
+            value={consLabor}
+            currency={currency}
+            testId="cons-cat-labor"
+            tone="orange"
+          />
+          <ConsCategory
+            emoji="🏗️"
+            label="Toplam Ekipman Gideri"
+            sub={
+              consEquipment > 0
+                ? (result.equipmentBreakdown || [])
+                    .map((e) => e.key)
+                    .join(" + ") || "Vinç / İskele"
+                : "Vinç ve iskele eklenmedi"
+            }
+            value={consEquipment}
+            currency={currency}
+            testId="cons-cat-equipment"
+            tone="orange"
+            muted={consEquipment === 0}
+          />
+          <ConsCategory
+            emoji="🚚"
+            label="Lojistik & Nakliye Gideri"
+            sub={
+              consLog > 0
+                ? result.consLogisticsDetails || "Sefer × birim"
+                : "Nakliye eklenmedi"
+            }
+            value={consLog}
+            currency={currency}
+            testId="cons-cat-logistics"
+            tone="orange"
+            muted={consLog === 0}
+          />
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Metric
+            icon={Weight}
+            label="Ağırlık"
+            value={formatNumber(weightKg, 3)}
+            unit="kg"
+            testId="result-weight"
+          />
+          <Metric
+            icon={Coins}
+            label="Malzeme Maliyeti"
+            value={formatNumber(materialCost, 2)}
+            unit={currency}
+            testId="result-material-cost"
+          />
+          <Metric
+            icon={Timer}
+            label="İşleme Süresi"
+            value={formatNumber(machiningTimeMin, 2)}
+            unit="dk"
+            testId="result-machining-time"
+          />
+          <Metric
+            icon={Activity}
+            label="Hacim"
+            value={formatNumber(volumeCm3, 2)}
+            unit="cm³"
+            testId="result-volume"
+          />
+        </div>
+      )}
 
       {/* Line-item breakdown */}
       <div
@@ -184,6 +250,34 @@ export default function ResultsPanel({
               value={formatCurrency(setupCostPerUnit, currency)}
               icon={Boxes}
               testId="result-setup-cost"
+            />
+          )}
+
+          {/* İnşaat-only: Ekipman & Nakliye satırları */}
+          {isCons && consEquipment > 0 && (
+            <>
+              <Row
+                label="🏗️ Ekipman Gideri"
+                value={formatCurrency(consEquipment, currency)}
+                testId="result-equipment-cost"
+              />
+              {(result.equipmentBreakdown || []).map((e) => (
+                <Row
+                  key={e.key}
+                  label={`· ${e.label}`}
+                  value={formatCurrency(e.cost, currency)}
+                  muted
+                  inset
+                  testId={`result-equipment-${e.key}`}
+                />
+              ))}
+            </>
+          )}
+          {isCons && consLog > 0 && (
+            <Row
+              label={`🚚 Nakliye (${result.consLogisticsDetails})`}
+              value={formatCurrency(consLog, currency)}
+              testId="result-logistics-cost"
             />
           )}
 
@@ -289,7 +383,15 @@ export default function ResultsPanel({
           <div className="flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-orange-400" />
             <span className="label-tech text-orange-400">
-              {isBatch ? "Birim Fiyat (×1)" : advancedMode ? "Müşteri Teklif Fiyatı" : "Satış Fiyatı (Teklif)"}
+              {isCons
+                ? isBatch
+                  ? "📈 Birim Nihai Teklif (×1)"
+                  : "📈 Nihai Teklif Tutarı"
+                : isBatch
+                  ? "Birim Fiyat (×1)"
+                  : advancedMode
+                    ? "Müşteri Teklif Fiyatı"
+                    : "Satış Fiyatı (Teklif)"}
             </span>
           </div>
           <span className="rounded-full border border-orange-500/30 bg-orange-500/5 px-3 py-1 font-mono text-[10px] uppercase tracking-widest text-orange-400">
@@ -369,6 +471,51 @@ export default function ResultsPanel({
     </div>
   );
 }
+
+const ConsCategory = ({
+  emoji,
+  label,
+  sub,
+  value,
+  currency,
+  testId,
+  tone = "orange",
+  muted = false,
+}) => {
+  const ring =
+    tone === "sky" ? "ring-sky-500/30" : "ring-orange-500/30";
+  const valueColor = muted
+    ? "text-slate-500"
+    : tone === "sky"
+      ? "text-sky-300"
+      : "text-orange-300";
+  return (
+    <div
+      className={`data-card flex items-center justify-between gap-3 rounded-xl p-4 ring-1 ${ring} ${muted ? "opacity-60" : ""}`}
+      data-testid={testId}
+    >
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="text-2xl leading-none" aria-hidden="true">
+          {emoji}
+        </span>
+        <div className="min-w-0">
+          <p className="truncate text-[12px] font-bold uppercase tracking-wider text-slate-200">
+            {label}
+          </p>
+          <p className="mt-0.5 truncate font-mono text-[10px] text-slate-500">
+            {sub}
+          </p>
+        </div>
+      </div>
+      <span
+        className={`shrink-0 font-mono text-lg font-bold ${valueColor}`}
+        data-testid={`${testId}-value`}
+      >
+        {formatNumber(value, 2)} {currency}
+      </span>
+    </div>
+  );
+};
 
 const Row = ({
   label,

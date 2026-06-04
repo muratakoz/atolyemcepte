@@ -1128,6 +1128,29 @@ const CONS_PRICE_GROUPS = [
       { key: "isitmaLaborPerM2", label: "Isıtma Ustası", suffix: "₺/m²" },
     ],
   },
+  {
+    title: "Ekip İşçilik (Usta + Çırak)",
+    items: [
+      { key: "ustaHourly", label: "Usta / Kalfa Saatlik", suffix: "₺/sa" },
+      { key: "cirakHourly", label: "Çırak / Düz İşçi Saatlik", suffix: "₺/sa" },
+    ],
+  },
+  {
+    title: "Ekipman & Amortisman",
+    items: [
+      { key: "vincDailyRate", label: "Mobil Vinç (Günlük)", suffix: "₺/gün" },
+      { key: "vincHourlyRate", label: "Mobil Vinç (Saatlik)", suffix: "₺/sa" },
+      { key: "iskeleM2PerDay", label: "İskele", suffix: "₺/m²·gün", step: "0.5" },
+    ],
+  },
+  {
+    title: "Lojistik & Nakliye",
+    items: [
+      { key: "truckSmall", label: "Küçük Kamyonet", suffix: "₺/sefer" },
+      { key: "truck10w", label: "10 Teker Kamyon", suffix: "₺/sefer" },
+      { key: "truckTir", label: "Tır", suffix: "₺/sefer" },
+    ],
+  },
 ];
 
 function ConstructionPrices({ local, setLocal }) {
