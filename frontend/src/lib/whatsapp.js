@@ -23,6 +23,7 @@ export function buildWhatsAppMessage({
   const qty = Math.max(Number(result.quantity) || 1, 1);
   const isBatch = qty > 1;
   const isLaser = moduleId === "laser" || result.moduleId === "laser";
+  const isPrint3D = moduleId === "print3d" || result.moduleId === "print3d";
 
   const specLines = isLaser
     ? [
@@ -37,22 +38,35 @@ export function buildWhatsAppMessage({
           : null,
         `- Adet: ${qty}`,
       ]
-    : [
-        `- Malzeme: ${material.label}`,
-        `- Olcu: ${length} x ${width} x ${height} mm`,
-        `- Karmasiklik: ${complexity.label}`,
-        `- Agirlik: ${formatNumber(result.weightKg, 3)} kg`,
-        `- Isleme Suresi: ${formatNumber(result.machiningTimeMin, 1)} dk`,
-        result.machine
-          ? `- Tezgah: ${result.machine.name} (${formatNumber(result.hourlyRate, 0)} ${c}/sa)`
-          : null,
-        `- Adet: ${qty}`,
-      ];
+    : isPrint3D
+      ? [
+          `- Malzeme: ${material.label} (${result.print3dTechnology})`,
+          `- Net Hacim: ${formatNumber(result.print3dNetVolume, 2)} cm3 · Destek: ${formatNumber(result.print3dSupportVolume, 2)} cm3`,
+          `- Toplam Tuketim: ${formatNumber(result.print3dTotalGrams, 2)} g`,
+          `- Baski Suresi: ${formatNumber(result.print3dPrintHours, 2)} saat`,
+          result.machine
+            ? `- Yazici: ${result.machine.name} (${formatNumber(result.hourlyRate, 0)} ${c}/sa)`
+            : null,
+          `- Adet: ${qty}`,
+        ]
+      : [
+          `- Malzeme: ${material.label}`,
+          `- Olcu: ${length} x ${width} x ${height} mm`,
+          `- Karmasiklik: ${complexity.label}`,
+          `- Agirlik: ${formatNumber(result.weightKg, 3)} kg`,
+          `- Isleme Suresi: ${formatNumber(result.machiningTimeMin, 1)} dk`,
+          result.machine
+            ? `- Tezgah: ${result.machine.name} (${formatNumber(result.hourlyRate, 0)} ${c}/sa)`
+            : null,
+          `- Adet: ${qty}`,
+        ];
 
   const lines = [
     isLaser
       ? "*ATOLYEMCEPTE - LAZER KESIM TEKLIFI*"
-      : "*ATOLYEMCEPTE - CNC TEKLIF OZETI*",
+      : isPrint3D
+        ? "*ATOLYEMCEPTE - 3D BASKI TEKLIFI*"
+        : "*ATOLYEMCEPTE - CNC TEKLIF OZETI*",
     advancedMode ? "(Gelismis Mod - KDV Dahil)" : null,
     "",
     customerName ? `Musteri: ${customerName}` : null,
@@ -64,8 +78,28 @@ export function buildWhatsAppMessage({
     "",
     "*Maliyet Kalemleri (parca basi)*",
     `- Malzeme (hurda dahil): ${formatNumber(result.materialCost, 2)} ${c}`,
-    `- Iscilik: ${formatNumber(result.machiningCost, 2)} ${c}`,
+    isPrint3D
+      ? `- Yazici Amortismani: ${formatNumber(result.print3dMachineCost, 2)} ${c}`
+      : `- Iscilik: ${formatNumber(result.machiningCost, 2)} ${c}`,
   ];
+
+  if (isPrint3D && result.print3dPostOpsCost > 0) {
+    lines.push(
+      `- Post-Processing (adet): ${formatNumber(result.print3dPostOpsCost, 2)} ${c}`,
+    );
+    const labels = {
+      wireCut: "Tel Erozyon ile Kesme",
+      sandblast: "Kumlama",
+      stressRelief: "Gerilim Giderme",
+    };
+    Object.entries(result.print3dPostBreakdown || {}).forEach(([k, v]) => {
+      if (v.active && v.cost > 0) {
+        lines.push(
+          `   . ${labels[k] || k} (${v.count} adet): ${formatNumber(v.cost, 2)} ${c}`,
+        );
+      }
+    });
+  }
 
   if (isLaser && result.laserPiercingCostTotal > 0) {
     lines.push(

@@ -19,9 +19,9 @@ export const MODULES = [
   {
     id: "print3d",
     label: "3D Baskı",
-    sub: "Yakında",
+    sub: "FDM / SLA / Metal",
     icon: Box,
-    active: false,
+    active: true,
   },
   {
     id: "construction",

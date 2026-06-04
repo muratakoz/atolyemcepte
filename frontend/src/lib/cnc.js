@@ -154,6 +154,85 @@ export const DEFAULT_LASER_MACHINES = [
   { id: "L3", name: "CO2 Lazer 2 kW", hourlyRate: 700, defaultSpeed: 2500 },
 ];
 
+// --------------- 3D BASKI MODÜLÜ ---------------
+// priceUnit: "TL/kg" | "USD/kg" | "USD/L" | "USD/g" | "EUR/kg"
+// densityGperCm3 → tüketim hesabı için kullanılır.
+// SLA için yoğunluk g/cm³; fiyat litre bazlı verilir (1 L = 1000 cm³).
+export const PRINT3D_MATERIALS = {
+  p3d_plastic: {
+    key: "p3d_plastic",
+    label: "Plastik / FDM (PLA, ABS, PETG)",
+    shortLabel: "FDM Plastik",
+    technology: "FDM",
+    density: 1.25,
+    priceUnit: "TL/kg",
+    defaultPrice: 650, // ₺/kg
+  },
+  p3d_carbon: {
+    key: "p3d_carbon",
+    label: "Karbon Fiber / Naylon (FDM)",
+    shortLabel: "Karbon/Naylon",
+    technology: "FDM",
+    density: 1.4,
+    priceUnit: "USD/kg",
+    defaultPrice: 95, // USD/kg
+  },
+  p3d_resin: {
+    key: "p3d_resin",
+    label: "SLA Standart Reçine (Sıvı)",
+    shortLabel: "SLA Reçine",
+    technology: "SLA",
+    density: 1.15,
+    priceUnit: "USD/L",
+    defaultPrice: 60, // USD/L
+  },
+  p3d_titanium: {
+    key: "p3d_titanium",
+    label: "Titanyum Tozu (Metal 3D / DMLS)",
+    shortLabel: "Titanyum",
+    technology: "DMLS",
+    density: 4.43,
+    priceUnit: "USD/g",
+    defaultPrice: 0.45, // USD/g
+  },
+  p3d_steel: {
+    key: "p3d_steel",
+    label: "Paslanmaz Çelik Tozu (SLM)",
+    shortLabel: "Paslanmaz Toz",
+    technology: "SLM",
+    density: 8.0,
+    priceUnit: "EUR/kg",
+    defaultPrice: 110, // EUR/kg
+  },
+};
+export const PRINT3D_MATERIAL_KEYS = Object.keys(PRINT3D_MATERIALS);
+
+export const DEFAULT_PRINT3D_MACHINES = [
+  { id: "P1", name: "FDM Bambu X1C / Prusa", hourlyRate: 25 },
+  { id: "P2", name: "SLA Resin (Form 3)", hourlyRate: 45 },
+  { id: "P3", name: "DMLS Metal Yazıcı", hourlyRate: 280 },
+];
+
+// Adet bazlı sabit fiyat eklentileri (3D Baskı post-processing)
+export const PRINT3D_POST_OPS = {
+  wireCut: {
+    key: "wireCut",
+    label: "Tel Erozyon ile Kesme",
+    defaultPrice: 80, // ₺/parça (metal baskı destek ayırma)
+  },
+  sandblast: {
+    key: "sandblast",
+    label: "Kumlama",
+    defaultPrice: 40, // ₺/parça
+  },
+  stressRelief: {
+    key: "stressRelief",
+    label: "Gerilim Giderme Isıl İşlemi",
+    defaultPrice: 250, // ₺/parça (metal baskı standart)
+  },
+};
+export const PRINT3D_POST_KEYS = Object.keys(PRINT3D_POST_OPS);
+
 // --------------- FASON / EK İŞLEMLER ---------------
 export const FASON_TYPES = {
   heatTreatment: { key: "heatTreatment", label: "Isıl İşlem (Sertleştirme)", defaultMode: "perKg", defaultValue: 50 },
@@ -204,6 +283,15 @@ export const DEFAULT_SETTINGS = {
   laserBendingCostPerHit: 8, // ₺/vuruş (abkant)
   laserWelderHourlyRate: 450, // ₺/sa (kaynakçı)
   usdRate: 34, // USD → TL dönüşümü (pirinç/bakır gibi USD bazlı malzemeler için)
+  eurRate: 37, // EUR → TL dönüşümü (metal toz 3D vb.)
+  // 3D BASKI MODÜLÜ AYARLARI:
+  print3dPrices: Object.fromEntries(
+    PRINT3D_MATERIAL_KEYS.map((k) => [k, PRINT3D_MATERIALS[k].defaultPrice]),
+  ),
+  print3dMachines: DEFAULT_PRINT3D_MACHINES,
+  print3dPostPrices: Object.fromEntries(
+    PRINT3D_POST_KEYS.map((k) => [k, PRINT3D_POST_OPS[k].defaultPrice]),
+  ),
   currency: "₺",
 };
 
@@ -239,6 +327,18 @@ export function loadSettings() {
           ? parsed.laserMachines
           : DEFAULT_SETTINGS.laserMachines,
       laserPrices: { ...DEFAULT_SETTINGS.laserPrices, ...(parsed.laserPrices || {}) },
+      print3dMachines:
+        Array.isArray(parsed.print3dMachines) && parsed.print3dMachines.length > 0
+          ? parsed.print3dMachines
+          : DEFAULT_SETTINGS.print3dMachines,
+      print3dPrices: {
+        ...DEFAULT_SETTINGS.print3dPrices,
+        ...(parsed.print3dPrices || {}),
+      },
+      print3dPostPrices: {
+        ...DEFAULT_SETTINGS.print3dPostPrices,
+        ...(parsed.print3dPostPrices || {}),
+      },
       fasonDefaults: {
         ...DEFAULT_SETTINGS.fasonDefaults,
         ...(parsed.fasonDefaults || {}),
@@ -412,6 +512,188 @@ export function calculateQuote({
     advancedMode,
     material,
     complexity,
+  };
+}
+
+// --------------- 3D PRINT CALCULATION ---------------
+// Input UI fields:
+//   materialKey ∈ PRINT3D_MATERIAL_KEYS
+//   netVolumeCm3       — net parça hacmi (cm³)
+//   supportVolumeCm3   — destek yapısı hacmi (cm³)
+//   printTimeHours     — toplam baskı süresi (saat)
+//   selectedMachineId  — settings.print3dMachines'ten
+//   postOps            — { wireCut: {active, count}, sandblast: {active, count}, stressRelief: {active, count} }
+// Common (her modülde): quantity, postProcesses (Fason — opsiyonel)
+export function calculate3DPrintQuote({
+  materialKey,
+  netVolumeCm3,
+  supportVolumeCm3,
+  printTimeHours,
+  selectedMachineId = null,
+  postOps = {},
+  quantity = 1,
+  postProcesses = {},
+  settings,
+}) {
+  const mat = PRINT3D_MATERIALS[materialKey] || PRINT3D_MATERIALS.p3d_plastic;
+  const netV = Math.max(Number(netVolumeCm3) || 0, 0);
+  const supV = Math.max(Number(supportVolumeCm3) || 0, 0);
+  const totalV = netV + supV;
+  const printHours = Math.max(Number(printTimeHours) || 0, 0);
+
+  // 1) Toplam Harcanan Malzeme (Gram) = (Net + Destek) * Yoğunluk
+  // Hacim cm³ × yoğunluk g/cm³ = gram
+  const totalGrams = totalV * Number(mat.density || 0);
+
+  // 2) Malzeme Maliyeti — fiyat birimine göre gram-fiyatı türet (₺/g)
+  const unitPrice =
+    settings.print3dPrices?.[materialKey] ?? mat.defaultPrice;
+  const usdRate = Number(settings.usdRate) || 34;
+  const eurRate = Number(settings.eurRate) || 37;
+  let pricePerGramTL = 0;
+  let currencyHint = null;
+  switch (mat.priceUnit) {
+    case "TL/kg":
+      pricePerGramTL = Number(unitPrice) / 1000;
+      break;
+    case "USD/kg":
+      pricePerGramTL = (Number(unitPrice) * usdRate) / 1000;
+      currencyHint = `${unitPrice} USD/kg × ${usdRate} = ${formatNumber(Number(unitPrice) * usdRate, 2)} ₺/kg`;
+      break;
+    case "USD/L":
+      // 1 L = 1000 cm³ → ₺/cm³ = USD/L × kur / 1000 → ₺/g = (₺/cm³) / yoğunluk
+      pricePerGramTL =
+        ((Number(unitPrice) * usdRate) / 1000) / Number(mat.density || 1);
+      currencyHint = `${unitPrice} USD/L × ${usdRate} = ${formatNumber(Number(unitPrice) * usdRate, 2)} ₺/L`;
+      break;
+    case "USD/g":
+      pricePerGramTL = Number(unitPrice) * usdRate;
+      currencyHint = `${unitPrice} USD/g × ${usdRate} = ${formatNumber(Number(unitPrice) * usdRate, 4)} ₺/g`;
+      break;
+    case "EUR/kg":
+      pricePerGramTL = (Number(unitPrice) * eurRate) / 1000;
+      currencyHint = `${unitPrice} EUR/kg × ${eurRate} = ${formatNumber(Number(unitPrice) * eurRate, 2)} ₺/kg`;
+      break;
+    default:
+      pricePerGramTL = 0;
+  }
+
+  const rawMaterialCost = totalGrams * pricePerGramTL;
+  const scrapPct = Number(settings.scrapPct) || 0;
+  const scrapCost = rawMaterialCost * (scrapPct / 100);
+  const materialCost = rawMaterialCost + scrapCost;
+
+  // 3) Makine / Amortisman Maliyeti = Saat × Saatlik Elektrik/Yıpranma
+  const machines =
+    Array.isArray(settings.print3dMachines) && settings.print3dMachines.length > 0
+      ? settings.print3dMachines
+      : DEFAULT_PRINT3D_MACHINES;
+  const machine =
+    machines.find((m) => m.id === selectedMachineId) || machines[0];
+  const hourlyRate = Number(machine?.hourlyRate) || 25;
+  const machineCost = printHours * hourlyRate;
+
+  // 4) Post-Processing (adet bazlı sabit fiyat)
+  const postBreakdown = {};
+  let postOpsCost = 0;
+  PRINT3D_POST_KEYS.forEach((k) => {
+    const def = settings.print3dPostPrices?.[k] ?? PRINT3D_POST_OPS[k].defaultPrice;
+    const op = postOps?.[k] || {};
+    const active = !!op.active;
+    const count = Math.max(Math.floor(Number(op.count) || 0), 0);
+    const cost = active ? count * Number(def) : 0;
+    postBreakdown[k] = { active, count, unitPrice: Number(def), cost };
+    postOpsCost += cost;
+  });
+
+  // Common ortak işçilik kavramı: makine + post-process baskı sonrası operasyonlar
+  const machiningCost = machineCost + postOpsCost;
+  const machiningTimeMin = printHours * 60;
+  const minuteRate = hourlyRate / 60;
+
+  // FASON (ortak — opsiyonel olarak modüller arası geçer)
+  const fasonBreakdown = {};
+  let fasonCost = 0;
+  FASON_KEYS.forEach((k) => {
+    const pp = postProcesses?.[k] || {};
+    const active = !!pp.active;
+    const mode = pp.mode || FASON_TYPES[k].defaultMode;
+    const value = Number(pp.value) || 0;
+    let cost = 0;
+    if (active) {
+      // perKg → kg, totalGrams/1000
+      cost = mode === "perKg" ? (totalGrams / 1000) * value : value;
+    }
+    fasonBreakdown[k] = { active, mode, value, cost };
+    fasonCost += cost;
+  });
+
+  // Setup (kalibre/print hazırlama) — adete bölünür
+  const qty = Math.max(Math.floor(Number(quantity) || 1), 1);
+  const setupCostTotal = Number(settings.setupCost) || 0;
+  const setupCostPerUnit = setupCostTotal / qty;
+
+  const productionCost =
+    materialCost + machiningCost + fasonCost + setupCostPerUnit;
+  const profitMarginPct = Number(settings.profitMarginPct) || 0;
+  const profitAmount = productionCost * (profitMarginPct / 100);
+  const subtotalBeforeTax = productionCost + profitAmount;
+  const taxRatePct = Number(settings.taxRatePct) || 0;
+  const taxAmount = subtotalBeforeTax * (taxRatePct / 100);
+  const customerPrice = subtotalBeforeTax + taxAmount;
+  const totalOrderPrice = customerPrice * qty;
+
+  return {
+    moduleId: "print3d",
+    volumeCm3: totalV,
+    weightKg: totalGrams / 1000,
+    pricePerKg: pricePerGramTL * 1000,
+    rawMaterialCost,
+    scrapCost,
+    scrapPct,
+    materialCost,
+    machiningTimeMin,
+    machiningCost,
+    minuteRate,
+    hourlyRate,
+    machine,
+    // print3d-spesifik:
+    print3dTechnology: mat.technology,
+    print3dPriceUnit: mat.priceUnit,
+    print3dNetVolume: netV,
+    print3dSupportVolume: supV,
+    print3dTotalGrams: totalGrams,
+    print3dPrintHours: printHours,
+    print3dMachineCost: machineCost,
+    print3dPostOpsCost: postOpsCost,
+    print3dPostBreakdown: postBreakdown,
+    materialCurrencyHint: currencyHint,
+    // ortak çıktı:
+    toolingCost: 0,
+    toolingBreakdown: {},
+    toolWearModel: "perPart",
+    coatingCost: 0,
+    logisticsCost: 0,
+    postProcessingCost: postOpsCost,
+    fasonCost,
+    fasonBreakdown,
+    setupCostTotal,
+    setupCostPerUnit,
+    quantity: qty,
+    productionCost,
+    totalCost: productionCost,
+    profitMarginPct,
+    profitAmount,
+    subtotalBeforeTax,
+    taxRatePct,
+    taxAmount,
+    customerPrice,
+    salePrice: customerPrice,
+    totalQuote: customerPrice,
+    totalOrderPrice,
+    advancedMode: false,
+    material: { label: mat.label, density: mat.density, machinability: 1 },
+    complexity: { label: mat.technology, multiplier: 1 },
   };
 }
 

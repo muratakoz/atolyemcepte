@@ -12,10 +12,12 @@ import PostProcessing from "../components/cnc/PostProcessing";
 import QuoteHistory from "../components/cnc/QuoteHistory";
 import ModuleTabs from "../components/cnc/ModuleTabs";
 import LaserInputs from "../components/cnc/LaserInputs";
+import Print3DInputs from "../components/cnc/Print3DInputs";
 import { Factory, Boxes } from "lucide-react";
 import {
   calculateQuote,
   calculateLaserQuote,
+  calculate3DPrintQuote,
   loadSettings,
   saveSettings,
   MATERIALS,
@@ -24,6 +26,8 @@ import {
   FASON_KEYS,
   FASON_TYPES,
   LASER_MATERIALS,
+  PRINT3D_MATERIALS,
+  PRINT3D_POST_KEYS,
 } from "../lib/cnc";
 import { generateQuotePDF } from "../lib/pdf";
 import { buildWhatsAppMessage } from "../lib/whatsapp";
@@ -96,6 +100,20 @@ export default function CNCDashboard() {
     welding: { active: false, minutes: "" },
   });
 
+  // 3D Baskı modülü state
+  const [selectedPrint3dMachineId, setSelectedPrint3dMachineId] = useState(
+    () => loadSettings().print3dMachines?.[0]?.id || "P1",
+  );
+  const [print3dState, setPrint3dState] = useState({
+    materialKey: "p3d_plastic",
+    netVolumeCm3: "60",
+    supportVolumeCm3: "15",
+    printTimeHours: "6",
+  });
+  const [print3dPostOps, setPrint3dPostOps] = useState(
+    Object.fromEntries(PRINT3D_POST_KEYS.map((k) => [k, { active: false, count: "" }])),
+  );
+
   // Advanced mode state
   const [advancedMode, setAdvancedMode] = useState(false);
   const [selectedTools, setSelectedTools] = useState(defaultTools);
@@ -119,6 +137,12 @@ export default function CNCDashboard() {
       setSelectedLaserMachineId(ids[0]);
     }
   }, [settings.laserMachines, selectedLaserMachineId]);
+  useEffect(() => {
+    const ids = (settings.print3dMachines || []).map((m) => m.id);
+    if (!ids.includes(selectedPrint3dMachineId) && ids.length > 0) {
+      setSelectedPrint3dMachineId(ids[0]);
+    }
+  }, [settings.print3dMachines, selectedPrint3dMachineId]);
 
   const cncResult = useMemo(
     () =>
@@ -174,7 +198,32 @@ export default function CNCDashboard() {
     ],
   );
 
-  const result = activeModule === "laser" ? laserResult : cncResult;
+  const print3dResult = useMemo(
+    () =>
+      calculate3DPrintQuote({
+        ...print3dState,
+        selectedMachineId: selectedPrint3dMachineId,
+        postOps: print3dPostOps,
+        quantity,
+        postProcesses,
+        settings,
+      }),
+    [
+      print3dState,
+      selectedPrint3dMachineId,
+      print3dPostOps,
+      quantity,
+      postProcesses,
+      settings,
+    ],
+  );
+
+  const result =
+    activeModule === "laser"
+      ? laserResult
+      : activeModule === "print3d"
+        ? print3dResult
+        : cncResult;
 
   const isValid =
     activeModule === "laser"
@@ -182,47 +231,74 @@ export default function CNCDashboard() {
         Number(laserState.pieceY) > 0 &&
         Number(laserState.thicknessMm) > 0 &&
         result.totalQuote > 0
-      : Number(length) > 0 &&
-        Number(width) > 0 &&
-        Number(height) > 0 &&
-        result.totalQuote > 0;
+      : activeModule === "print3d"
+        ? Number(print3dState.netVolumeCm3) > 0 &&
+          Number(print3dState.printTimeHours) > 0 &&
+          result.totalQuote > 0
+        : Number(length) > 0 &&
+          Number(width) > 0 &&
+          Number(height) > 0 &&
+          result.totalQuote > 0;
 
-  const quotePayload = () =>
-    activeModule === "laser"
-      ? {
-          moduleId: "laser",
-          customerName,
-          projectName,
-          length: laserState.pieceX,
-          width: laserState.pieceY,
-          height: laserState.thicknessMm,
-          material: LASER_MATERIALS[laserState.materialKey],
-          complexity: { label: "Lazer Kesim" },
-          result,
-          settings,
-          advancedMode: false,
-          selectedTools: {},
-          quantity,
-          postProcesses,
-          laserState,
-          secondaryOps,
-        }
-      : {
-          moduleId: "cnc",
-          customerName,
-          projectName,
-          length,
-          width,
-          height,
-          material: MATERIALS[materialKey],
-          complexity: COMPLEXITY[complexityKey],
-          result,
-          settings,
-          advancedMode,
-          selectedTools,
-          quantity,
-          postProcesses,
-        };
+  const quotePayload = () => {
+    if (activeModule === "laser") {
+      return {
+        moduleId: "laser",
+        customerName,
+        projectName,
+        length: laserState.pieceX,
+        width: laserState.pieceY,
+        height: laserState.thicknessMm,
+        material: LASER_MATERIALS[laserState.materialKey],
+        complexity: { label: "Lazer Kesim" },
+        result,
+        settings,
+        advancedMode: false,
+        selectedTools: {},
+        quantity,
+        postProcesses,
+        laserState,
+        secondaryOps,
+      };
+    }
+    if (activeModule === "print3d") {
+      const m = PRINT3D_MATERIALS[print3dState.materialKey];
+      return {
+        moduleId: "print3d",
+        customerName,
+        projectName,
+        length: print3dState.netVolumeCm3,
+        width: print3dState.supportVolumeCm3,
+        height: print3dState.printTimeHours,
+        material: m,
+        complexity: { label: m.technology },
+        result,
+        settings,
+        advancedMode: false,
+        selectedTools: {},
+        quantity,
+        postProcesses,
+        print3dState,
+        print3dPostOps,
+      };
+    }
+    return {
+      moduleId: "cnc",
+      customerName,
+      projectName,
+      length,
+      width,
+      height,
+      material: MATERIALS[materialKey],
+      complexity: COMPLEXITY[complexityKey],
+      result,
+      settings,
+      advancedMode,
+      selectedTools,
+      quantity,
+      postProcesses,
+    };
+  };
 
   const persistSnapshot = () => {
     const baseSnap = {
@@ -235,33 +311,47 @@ export default function CNCDashboard() {
       totalOrderPrice: result.totalOrderPrice,
       currency: settings.currency,
     };
-    const snap =
-      activeModule === "laser"
-        ? {
-            ...baseSnap,
-            laserState,
-            secondaryOps,
-            materialKey: laserState.materialKey,
-            materialLabel: LASER_MATERIALS[laserState.materialKey].label,
-            selectedLaserMachineId,
-            length: laserState.pieceX,
-            width: laserState.pieceY,
-            height: laserState.thicknessMm,
-          }
-        : {
-            ...baseSnap,
-            length,
-            width,
-            height,
-            materialKey,
-            materialLabel: MATERIALS[materialKey].label,
-            complexityKey,
-            advancedMode,
-            selectedTools,
-            coatingCost,
-            logisticsCost,
-            selectedMachineId,
-          };
+    let snap;
+    if (activeModule === "laser") {
+      snap = {
+        ...baseSnap,
+        laserState,
+        secondaryOps,
+        materialKey: laserState.materialKey,
+        materialLabel: LASER_MATERIALS[laserState.materialKey].label,
+        selectedLaserMachineId,
+        length: laserState.pieceX,
+        width: laserState.pieceY,
+        height: laserState.thicknessMm,
+      };
+    } else if (activeModule === "print3d") {
+      snap = {
+        ...baseSnap,
+        print3dState,
+        print3dPostOps,
+        materialKey: print3dState.materialKey,
+        materialLabel: PRINT3D_MATERIALS[print3dState.materialKey].label,
+        selectedPrint3dMachineId,
+        length: print3dState.netVolumeCm3,
+        width: print3dState.supportVolumeCm3,
+        height: print3dState.printTimeHours,
+      };
+    } else {
+      snap = {
+        ...baseSnap,
+        length,
+        width,
+        height,
+        materialKey,
+        materialLabel: MATERIALS[materialKey].label,
+        complexityKey,
+        advancedMode,
+        selectedTools,
+        coatingCost,
+        logisticsCost,
+        selectedMachineId,
+      };
+    }
     return saveQuote(snap);
   };
 
@@ -316,6 +406,24 @@ export default function CNCDashboard() {
         setSecondaryOps({
           bending: { active: false, count: "", ...(q.secondaryOps.bending || {}) },
           welding: { active: false, minutes: "", ...(q.secondaryOps.welding || {}) },
+        });
+    } else if (q.moduleId === "print3d") {
+      setActiveModule("print3d");
+      if (q.print3dState)
+        setPrint3dState({ ...print3dState, ...q.print3dState });
+      if (q.selectedPrint3dMachineId)
+        setSelectedPrint3dMachineId(q.selectedPrint3dMachineId);
+      if (q.print3dPostOps)
+        setPrint3dPostOps((prev) => {
+          const next = { ...prev };
+          PRINT3D_POST_KEYS.forEach((k) => {
+            next[k] = {
+              active: false,
+              count: "",
+              ...(q.print3dPostOps[k] || {}),
+            };
+          });
+          return next;
         });
     } else {
       setActiveModule("cnc");
@@ -493,7 +601,7 @@ export default function CNCDashboard() {
                   )}
                 </section>
               </>
-            ) : (
+            ) : activeModule === "laser" ? (
               <LaserInputs
                 customerName={customerName}
                 setCustomerName={setCustomerName}
@@ -509,6 +617,23 @@ export default function CNCDashboard() {
                 result={result}
                 secondaryOps={secondaryOps}
                 setSecondaryOps={setSecondaryOps}
+              />
+            ) : (
+              <Print3DInputs
+                customerName={customerName}
+                setCustomerName={setCustomerName}
+                projectName={projectName}
+                setProjectName={setProjectName}
+                print3dState={print3dState}
+                setPrint3dState={setPrint3dState}
+                selectedMachineId={selectedPrint3dMachineId}
+                setSelectedMachineId={setSelectedPrint3dMachineId}
+                quantity={quantity}
+                setQuantity={setQuantity}
+                postOps={print3dPostOps}
+                setPostOps={setPrint3dPostOps}
+                settings={settings}
+                result={result}
               />
             )}
 

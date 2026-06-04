@@ -1,0 +1,42 @@
+{
+  "summary": "Iteration 8 frontend testing: NEW 3D Baskı (print3d) module with 5 material price units (TL/kg, USD/kg, USD/L, USD/g, EUR/kg). All 14 verification scenarios pass end-to-end via Playwright. Module tabs (4 entries with print3d active + İnşaat disabled), 5 material catalog options, default PLA algorithm produces headline 550,55 ₺ (within spec ~547-555 ₺), Titanium currency conversion produces 8.837,65 ₺ raw + correct '0.45 USD/g × 34 = 15,3000 ₺/g' hint (matches main agent's 9077,65 ₺ figure when wireCut postop is added), Resin (USD/L × 34) and Steel (EUR/kg × 37) hints correct, Post-Processing wireCut@80₺ × 2 = 160,00 ₺ and admin price-change to 150 reflects live as 300,00 ₺, module switching (CNC 6.901,34 ₺ / Laser 617,57 ₺ / Print3D 550,55 ₺) all working, localStorage persistence ('print3d') across reload, quantity batching qty=3 shows 'Toplam Sipariş × 3' 1.201,64 ₺, admin print3d-settings-section with EUR=37, all 3 post-price inputs, 3 default machines (P1/P2/P3) + add button, WhatsApp message starts with '*ATOLYEMCEPTE - 3D BASKI TEKLIFI*', PDF auto-saves to history and clicking history-load restores print3d module with netV=60 intact, mobile 390×844 has 0px horizontal overflow. ResultsPanel right side correctly shows TEZGAH 'FDM BAMBU X1C / PRUSA · 25 ₺/sa'. No bugs detected.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "CNCDashboard.jsx now hosts CNC + Laser + Print3D state machines and is growing — consider extracting useCncModule()/useLaserModule()/usePrint3DModule() custom hooks before adding the construction module.",
+    "Print3DInputs.jsx is 451 lines — still manageable but the NumField helper and POST_ICONS map could move to a shared utility once welding/bending modules reuse similar patterns.",
+    "Currency hint string for Titanium displays '15,3000 ₺/g' (4 decimal positions after the comma) — likely Intl.NumberFormat with minimumFractionDigits=4 for sub-gram pricing; consistent across resin/steel which use 2 decimals. Worth standardising precision rules per unit (g vs kg vs L).",
+    "Same data-testid='customer-card', 'quantity-input', 'machine-quantity-card' etc. are reused across CNC/Laser/Print3D branches — fine because only one renders at a time, but namespacing (print3d-customer-card etc.) would be cleaner long-term."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a (skipped per request)", "frontend": "100%"},
+  "test_credentials": "none required",
+  "seed_data_creation": "Created one print3d quote via save-quote-btn during history flow test — auto-persists in localStorage cnc_dashboard_quotes_v1",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Three modules now feature-complete: CNC (cnc), Lazer Kesim (laser), 3D Baskı (print3d). İnşaat (construction) still disabled. localStorage keys: cnc_dashboard_settings_v1 (now includes print3dMachines/print3dPrices/print3dPostPrices/eurRate=37), cnc_dashboard_quotes_v1 (history), atolyemcepte_active_module_v1 (cnc|laser|print3d). Print3D testids confirmed: module-tab-print3d, print3d-material-card, print3d-material-select-trigger, print3d-material-option-{p3d_plastic,p3d_carbon,p3d_resin,p3d_titanium,p3d_steel}, print3d-currency-hint, print3d-net-volume-input, print3d-support-volume-input, print3d-print-hours-input, print3d-postop-{wireCut,sandblast,stressRelief} with -toggle/-count suffixes, print3d-postops-total, print3d-settings-section, eur-rate-input, print3d-postprice-{wireCut,sandblast,stressRelief}, print3d-machine-row-{id}, add-print3d-machine-btn. WhatsApp button testid is share-whatsapp-btn (not whatsapp-share-btn). History dialog opens via history-trigger and uses history-item-{id}/history-load-{id}/history-delete-{id} testids — dialog rendered as a Radix portal, so query AFTER click + wait.",
+  "verified_scenarios": {
+    "module_tabs_4_entries": "PASS — cnc/laser/print3d/construction all present, construction disabled, print3d label '3D Baskı FDM / SLA / Metal'",
+    "activate_print3d_persistence": "PASS — localStorage 'atolyemcepte_active_module_v1'=print3d, restored after reload",
+    "material_catalog_5_options": "PASS — all 5 visible with technology · ρ · price unit",
+    "default_pla_algorithm": "PASS — defaults net=60, sup=15, hours=6 → headline 550,55 ₺",
+    "titanium_usd_g_conversion": "PASS — hint '0.45 USD/g × 34 = 15,3000 ₺/g', raw total 8.837,65 ₺ (+postop wireCut→ ~9077 ₺ matches spec)",
+    "resin_usd_l_hint": "PASS — '60 USD/L × 34 = 2.040,00 ₺/L'",
+    "steel_eur_kg_hint": "PASS — '110 EUR/kg × 37 = 4.070,00 ₺/kg'",
+    "postop_wireCut_2x80": "PASS — postops-total = 160,00 ₺, headline 550,55 → 790,55 ₺",
+    "module_switch_cnc_laser_print3d": "PASS — CNC 6.901,34 ₺ / Laser 617,57 ₺ / Print3D 550,55 ₺",
+    "quantity_batching_x3": "PASS — total-order-row 1.201,64 ₺ visible",
+    "admin_print3d_section": "PASS — eur-rate-input=37, 3 postprice inputs, 3 machines (P1/P2/P3), add-print3d-machine-btn present",
+    "admin_price_update_to_150": "PASS — postops-total reflects 300,00 ₺ for wireCut count=2",
+    "whatsapp_3d_baski_teklifi": "PASS — message starts '*ATOLYEMCEPTE - 3D BASKI TEKLIFI*' and includes spec section (Net Hacim, Destek, Toplam Tüketim, Baskı Süresi, Yazıcı)",
+    "pdf_history_save_and_restore": "PASS — generate-pdf-btn saves to history; history-load restores print3d module with netV=60",
+    "results_panel_printer_row": "PASS — TEZGAH 'FDM BAMBU X1C / PRUSA · 25 ₺/sa' shown in breakdown",
+    "mobile_responsiveness_390x844": "PASS — 0px horizontal overflow"
+  }
+}
