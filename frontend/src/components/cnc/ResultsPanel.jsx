@@ -584,6 +584,7 @@ const ConsCategory = ({
   tone = "orange",
   muted = false,
 }) => {
+  const ring =
     tone === "sky" ? "ring-sky-500/30" : "ring-orange-500/30";
   const valueColor = muted
     ? "text-slate-500"
