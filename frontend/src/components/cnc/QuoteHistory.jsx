@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -13,21 +13,22 @@ import { formatCurrency } from "../../lib/cnc";
 import { toast } from "sonner";
 
 export default function QuoteHistory({ open, onOpenChange, onPick }) {
-  const [items, setItems] = useState([]);
-
-  useEffect(() => {
-    if (open) setItems(loadQuotes());
-  }, [open]);
+  // Force re-read on each open + after mutations
+  const [tick, setTick] = useState(0);
+  const items = useMemo(
+    () => (open ? loadQuotes() : []),
+    [open, tick],
+  );
 
   const handleDelete = (id) => {
-    const next = deleteQuote(id);
-    setItems(next);
+    deleteQuote(id);
+    setTick((t) => t + 1);
     toast.info("Teklif silindi");
   };
 
   const handleClear = () => {
     clearQuotes();
-    setItems([]);
+    setTick((t) => t + 1);
     toast.info("Tüm geçmiş temizlendi");
   };
 

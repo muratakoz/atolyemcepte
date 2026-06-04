@@ -51,6 +51,20 @@ Admin modal: Per-material price, Machine Hourly Rate, Base Machining Speed.
 - Mobile-responsive. Sonner toasts.
 - Tests: iter1 30/30 · iter2 30/30 · iter3 10/10 · iter4 15/15 · iter5 11/11 — 100% overall.
 
+## Implemented (2026-02 — v2.3 — İnşaat Ekstreleri + History Fix)
+**İnşaat modülü ileri özellikleri (iter10 — %95 geçti, ardından history bug düzeltildi):**
+- **👥 Ekip İşçilik Motoru** (toggle): `(Usta×UstaSaatlik + Çırak×ÇırakSaatlik) × Süre`. Toggle açıkken formül-bazlı işçiliği geçersiz kılar; canlı "Ekip Toplamı" tile.
+- **🏗️ Ekipman & Amortisman** (2 kart):
+  - **Mobil Vinç**: Günlük (₺/gün) veya Saatlik (₺/sa) modu seçimi
+  - **İskele**: m² × gün × ₺/m²·gün
+- **🚚 Lojistik & Nakliye** (toggle): 4 araç tipi (Küçük Kamyonet 1500 / 10 Teker 4500 / Tır 12000 / Özel manuel) × sefer sayısı.
+- **Sağ Panel — 5 kategorize satır** (sadece İnşaat'ta):
+  - 📦 Toplam Malzeme · 👥 Toplam Ekip İşçilik · 🏗️ Toplam Ekipman · 🚚 Lojistik & Nakliye · 📈 Nihai Teklif Tutarı
+  - Diğer modüller (CNC/Lazer/3D) eski 4-metric (Ağırlık/Malzeme/Süre/Hacim) gridini korur.
+- **Admin'de 3 yeni grup**: Ekip İşçilik (Usta/Çırak ₺/sa), Ekipman & Amortisman (vinç günlük+saatlik, iskele ₺/m²·gün), Lojistik & Nakliye (3 araç tipi).
+- **PDF & WhatsApp**: Ekipman ve Nakliye kalemleri ayrı satır olarak otomatik dahil.
+- **🐛 Bug Fix**: `QuoteHistory.jsx`'de Radix Dialog re-mount race condition — `useEffect([open])` her açılışta tetiklenmiyordu. `useMemo(() => loadQuotes(), [open, tick])` ile düzeltildi; tick state mutation sonrası artıyor → list her açılışta + her silme sonrası taze yüklenir.
+
 ## Implemented (2026-02 — v2.2 — İnşaat Modülü)
 **İnşaat modülü tamamlandı (iter9 21/21 PASS) — KOBİ/usta için en geniş pazar:**
 - **Mimari**: Generic registry yaklaşımı — `/app/frontend/src/lib/constructionModules.js`. Tek dosyada 3 klasör × 11 alt modül + form girdileri + hesap formülleri. UI tek dinamik bileşen (`ConstructionInputs.jsx`).
