@@ -51,6 +51,29 @@ Admin modal: Per-material price, Machine Hourly Rate, Base Machining Speed.
 - Mobile-responsive. Sonner toasts.
 - Tests: iter1 30/30 · iter2 30/30 · iter3 10/10 · iter4 15/15 · iter5 11/11 — 100% overall.
 
+## Implemented (2026-02 — v2.2 — İnşaat Modülü)
+**İnşaat modülü tamamlandı (iter9 21/21 PASS) — KOBİ/usta için en geniş pazar:**
+- **Mimari**: Generic registry yaklaşımı — `/app/frontend/src/lib/constructionModules.js`. Tek dosyada 3 klasör × 11 alt modül + form girdileri + hesap formülleri. UI tek dinamik bileşen (`ConstructionInputs.jsx`).
+- **3 Ana Klasör** seçici (Kaba Yapı · İnce İşler · Mekanik & Elektrik) + her klasörün altında alt-modül dropdown.
+- **11 Alt Modül** (spec'deki tüm formüller birebir uygulandı):
+  - **KABA YAPI**: Çelik Yapı (4 profil tipi · 3 zorluk çarpanı · +%5 fire), Beton & Demir (3 demir yoğunluk seviyesi · beton/demir/kalıp ayrı), Duvar Örme (tuğla 25 ad/m² · ytong 6.6 ad/m² · +%5 fire), Çatı & İzolasyon (eğim çarpanı · membran/mantolama).
+  - **İNCE İŞLER**: Alçıpan Knauf (W111/D112 · FX/WR/GKF · profil + vida sarfiyat formülleri), Zemin Kaplama (Kalekim torba dahil · fire %5/%12), Sıva & Boya (boya/karasıva/alçısıva), Kapı & Pencere (PVC m + cam m² + kapı adet).
+  - **MEKANİK & ELEKTRİK**: Elektrik Tesisatı (spiral, kablo 1.5/2.5, priz, anahtar), Sıhhi Tesisat (PPR + PVC + dirsek/vana + batarya), Isıtma (petek vs yerden iki şema).
+- **Ham Malzeme Listesi kartı**: Her formül sonucu (qty · unit · birim fiyat · maliyet) ayrıca tablo halinde gösterilir → kullanıcı tek bakışta neyin ne kadar gerektiğini görür.
+- **Admin → İnşaat Modülü · Birim Fiyatlar**: 11 grup × ~40 birim fiyat tek panelde düzenlenebilir (cons-{key} data-testid'leri).
+- **PDF & WhatsApp**: "ATOLYEMCEPTE · INSAAT TEKLIFI" başlığı, modul/alt sektor spec'i + tüm ham malzeme listesi otomatik dahil.
+- ResultsPanel adaptif: Tezgah/işleme süresi/ağırlık gizli; PostProcessing (Fason) kartı construction'da gösterilmez.
+- Quote History: `moduleId='construction'` + nested constructionState (folderId/subId/values) saklanır ve geri yüklenir.
+
+## Backlog
+- P1 — `CNCDashboard.jsx` (820+ satır) refactor: `useCncModule`, `useLaserModule`, `usePrint3DModule`, `useConstructionModule` hooks. 5. modül eklemeden önce yapılmalı.
+- P1 — `constructionModules.js` (1000 satır) — `/lib/construction/{kaba,ince,mep}.js` olarak böl + index.
+- P2 — İnşaat: ekipman (vinç/iskele) ve nakliye kalemleri ek modül olarak.
+- P2 — Sonuçta üretim/maliyet/kâr için "Hızlı Kâr Analizi" rozeti.
+- P2 — Tolerans & Yüzey Kalitesi çarpanları (CNC).
+- P2 — PDF Unicode TTF (Türkçe diakritik), Gelişmiş mod persist.
+- P3 — Bulut backend (MongoDB) + auth + SaaS dönüşümü.
+
 ## Implemented (2026-02 — v2.1 — 3D Baskı Modülü)
 **3D Baskı modülü tamamlandı (iter8 14/14 PASS):**
 - **5 malzeme + 5 farklı fiyat birimi** (gerçek hayata yakın çevrim):

@@ -1095,6 +1095,7 @@ const CONS_PRICE_GROUPS = [
       { key: "glassPerM2", label: "Cam", suffix: "₺/m²" },
       { key: "doorPriceIc", label: "İç Oda Kapısı", suffix: "₺/adet" },
       { key: "doorPriceSteel", label: "Çelik Kapı", suffix: "₺/adet" },
+      { key: "doorMontajLabor", label: "Doğrama Montaj İşçilik", suffix: "₺/ad" },
     ],
   },
   {

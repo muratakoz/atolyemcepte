@@ -67,6 +67,7 @@ export const CONSTRUCTION_DEFAULT_PRICES = {
   glassPerM2: 320, // ₺/m² cam
   doorPriceIc: 4500, // ₺/adet iç oda kapısı
   doorPriceSteel: 18000, // ₺/adet çelik kapı
+  doorMontajLabor: 350, // ₺/doğrama montaj işçiliği
   // Elektrik Tesisatı
   spiralBoruPerM: 18, // ₺/m
   kablo15PerM: 22, // ₺/m 1.5mm
@@ -654,8 +655,8 @@ export const CONSTRUCTION_SUBMODULES = {
             cost: cel * N(s.doorPriceSteel),
           },
         ],
-        laborCost: (wc + ic + cel) * 350, // sabit basit montaj
-        laborDetails: `Montaj İşçiliği · ${wc + ic + cel} doğrama × 350 ₺`,
+        laborCost: (wc + ic + cel) * N(s.doorMontajLabor),
+        laborDetails: `Montaj İşçiliği · ${wc + ic + cel} doğrama × ${N(s.doorMontajLabor)} ₺`,
       };
     },
   },
