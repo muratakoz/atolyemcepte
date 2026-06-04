@@ -25,6 +25,7 @@ import {
   FASON_TYPES,
   FASON_KEYS,
 } from "../../lib/cnc";
+import { useI18n } from "../../lib/i18n";
 
 const Metric = ({ icon: Icon, label, value, unit, testId }) => (
   <div className="data-card rounded-xl p-5" data-testid={testId}>
@@ -55,6 +56,7 @@ export default function ResultsPanel({
   onSaveQuote,
   isValid,
 }) {
+  const { t } = useI18n();
   const {
     weightKg,
     materialCost,
@@ -95,15 +97,13 @@ export default function ResultsPanel({
         <div className="flex items-center gap-3">
           <span className="pulse-dot" />
           <div>
-            <h2 className="text-lg font-bold text-slate-50">Anlık Hesaplama</h2>
+            <h2 className="text-lg font-bold text-slate-50">{t("results.title")}</h2>
             <p className="text-xs text-slate-500">
-              {advancedMode
-                ? "Gelişmiş mod · Kuruşu kuruşuna maliyet"
-                : "Basit mod · Anlık teklif"}
+              {advancedMode ? t("results.advanced") : t("results.simple")}
             </p>
           </div>
         </div>
-        <span className="label-tech hidden sm:inline text-sky-400">· CANLI</span>
+        <span className="label-tech hidden sm:inline text-sky-400">{t("results.live")}</span>
       </header>
 
       {isCons ? (
@@ -168,28 +168,28 @@ export default function ResultsPanel({
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Metric
             icon={Weight}
-            label="Ağırlık"
+            label={t("results.weight")}
             value={formatNumber(weightKg, 3)}
             unit="kg"
             testId="result-weight"
           />
           <Metric
             icon={Coins}
-            label="Malzeme Maliyeti"
+            label={t("results.materialCost")}
             value={formatNumber(materialCost, 2)}
             unit={currency}
             testId="result-material-cost"
           />
           <Metric
             icon={Timer}
-            label="İşleme Süresi"
+            label={t("results.machiningTime")}
             value={formatNumber(machiningTimeMin, 2)}
             unit="dk"
             testId="result-machining-time"
           />
           <Metric
             icon={Activity}
-            label="Hacim"
+            label={t("results.volume")}
             value={formatNumber(volumeCm3, 2)}
             unit="cm³"
             testId="result-volume"
@@ -385,13 +385,13 @@ export default function ResultsPanel({
             <span className="label-tech text-orange-400">
               {isCons
                 ? isBatch
-                  ? "📈 Birim Nihai Teklif (×1)"
-                  : "📈 Nihai Teklif Tutarı"
+                  ? `📈 ${t("results.unitPrice")}`
+                  : `📈 ${t("results.finalQuote")}`
                 : isBatch
-                  ? "Birim Fiyat (×1)"
+                  ? t("results.unitPrice")
                   : advancedMode
-                    ? "Müşteri Teklif Fiyatı"
-                    : "Satış Fiyatı (Teklif)"}
+                    ? t("results.salePrice")
+                    : t("results.salePrice")}
             </span>
           </div>
           <span className="rounded-full border border-orange-500/30 bg-orange-500/5 px-3 py-1 font-mono text-[10px] uppercase tracking-widest text-orange-400">
@@ -415,7 +415,8 @@ export default function ResultsPanel({
           >
             <span className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-widest text-orange-300">
               <Boxes className="h-3.5 w-3.5" />
-              Toplam Sipariş × {quantity}
+              {t("results.totalOrder")}
+              {quantity}
             </span>
             <span
               className="font-mono text-2xl font-black text-orange-300"
@@ -427,7 +428,7 @@ export default function ResultsPanel({
         )}
 
         <div className="mt-4 flex items-center justify-between border-t border-white/5 pt-3 text-xs">
-          <span className="label-tech">Gerçek Maliyetiniz / Parça</span>
+          <span className="label-tech">{t("results.netCost")}</span>
           <span
             className="font-mono font-semibold text-slate-300"
             data-testid="net-cost-inline"
@@ -437,6 +438,16 @@ export default function ResultsPanel({
         </div>
       </div>
 
+      {/* 📈 Hızlı Kâr Analizi rozeti */}
+      <ProfitBadge
+        productionCost={productionCost}
+        customerPrice={customerPrice}
+        totalOrderPrice={totalOrderPrice}
+        quantity={quantity}
+        currency={currency}
+        t={t}
+      />
+
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-6">
         <Button
           onClick={onGeneratePDF}
@@ -445,7 +456,7 @@ export default function ResultsPanel({
           className="group relative h-14 w-full overflow-hidden rounded-xl bg-orange-500 font-bold uppercase tracking-[0.18em] text-slate-950 shadow-[0_0_20px_rgba(249,115,22,0.35)] transition-all hover:-translate-y-0.5 hover:bg-orange-400 hover:shadow-[0_0_28px_rgba(249,115,22,0.55)] disabled:cursor-not-allowed disabled:opacity-40 sm:col-span-3"
         >
           <FileDown className="mr-2 h-5 w-5" />
-          PDF Oluştur
+          {t("actions.pdf")}
         </Button>
         <Button
           onClick={onShareWhatsApp}
@@ -455,7 +466,7 @@ export default function ResultsPanel({
           className="h-14 w-full rounded-xl border-emerald-500/40 bg-emerald-500/10 font-bold uppercase tracking-widest text-emerald-400 transition-all hover:-translate-y-0.5 hover:border-emerald-400 hover:bg-emerald-500/20 hover:text-emerald-300 disabled:cursor-not-allowed disabled:opacity-40 sm:col-span-2"
         >
           <MessageCircle className="mr-2 h-5 w-5" />
-          WhatsApp
+          {t("actions.whatsapp")}
         </Button>
         <Button
           onClick={onSaveQuote}
@@ -472,6 +483,97 @@ export default function ResultsPanel({
   );
 }
 
+const ProfitBadge = ({
+  productionCost,
+  customerPrice,
+  totalOrderPrice,
+  quantity,
+  currency,
+  t,
+}) => {
+  if (!productionCost || customerPrice <= productionCost) return null;
+  const profit = customerPrice - productionCost;
+  const marginPct = (profit / customerPrice) * 100;
+  const markupPct = (profit / productionCost) * 100;
+  const totalProfit = profit * (Number(quantity) || 1);
+  let tone = "emerald";
+  let label = t ? t("profit.healthy") : "Sağlıklı Kâr";
+  let emoji = "📈";
+  if (marginPct < 15) {
+    tone = "rose";
+    label = t ? t("profit.low") : "Düşük Kâr · Marj İnce";
+    emoji = "⚠️";
+  } else if (marginPct < 25) {
+    tone = "amber";
+    label = t ? t("profit.mid") : "Orta Kâr";
+    emoji = "📊";
+  } else if (marginPct >= 40) {
+    tone = "sky";
+    label = t ? t("profit.high") : "Yüksek Kâr · Premium";
+    emoji = "🚀";
+  }
+  const toneCls = {
+    rose: "from-rose-500/20 via-rose-500/5 ring-rose-500/40 text-rose-100",
+    amber: "from-amber-500/20 via-amber-500/5 ring-amber-500/40 text-amber-100",
+    emerald: "from-emerald-500/20 via-emerald-500/5 ring-emerald-500/40 text-emerald-100",
+    sky: "from-sky-500/20 via-sky-500/5 ring-sky-500/40 text-sky-100",
+  }[tone];
+  return (
+    <div
+      className={`rounded-2xl bg-gradient-to-br ${toneCls} p-5 ring-1`}
+      data-testid="profit-badge"
+    >
+      <div className="mb-3 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <span className="text-xl leading-none">{emoji}</span>
+          <span className="font-mono text-[11px] font-bold uppercase tracking-widest">
+            {t ? t("profit.title") : "Hızlı Kâr Analizi"}
+          </span>
+        </div>
+        <span
+          className="font-mono text-[10px] uppercase tracking-widest opacity-80"
+          data-testid="profit-badge-label"
+        >
+          {label}
+        </span>
+      </div>
+      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+        <ProfitCell
+          label={t ? t("profit.perUnit") : "Net Kâr / Parça"}
+          value={`${formatNumber(profit, 2)} ${currency}`}
+          testId="profit-per-unit"
+        />
+        <ProfitCell
+          label={t ? t("profit.margin") : "Kâr Marjı"}
+          value={`%${formatNumber(marginPct, 1)}`}
+          sub={`Markup %${formatNumber(markupPct, 1)}`}
+          testId="profit-margin-pct"
+          highlight
+        />
+        <ProfitCell
+          label={`${t ? t("profit.total") : "Toplam Kâr × "}${Number(quantity) || 1}`}
+          value={`${formatNumber(totalProfit, 2)} ${currency}`}
+          testId="profit-total"
+        />
+      </div>
+    </div>
+  );
+};
+
+const ProfitCell = ({ label, value, sub, testId, highlight = false }) => (
+  <div
+    className={`rounded-lg bg-slate-950/40 px-2.5 py-2 ${highlight ? "ring-1 ring-white/20" : ""}`}
+    data-testid={testId}
+  >
+    <p className="font-mono text-[9px] uppercase tracking-widest opacity-70">
+      {label}
+    </p>
+    <p className="mt-1 font-mono text-[15px] font-bold leading-tight">{value}</p>
+    {sub && <p className="font-mono text-[9px] opacity-60">{sub}</p>}
+  </div>
+);
+
+
 const ConsCategory = ({
   emoji,
   label,
@@ -482,7 +584,6 @@ const ConsCategory = ({
   tone = "orange",
   muted = false,
 }) => {
-  const ring =
     tone === "sky" ? "ring-sky-500/30" : "ring-orange-500/30";
   const valueColor = muted
     ? "text-slate-500"

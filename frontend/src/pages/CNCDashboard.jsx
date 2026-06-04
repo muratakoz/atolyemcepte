@@ -16,6 +16,8 @@ import Print3DInputs from "../components/cnc/Print3DInputs";
 import ConstructionInputs, {
   buildDefaults as buildConstructionDefaults,
 } from "../components/cnc/ConstructionInputs";
+import LanguageSwitcher from "../components/cnc/LanguageSwitcher";
+import { useI18n } from "../lib/i18n";
 import { Factory, Boxes } from "lucide-react";
 import {
   calculateQuote,
@@ -55,6 +57,7 @@ const defaultPostProcesses = Object.fromEntries(
 const ACTIVE_MODULE_KEY = "atolyemcepte_active_module_v1";
 
 export default function CNCDashboard() {
+  const { t } = useI18n();
   const [customerName, setCustomerName] = useState("");
   const [projectName, setProjectName] = useState("");
   const [length, setLength] = useState("100");
@@ -336,18 +339,22 @@ export default function CNCDashboard() {
   const persistSnapshot = () =>
     saveQuote(buildHistorySnapshot(activeModule, buildCtx()));
 
-  const handleGeneratePDF = () => {
+  const handleGeneratePDF = async () => {
     if (!isValid) {
       toast.error("Geçersiz veri", {
         description: "Lütfen geçerli boyutlar ve ayarlar girin.",
       });
       return;
     }
-    const id = generateQuotePDF(quotePayload());
-    persistSnapshot();
-    toast.success("PDF oluşturuldu & geçmişe kaydedildi", {
-      description: `Dosya indirildi: ${id}.pdf`,
-    });
+    try {
+      const id = await generateQuotePDF(quotePayload());
+      persistSnapshot();
+      toast.success("PDF oluşturuldu & geçmişe kaydedildi", {
+        description: `Dosya indirildi: ${id}.pdf`,
+      });
+    } catch (e) {
+      toast.error("PDF oluşturulamadı", { description: String(e?.message || e) });
+    }
   };
 
   const handleShareWhatsApp = () => {
@@ -438,7 +445,7 @@ export default function CNCDashboard() {
                 </span>
               </div>
               <p className="mt-0.5 text-xs text-slate-400 sm:text-sm">
-                Cepteki Atölyen · Çok modüllü maliyet & teklif platformu
+                {t("app.subtitle")}
               </p>
             </div>
           </div>
@@ -463,7 +470,7 @@ export default function CNCDashboard() {
                     advancedMode ? "text-orange-300" : "text-slate-300"
                   }`}
                 >
-                  Gelişmiş Mod
+                  {t("header.advanced")}
                 </span>
                 <Switch
                   id="advanced-mode-toggle"
@@ -474,6 +481,7 @@ export default function CNCDashboard() {
                 />
               </label>
             )}
+            <LanguageSwitcher />
             <Button
               onClick={() => setHistoryOpen(true)}
               variant="outline"
@@ -481,7 +489,7 @@ export default function CNCDashboard() {
               data-testid="history-trigger"
             >
               <History className="mr-2 h-4 w-4" />
-              Geçmiş
+              {t("header.history")}
             </Button>
             <Button
               onClick={() => setAdminOpen(true)}
@@ -490,7 +498,7 @@ export default function CNCDashboard() {
               data-testid="admin-settings-trigger"
             >
               <Settings2 className="mr-2 h-4 w-4" />
-              Ayarlar
+              {t("header.settings")}
             </Button>
           </div>
         </header>
@@ -687,11 +695,9 @@ export default function CNCDashboard() {
 
         <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-white/5 pt-6 text-[11px] text-slate-500">
           <span className="font-mono uppercase tracking-widest">
-            © AtölyemCepte · Cepteki Atölyen
+            {t("footer.copyright")}
           </span>
-          <span className="font-mono">
-            Hesaplamalar tahmini olup bilgilendirme amaçlıdır.
-          </span>
+          <span className="font-mono">{t("footer.disclaimer")}</span>
         </footer>
       </div>
 

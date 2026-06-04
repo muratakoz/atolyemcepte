@@ -51,6 +51,32 @@ Admin modal: Per-material price, Machine Hourly Rate, Base Machining Speed.
 - Mobile-responsive. Sonner toasts.
 - Tests: iter1 30/30 · iter2 30/30 · iter3 10/10 · iter4 15/15 · iter5 11/11 — 100% overall.
 
+## Implemented (2026-02 — v2.5 — Kâr Analizi + i18n + PDF Unicode)
+**3 büyük yenilik tek sprintte:**
+
+### 📈 Hızlı Kâr Analizi Rozeti
+- Tüm modüllerde toplam fiyat altında otomatik görünür (`data-testid='profit-badge'`)
+- 4 ton: 🚀 Yüksek Kâr (≥40% marj · sky) · 📈 Sağlıklı (25-40% · emerald) · 📊 Orta (15-25% · amber) · ⚠️ Düşük (<15% · rose)
+- 3 hücre: **Net Kâr / Parça** · **Kâr Marjı %** (+ Markup %) · **Toplam Kâr × adet**
+- Margin = profit / customerPrice; Markup = profit / productionCost
+
+### 🌐 i18n — 4 Dil Desteği (TR / EN / DE / RU)
+- `/lib/i18n.jsx` — bağımlılıksız Context tabanlı çözüm; `useI18n()` hook ile `t(key)` kullanımı
+- 60+ string sözlüğü her dil için (header, modüller, sonuçlar, kâr analizi, butonlar, footer)
+- `LanguageSwitcher` (lucide Globe + bayrak emoji) — header'da Geçmiş'in solunda
+- localStorage `atolyemcepte_lang_v1` ile kalıcı; `<html lang="...">` da senkron
+- Manuel doğrulama: TR→EN→RU geçişlerinde tüm yüzey çevriliyor (header, tablar, sonuçlar, butonlar, kâr badge)
+
+### 📄 PDF Unicode TTF Gömme (Roboto)
+- `/lib/pdfFonts.js` — runtime'da jsdelivr'dan Roboto Regular + Bold (TTF) çekilir
+- `addFileToVFS` + `addFont` ile jsPDF'e gömülür → **tam Latin + Cyrillic + Türkçe diakritik desteği**
+- Cache mekanizması: ilk PDF'te yüklenir, sonrasında modül scope'undan kullanılır
+- Fail-safe fallback: font fetch başarısız olursa helvetica + ASCII transliterasyona düşer
+- `generateQuotePDF` async oldu — Dashboard `handleGeneratePDF` await + try/catch
+- ✅ Manuel doğrulama (analyze_file_tool): "Çağlar Köşemoğulları Ltd. Şti." ve "Yüksek Hassasiyetli İşleme Parçası" karakter bozulması olmadan render edildi
+- PDF boyutu ~184 KB (Roboto Regular+Bold gömülü)
+- Başlıklar artık tam Türkçe: "ATÖLYEMCEPTE · CNC TEKLİF FORMU" (büyük noktasız İ ile)
+
 ## Refactored (2026-02 — v2.4 — Hafif Refactor)
 - **`CNCDashboard.jsx`**: 920 → 723 satır (−22%). Payload + snapshot + history-restore inline kodları (~250 satır) çıkarıldı.
 - **Yeni `/lib/quotePayloads.js`** (244 satır, pure functions):

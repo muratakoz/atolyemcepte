@@ -1,43 +1,21 @@
 import React from "react";
 import { Cpu, Zap, Box, HardHat } from "lucide-react";
+import { useI18n } from "../../lib/i18n";
 
 export const MODULES = [
-  {
-    id: "cnc",
-    label: "CNC Talaşlı",
-    sub: "Freze / Torna",
-    icon: Cpu,
-    active: true,
-  },
-  {
-    id: "laser",
-    label: "Lazer Kesim",
-    sub: "Sac / Levha",
-    icon: Zap,
-    active: true,
-  },
-  {
-    id: "print3d",
-    label: "3D Baskı",
-    sub: "FDM / SLA / Metal",
-    icon: Box,
-    active: true,
-  },
-  {
-    id: "construction",
-    label: "İnşaat",
-    sub: "Kaba · İnce · MEP",
-    icon: HardHat,
-    active: true,
-  },
+  { id: "cnc", icon: Cpu, active: true },
+  { id: "laser", icon: Zap, active: true },
+  { id: "print3d", icon: Box, active: true },
+  { id: "construction", icon: HardHat, active: true },
 ];
 
 export default function ModuleTabs({ value, onChange }) {
+  const { t } = useI18n();
   return (
     <nav
       className="glass-card flex flex-wrap gap-1.5 rounded-2xl p-1.5"
       data-testid="module-tabs"
-      aria-label="Modül seçimi"
+      aria-label="Module selector"
     >
       {MODULES.map((m) => {
         const Icon = m.icon;
@@ -74,14 +52,14 @@ export default function ModuleTabs({ value, onChange }) {
                   isActive ? "text-orange-200" : "text-slate-200"
                 }`}
               >
-                {m.label}
+                {t(`module.${m.id}`)}
               </p>
               <p
                 className={`font-mono text-[10px] uppercase tracking-widest ${
                   isActive ? "text-orange-400/80" : "text-slate-500"
                 }`}
               >
-                {m.sub}
+                {t(`module.${m.id}.sub`)}
               </p>
             </div>
             {isActive && (

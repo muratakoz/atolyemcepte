@@ -6,15 +6,21 @@ import {
   FASON_TYPES,
   FASON_KEYS,
 } from "./cnc";
+import { ensureRobotoFont, installRobotoFont } from "./pdfFonts";
 
 const TR_MAP = {
   ç: "c", Ç: "C", ğ: "g", Ğ: "G", ı: "i", İ: "I",
   ö: "o", Ö: "O", ş: "s", Ş: "S", ü: "u", Ü: "U",
 };
-const tr = (s) =>
-  String(s ?? "").replace(/[çÇğĞıİöÖşŞüÜ]/g, (c) => TR_MAP[c] || c);
+// Unicode-active doc.setFont("Roboto") aktifken transliterasyona gerek yok.
+let unicodeFontActive = false;
+const tr = (s) => {
+  const str = String(s ?? "");
+  if (unicodeFontActive) return str;
+  return str.replace(/[çÇğĞıİöÖşŞüÜ]/g, (c) => TR_MAP[c] || c);
+};
 
-export function generateQuotePDF({
+export async function generateQuotePDF({
   customerName,
   projectName,
   length,
@@ -31,6 +37,18 @@ export function generateQuotePDF({
   const isPrint3D = moduleId === "print3d" || result.moduleId === "print3d";
   const isCons = moduleId === "construction" || result.moduleId === "construction";
   const doc = new jsPDF({ unit: "mm", format: "a4" });
+
+  // Unicode font yükle (sessizce fallback'e düşer)
+  let robotoActive = false;
+  try {
+    const fonts = await ensureRobotoFont();
+    robotoActive = installRobotoFont(doc, fonts);
+  } catch {
+    robotoActive = false;
+  }
+  unicodeFontActive = robotoActive;
+  const FONT = robotoActive ? "Roboto" : FONT;
+
   const pageW = doc.internal.pageSize.getWidth();
   const now = new Date();
   const dateStr = now.toLocaleDateString("tr-TR");
@@ -47,28 +65,28 @@ export function generateQuotePDF({
   doc.rect(0, 30, pageW, 2, "F");
 
   doc.setTextColor(255, 255, 255);
-  doc.setFont("helvetica", "bold");
+  doc.setFont(FONT, "bold");
   doc.setFontSize(20);
   doc.text(
     isLaser
-      ? "ATOLYEMCEPTE  ·  LAZER KESIM TEKLIFI"
+      ? "ATÖLYEMCEPTE · LAZER KESİM TEKLİFİ"
       : isPrint3D
-        ? "ATOLYEMCEPTE  ·  3D BASKI TEKLIFI"
+        ? "ATÖLYEMCEPTE · 3D BASKI TEKLİFİ"
         : isCons
-          ? "ATOLYEMCEPTE  ·  INSAAT TEKLIFI"
-          : "ATOLYEMCEPTE  ·  CNC TEKLIF FORMU",
+          ? "ATÖLYEMCEPTE · İNŞAAT TEKLİFİ"
+          : "ATÖLYEMCEPTE · CNC TEKLİF FORMU",
     15,
     18,
   );
 
   doc.setFontSize(9);
-  doc.setFont("helvetica", "normal");
+  doc.setFont(FONT, "normal");
   doc.setTextColor(148, 163, 184);
   doc.text(`Teklif No: ${quoteId}`, pageW - 15, 14, { align: "right" });
   doc.text(`Tarih: ${dateStr} ${timeStr}`, pageW - 15, 20, { align: "right" });
   if (advancedMode) {
     doc.setTextColor(249, 115, 22);
-    doc.setFont("helvetica", "bold");
+    doc.setFont(FONT, "bold");
     doc.text("GELISMIS MOD", pageW - 15, 26, { align: "right" });
   }
 
@@ -77,21 +95,21 @@ export function generateQuotePDF({
     doc.setFillColor(241, 245, 249);
     doc.roundedRect(15, y, pageW - 30, 18, 2, 2, "F");
     doc.setTextColor(71, 85, 105);
-    doc.setFont("helvetica", "bold");
+    doc.setFont(FONT, "bold");
     doc.setFontSize(9);
     if (customerName) {
       doc.text("MUSTERI", 20, y + 7);
-      doc.setFont("helvetica", "normal");
+      doc.setFont(FONT, "normal");
       doc.setTextColor(15, 23, 42);
       doc.setFontSize(11);
       doc.text(tr(customerName), 20, y + 14);
     }
     if (projectName) {
-      doc.setFont("helvetica", "bold");
+      doc.setFont(FONT, "bold");
       doc.setFontSize(9);
       doc.setTextColor(71, 85, 105);
       doc.text("PROJE / PARCA", pageW / 2 + 5, y + 7);
-      doc.setFont("helvetica", "normal");
+      doc.setFont(FONT, "normal");
       doc.setTextColor(15, 23, 42);
       doc.setFontSize(11);
       doc.text(tr(projectName), pageW / 2 + 5, y + 14);
@@ -101,13 +119,13 @@ export function generateQuotePDF({
 
   // Specs
   doc.setTextColor(30, 41, 59);
-  doc.setFont("helvetica", "bold");
+  doc.setFont(FONT, "bold");
   doc.setFontSize(12);
   doc.text("PARCA OZELLIKLERI", 15, y);
   doc.setDrawColor(226, 232, 240);
   doc.line(15, y + 1.5, pageW - 15, y + 1.5);
   y += 8;
-  doc.setFont("helvetica", "normal");
+  doc.setFont(FONT, "normal");
   doc.setFontSize(10);
   // For construction, render material breakdown as separate table later
   const specs = isCons
@@ -171,15 +189,15 @@ export function generateQuotePDF({
     doc.setTextColor(100, 116, 139);
     doc.text(k, 15, y);
     doc.setTextColor(15, 23, 42);
-    doc.setFont("helvetica", "bold");
+    doc.setFont(FONT, "bold");
     doc.text(v, 85, y);
-    doc.setFont("helvetica", "normal");
+    doc.setFont(FONT, "normal");
     y += 6;
   });
 
   // Breakdown
   y += 4;
-  doc.setFont("helvetica", "bold");
+  doc.setFont(FONT, "bold");
   doc.setFontSize(12);
   doc.setTextColor(30, 41, 59);
   doc.text(advancedMode ? "GERCEK MALIYET -> MUSTERI TEKLIFI" : "MALIYET -> SATIS FIYATI", 15, y);
@@ -187,14 +205,14 @@ export function generateQuotePDF({
   y += 8;
 
   const line = (k, v, bold = false) => {
-    doc.setFont("helvetica", bold ? "bold" : "normal");
+    doc.setFont(FONT, bold ? "bold" : "normal");
     doc.setFontSize(bold ? 10.5 : 10);
     doc.setTextColor(bold ? 15 : 100, bold ? 23 : 116, bold ? 42 : 139);
     doc.text(k, 15, y);
     doc.setTextColor(15, 23, 42);
-    doc.setFont("helvetica", "bold");
+    doc.setFont(FONT, "bold");
     doc.text(v, pageW - 15, y, { align: "right" });
-    doc.setFont("helvetica", "normal");
+    doc.setFont(FONT, "normal");
     y += 6;
   };
 
@@ -364,7 +382,7 @@ export function generateQuotePDF({
 
   doc.setTextColor(148, 163, 184);
   doc.setFontSize(9);
-  doc.setFont("helvetica", "bold");
+  doc.setFont(FONT, "bold");
   doc.text(
     isBatch
       ? "BIRIM TEKLIF FIYATI"
@@ -388,7 +406,7 @@ export function generateQuotePDF({
 
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(9);
-    doc.setFont("helvetica", "bold");
+    doc.setFont(FONT, "bold");
     doc.text(`TOPLAM SIPARIS x ${qty}`, 22, y + 28);
 
     doc.setTextColor(251, 146, 60);
@@ -403,7 +421,7 @@ export function generateQuotePDF({
 
   doc.setTextColor(148, 163, 184);
   doc.setFontSize(8);
-  doc.setFont("helvetica", "normal");
+  doc.setFont(FONT, "normal");
   doc.text(
     "Bu teklif AtolyemCepte CNC Teklif Panosu tarafindan otomatik olarak olusturulmustur. Fiyatlar tahmini olup nihai teklif degildir.",
     pageW / 2,
