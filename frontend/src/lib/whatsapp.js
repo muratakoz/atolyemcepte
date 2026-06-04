@@ -72,6 +72,16 @@ export function buildWhatsAppMessage({
       `   . Patlatma (${result.laserPiercings} x ${formatNumber(result.laserPiercingCostPer, 2)} ${c}): ${formatNumber(result.laserPiercingCostTotal, 2)} ${c}`,
     );
   }
+  if (isLaser && result.laserBendingActive && result.laserBendingCost > 0) {
+    lines.push(
+      `   . Abkant Bukum (${result.laserBendCount} vurus): ${formatNumber(result.laserBendingCost, 2)} ${c}`,
+    );
+  }
+  if (isLaser && result.laserWeldingActive && result.laserWeldingCost > 0) {
+    lines.push(
+      `   . Kaynak (${formatNumber(result.laserWeldMinutes, 0)} dk): ${formatNumber(result.laserWeldingCost, 2)} ${c}`,
+    );
+  }
 
   if (result.setupCostTotal > 0) {
     lines.push(

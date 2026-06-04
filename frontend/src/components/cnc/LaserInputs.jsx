@@ -8,6 +8,8 @@ import {
   User,
   Briefcase,
   Factory,
+  Hammer,
+  Wrench,
 } from "lucide-react";
 import {
   Select,
@@ -19,6 +21,7 @@ import {
   SelectValue,
 } from "../ui/select";
 import { Input } from "../ui/input";
+import { Switch } from "../ui/switch";
 import MachineSelector from "./MachineSelector";
 import QuantityInput from "./QuantityInput";
 import {
@@ -67,8 +70,14 @@ export default function LaserInputs({
   setQuantity,
   settings,
   result,
+  secondaryOps,
+  setSecondaryOps,
 }) {
   const update = (patch) => setLaserState((p) => ({ ...p, ...patch }));
+  const updateBending = (patch) =>
+    setSecondaryOps((p) => ({ ...p, bending: { ...p.bending, ...patch } }));
+  const updateWelding = (patch) =>
+    setSecondaryOps((p) => ({ ...p, welding: { ...p.welding, ...patch } }));
   const mat = LASER_MATERIALS[laserState.materialKey];
 
   return (
@@ -328,6 +337,82 @@ export default function LaserInputs({
           </div>
         )}
       </section>
+
+      {/* Ardıl İşlemler (Secondary Ops) */}
+      <section
+        className="glass-card rounded-2xl p-6 sm:p-7"
+        data-testid="laser-secondary-ops-card"
+      >
+        <header className="mb-5 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-orange-500/10 ring-1 ring-orange-500/30">
+              <Hammer className="h-4 w-4 text-orange-400" />
+            </div>
+            <div>
+              <h2 className="text-lg font-bold text-slate-50">
+                Ardıl İşlemler
+              </h2>
+              <p className="text-xs text-slate-500">
+                Abkant büküm + kaynak işçiliği · Toplam İşçilik'e dahildir
+              </p>
+            </div>
+          </div>
+          <span className="label-tech hidden sm:inline">04 · Post-Process</span>
+        </header>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {/* Abkant Büküm */}
+          <SecondaryOpCard
+            testId="secop-bending"
+            icon={Hammer}
+            title="Abkant Büküm"
+            sub={`${formatNumber(Number(settings.laserBendingCostPerHit) || 0, 2)} ₺ / vuruş`}
+            active={!!secondaryOps?.bending?.active}
+            onToggle={(v) => updateBending({ active: v })}
+            input={{
+              label: "Büküm Sayısı",
+              suffix: "vuruş",
+              value: secondaryOps?.bending?.count ?? "",
+              onChange: (v) => updateBending({ count: v }),
+              step: "1",
+              testId: "secop-bending-count",
+            }}
+            cost={result?.laserBendingCost || 0}
+          />
+          {/* Kaynak İşçiliği */}
+          <SecondaryOpCard
+            testId="secop-welding"
+            icon={Wrench}
+            title="Kaynak İşçiliği"
+            sub={`${formatNumber(Number(settings.laserWelderHourlyRate) || 0, 0)} ₺ / sa`}
+            active={!!secondaryOps?.welding?.active}
+            onToggle={(v) => updateWelding({ active: v })}
+            input={{
+              label: "Kaynak Süresi",
+              suffix: "dk",
+              value: secondaryOps?.welding?.minutes ?? "",
+              onChange: (v) => updateWelding({ minutes: v }),
+              step: "1",
+              testId: "secop-welding-minutes",
+            }}
+            cost={result?.laserWeldingCost || 0}
+          />
+        </div>
+
+        {result?.laserSecondaryLaborCost > 0 && (
+          <div
+            className="mt-4 flex items-center justify-between rounded-lg border border-orange-500/20 bg-orange-500/5 px-3 py-2 font-mono text-[11px] text-orange-300"
+            data-testid="secondary-labor-total"
+          >
+            <span className="uppercase tracking-widest">
+              Ardıl İşçilik Toplamı (parça başı)
+            </span>
+            <b className="text-orange-200">
+              + {formatNumber(result.laserSecondaryLaborCost, 2)} ₺
+            </b>
+          </div>
+        )}
+      </section>
     </div>
   );
 }
@@ -339,5 +424,81 @@ const Stat = ({ icon: Icon, label, value }) => (
       {label}
     </span>
     <span className="font-bold text-orange-200">{value}</span>
+  </div>
+);
+
+const SecondaryOpCard = ({
+  testId,
+  icon: Icon,
+  title,
+  sub,
+  active,
+  onToggle,
+  input,
+  cost,
+}) => (
+  <div
+    className={`rounded-xl border p-4 transition-all ${
+      active
+        ? "border-orange-500/40 bg-orange-500/5 shadow-[0_0_16px_rgba(249,115,22,0.12)]"
+        : "border-slate-800 bg-slate-900/40 hover:border-slate-700"
+    }`}
+    data-testid={testId}
+  >
+    <label className="flex cursor-pointer items-start justify-between gap-3">
+      <div className="flex items-start gap-3">
+        <div
+          className={`mt-0.5 flex h-8 w-8 items-center justify-center rounded-lg ring-1 ${
+            active
+              ? "bg-orange-500/15 ring-orange-500/40 text-orange-300"
+              : "bg-slate-900/70 ring-slate-800 text-slate-400"
+          }`}
+        >
+          <Icon className="h-4 w-4" />
+        </div>
+        <div className="min-w-0">
+          <p
+            className={`text-sm font-bold ${active ? "text-orange-200" : "text-slate-200"}`}
+          >
+            {title}
+          </p>
+          <p className="mt-0.5 font-mono text-[10px] uppercase tracking-widest text-slate-500">
+            {sub}
+          </p>
+        </div>
+      </div>
+      <Switch
+        checked={active}
+        onCheckedChange={onToggle}
+        className="data-[state=checked]:bg-orange-500"
+        data-testid={`${testId}-toggle`}
+      />
+    </label>
+    {active && (
+      <div className="mt-3 space-y-2">
+        <label className="label-tech text-[10px]">{input.label}</label>
+        <div className="relative">
+          <Input
+            type="number"
+            min="0"
+            step={input.step}
+            value={input.value}
+            onChange={(e) => input.onChange(e.target.value)}
+            placeholder="0"
+            className="h-10 border-slate-800 bg-slate-950 pr-16 text-right font-mono text-base font-bold text-slate-100 focus-visible:border-orange-500 focus-visible:ring-orange-500/30"
+            data-testid={input.testId}
+          />
+          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-mono text-[10px] uppercase tracking-widest text-slate-500">
+            {input.suffix}
+          </span>
+        </div>
+        <div className="flex items-center justify-between rounded-md bg-slate-950/60 px-2.5 py-1.5 font-mono text-[11px]">
+          <span className="uppercase tracking-widest text-slate-500">
+            Maliyet
+          </span>
+          <b className="text-orange-300">+ {formatNumber(cost, 2)} ₺</b>
+        </div>
+      </div>
+    )}
   </div>
 );

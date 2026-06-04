@@ -543,6 +543,30 @@ export default function AdminSettings({ open, onOpenChange, settings, onSave }) 
                 onChange={(v) => setLocal((s) => ({ ...s, usdRate: v }))}
                 testId="usd-rate-input"
               />
+              <NumberField
+                id="laser-bending-cost"
+                label="Abkant · Vuruş Başı Ücret"
+                hint="Ardıl İşlemler — büküm maliyeti"
+                suffix="₺/vuruş"
+                value={local.laserBendingCostPerHit}
+                onChange={(v) =>
+                  setLocal((s) => ({ ...s, laserBendingCostPerHit: v }))
+                }
+                testId="laser-bending-cost-input"
+                accent="orange"
+              />
+              <NumberField
+                id="laser-welder-hourly"
+                label="Kaynakçı Saat Ücreti"
+                hint="Ardıl İşlemler — kaynak işçiliği"
+                suffix="₺/sa"
+                value={local.laserWelderHourlyRate}
+                onChange={(v) =>
+                  setLocal((s) => ({ ...s, laserWelderHourlyRate: v }))
+                }
+                testId="laser-welder-hourly-input"
+                accent="orange"
+              />
             </div>
 
             <p className="mb-2 font-mono text-[10px] text-slate-500">

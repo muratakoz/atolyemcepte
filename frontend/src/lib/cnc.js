@@ -201,6 +201,8 @@ export const DEFAULT_SETTINGS = {
   laserMachines: DEFAULT_LASER_MACHINES,
   laserPiercingCost: 5, // ₺/delme (lens/sarf bedeli)
   laserDefaultSpeed: 4500, // mm/dk
+  laserBendingCostPerHit: 8, // ₺/vuruş (abkant)
+  laserWelderHourlyRate: 450, // ₺/sa (kaynakçı)
   usdRate: 34, // USD → TL dönüşümü (pirinç/bakır gibi USD bazlı malzemeler için)
   currency: "₺",
 };
@@ -446,6 +448,7 @@ export function calculateLaserQuote({
   selectedMachineId = null,
   quantity = 1,
   postProcesses = {},
+  secondaryOps = {},
   settings,
 }) {
   const mat = LASER_MATERIALS[materialKey] || LASER_MATERIALS.laser_dkp;
@@ -492,7 +495,22 @@ export function calculateLaserQuote({
   const piercingCostPer = Number(settings.laserPiercingCost) || 0;
   const piercingCost = P * piercingCostPer;
   const minuteRate = hourlyRate / 60;
-  const machiningCost = cuttingTimeMin * minuteRate + piercingCost;
+  const cuttingLaborCost = cuttingTimeMin * minuteRate + piercingCost;
+
+  // 6) Ardıl İşlemler (Post-Processing) — Toplam İşçiliğe dahil edilir
+  // Abkant Büküm:
+  const bendingActive = !!secondaryOps?.bending?.active;
+  const bendCount = Math.max(Math.floor(Number(secondaryOps?.bending?.count) || 0), 0);
+  const bendCostPer = Number(settings.laserBendingCostPerHit) || 0;
+  const bendingCost = bendingActive ? bendCount * bendCostPer : 0;
+  // Kaynak İşçiliği:
+  const weldingActive = !!secondaryOps?.welding?.active;
+  const weldMinutes = Math.max(Number(secondaryOps?.welding?.minutes) || 0, 0);
+  const welderHourly = Number(settings.laserWelderHourlyRate) || 0;
+  const weldingCost = weldingActive ? (weldMinutes / 60) * welderHourly : 0;
+
+  const secondaryLaborCost = bendingCost + weldingCost;
+  const machiningCost = cuttingLaborCost + secondaryLaborCost;
 
   // FASON (ortak)
   const fasonBreakdown = {};
@@ -545,6 +563,16 @@ export function calculateLaserQuote({
     laserPiercings: P,
     laserPiercingCostTotal: piercingCost,
     laserPiercingCostPer: piercingCostPer,
+    laserCuttingLaborCost: cuttingLaborCost,
+    laserBendingActive: bendingActive,
+    laserBendCount: bendCount,
+    laserBendCostPer: bendCostPer,
+    laserBendingCost: bendingCost,
+    laserWeldingActive: weldingActive,
+    laserWeldMinutes: weldMinutes,
+    laserWelderHourly: welderHourly,
+    laserWeldingCost: weldingCost,
+    laserSecondaryLaborCost: secondaryLaborCost,
     laserThickness: t,
     laserPieceX: X,
     laserPieceY: Y,

@@ -91,6 +91,10 @@ export default function CNCDashboard() {
     piercings: "8",
     cuttingSpeedMmPerMin: "4500",
   });
+  const [secondaryOps, setSecondaryOps] = useState({
+    bending: { active: false, count: "" },
+    welding: { active: false, minutes: "" },
+  });
 
   // Advanced mode state
   const [advancedMode, setAdvancedMode] = useState(false);
@@ -157,9 +161,17 @@ export default function CNCDashboard() {
         selectedMachineId: selectedLaserMachineId,
         quantity,
         postProcesses,
+        secondaryOps,
         settings,
       }),
-    [laserState, selectedLaserMachineId, quantity, postProcesses, settings],
+    [
+      laserState,
+      selectedLaserMachineId,
+      quantity,
+      postProcesses,
+      secondaryOps,
+      settings,
+    ],
   );
 
   const result = activeModule === "laser" ? laserResult : cncResult;
@@ -193,6 +205,7 @@ export default function CNCDashboard() {
           quantity,
           postProcesses,
           laserState,
+          secondaryOps,
         }
       : {
           moduleId: "cnc",
@@ -227,6 +240,7 @@ export default function CNCDashboard() {
         ? {
             ...baseSnap,
             laserState,
+            secondaryOps,
             materialKey: laserState.materialKey,
             materialLabel: LASER_MATERIALS[laserState.materialKey].label,
             selectedLaserMachineId,
@@ -298,6 +312,11 @@ export default function CNCDashboard() {
       if (q.laserState) setLaserState({ ...laserState, ...q.laserState });
       if (q.selectedLaserMachineId)
         setSelectedLaserMachineId(q.selectedLaserMachineId);
+      if (q.secondaryOps)
+        setSecondaryOps({
+          bending: { active: false, count: "", ...(q.secondaryOps.bending || {}) },
+          welding: { active: false, minutes: "", ...(q.secondaryOps.welding || {}) },
+        });
     } else {
       setActiveModule("cnc");
       setLength(String(q.length ?? "100"));
@@ -488,6 +507,8 @@ export default function CNCDashboard() {
                 setQuantity={setQuantity}
                 settings={settings}
                 result={result}
+                secondaryOps={secondaryOps}
+                setSecondaryOps={setSecondaryOps}
               />
             )}
 

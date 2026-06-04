@@ -1,5 +1,5 @@
 import React from "react";
-import { Cpu, Zap, Lock } from "lucide-react";
+import { Cpu, Zap, Box, HardHat } from "lucide-react";
 
 export const MODULES = [
   {
@@ -16,9 +16,20 @@ export const MODULES = [
     icon: Zap,
     active: true,
   },
-  // Future modules (locked)
-  { id: "welding", label: "Kaynak", sub: "Yakında", icon: Lock, active: false },
-  { id: "bending", label: "Büküm", sub: "Yakında", icon: Lock, active: false },
+  {
+    id: "print3d",
+    label: "3D Baskı",
+    sub: "Yakında",
+    icon: Box,
+    active: false,
+  },
+  {
+    id: "construction",
+    label: "İnşaat",
+    sub: "Yakında",
+    icon: HardHat,
+    active: false,
+  },
 ];
 
 export default function ModuleTabs({ value, onChange }) {

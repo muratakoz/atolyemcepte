@@ -182,6 +182,18 @@ export function generateQuotePDF({
       `${formatNumber(result.laserPiercingCostTotal, 2)} ${c}`,
     );
   }
+  if (isLaser && result.laserBendingActive && result.laserBendingCost > 0) {
+    line(
+      `  - Abkant Bukum (${result.laserBendCount} vurus x ${formatNumber(result.laserBendCostPer, 2)} ${c})`,
+      `${formatNumber(result.laserBendingCost, 2)} ${c}`,
+    );
+  }
+  if (isLaser && result.laserWeldingActive && result.laserWeldingCost > 0) {
+    line(
+      `  - Kaynak Isciligi (${formatNumber(result.laserWeldMinutes, 0)} dk @ ${formatNumber(result.laserWelderHourly, 0)} ${c}/sa)`,
+      `${formatNumber(result.laserWeldingCost, 2)} ${c}`,
+    );
+  }
 
   // Setup
   if (result.setupCostTotal > 0) {
