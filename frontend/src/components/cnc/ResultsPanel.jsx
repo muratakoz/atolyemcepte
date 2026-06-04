@@ -11,6 +11,10 @@ import {
   Wrench,
   Package,
   Receipt,
+  Save,
+  Factory,
+  Boxes,
+  FlaskConical,
 } from "lucide-react";
 import { Button } from "../ui/button";
 import {
@@ -18,6 +22,8 @@ import {
   formatCurrency,
   TOOL_TYPES,
   TOOL_KEYS,
+  FASON_TYPES,
+  FASON_KEYS,
 } from "../../lib/cnc";
 
 const Metric = ({ icon: Icon, label, value, unit, testId }) => (
@@ -46,6 +52,7 @@ export default function ResultsPanel({
   advancedMode,
   onGeneratePDF,
   onShareWhatsApp,
+  onSaveQuote,
   isValid,
 }) {
   const {
@@ -64,9 +71,17 @@ export default function ResultsPanel({
     taxRatePct,
     taxAmount,
     customerPrice,
+    totalOrderPrice,
     volumeCm3,
+    fasonCost,
+    fasonBreakdown,
+    setupCostTotal,
+    setupCostPerUnit,
+    quantity,
+    machine,
   } = result;
   const currency = settings.currency;
+  const isBatch = quantity > 1;
 
   return (
     <div className="space-y-5">
@@ -134,6 +149,15 @@ export default function ResultsPanel({
         </div>
 
         <div className="space-y-2 font-mono text-sm">
+          {machine && (
+            <Row
+              label={`Tezgah · ${machine.name}`}
+              value={`${formatNumber(Number(machine.hourlyRate) || 0, 0)} ₺/sa`}
+              icon={Factory}
+              muted
+              testId="result-machine-row"
+            />
+          )}
           <Row
             label="Hammadde"
             value={formatCurrency(result.rawMaterialCost, currency)}
@@ -148,6 +172,42 @@ export default function ResultsPanel({
             value={formatCurrency(machiningCost, currency)}
             icon={Timer}
           />
+
+          {/* Setup row */}
+          {setupCostTotal > 0 && (
+            <Row
+              label={
+                isBatch
+                  ? `Setup / Program (${formatCurrency(setupCostTotal, currency)} ÷ ${quantity})`
+                  : "Setup / Programlama"
+              }
+              value={formatCurrency(setupCostPerUnit, currency)}
+              icon={Boxes}
+              testId="result-setup-cost"
+            />
+          )}
+
+          {/* Fason rows */}
+          {fasonCost > 0 && (
+            <>
+              <Row
+                label="Fason / Ek İşlemler"
+                value={formatCurrency(fasonCost, currency)}
+                icon={FlaskConical}
+                testId="result-fason-cost"
+              />
+              {FASON_KEYS.filter((k) => fasonBreakdown?.[k]?.active).map((k) => (
+                <Row
+                  key={k}
+                  label={`· ${FASON_TYPES[k].label}`}
+                  value={formatCurrency(fasonBreakdown[k].cost, currency)}
+                  muted
+                  inset
+                  testId={`result-fason-${k}`}
+                />
+              ))}
+            </>
+          )}
 
           {advancedMode && (
             <>
@@ -174,7 +234,7 @@ export default function ResultsPanel({
                 ),
               )}
               <Row
-                label="Ek İşlemler"
+                label="Ek Maliyetler"
                 value={formatCurrency(postProcessingCost, currency)}
                 icon={Package}
                 testId="result-post-processing-cost"
@@ -229,7 +289,7 @@ export default function ResultsPanel({
           <div className="flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-orange-400" />
             <span className="label-tech text-orange-400">
-              {advancedMode ? "Müşteri Teklif Fiyatı" : "Satış Fiyatı (Teklif)"}
+              {isBatch ? "Birim Fiyat (×1)" : advancedMode ? "Müşteri Teklif Fiyatı" : "Satış Fiyatı (Teklif)"}
             </span>
           </div>
           <span className="rounded-full border border-orange-500/30 bg-orange-500/5 px-3 py-1 font-mono text-[10px] uppercase tracking-widest text-orange-400">
@@ -245,8 +305,27 @@ export default function ResultsPanel({
           </span>
           <span className="font-mono text-xl text-orange-400/80">{currency}</span>
         </div>
+
+        {isBatch && (
+          <div
+            className="mt-4 flex items-center justify-between rounded-lg border border-orange-500/30 bg-orange-500/10 px-4 py-3"
+            data-testid="total-order-row"
+          >
+            <span className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-widest text-orange-300">
+              <Boxes className="h-3.5 w-3.5" />
+              Toplam Sipariş × {quantity}
+            </span>
+            <span
+              className="font-mono text-2xl font-black text-orange-300"
+              data-testid="total-order-price"
+            >
+              {formatNumber(totalOrderPrice, 2)} {currency}
+            </span>
+          </div>
+        )}
+
         <div className="mt-4 flex items-center justify-between border-t border-white/5 pt-3 text-xs">
-          <span className="label-tech">Gerçek Maliyetiniz</span>
+          <span className="label-tech">Gerçek Maliyetiniz / Parça</span>
           <span
             className="font-mono font-semibold text-slate-300"
             data-testid="net-cost-inline"
@@ -256,15 +335,15 @@ export default function ResultsPanel({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-5">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-6">
         <Button
           onClick={onGeneratePDF}
           disabled={!isValid}
           data-testid="generate-pdf-btn"
-          className="group relative h-14 w-full overflow-hidden rounded-xl bg-orange-500 font-bold uppercase tracking-[0.2em] text-slate-950 shadow-[0_0_20px_rgba(249,115,22,0.35)] transition-all hover:-translate-y-0.5 hover:bg-orange-400 hover:shadow-[0_0_28px_rgba(249,115,22,0.55)] disabled:cursor-not-allowed disabled:opacity-40 sm:col-span-3"
+          className="group relative h-14 w-full overflow-hidden rounded-xl bg-orange-500 font-bold uppercase tracking-[0.18em] text-slate-950 shadow-[0_0_20px_rgba(249,115,22,0.35)] transition-all hover:-translate-y-0.5 hover:bg-orange-400 hover:shadow-[0_0_28px_rgba(249,115,22,0.55)] disabled:cursor-not-allowed disabled:opacity-40 sm:col-span-3"
         >
           <FileDown className="mr-2 h-5 w-5" />
-          PDF Teklif Oluştur
+          PDF Oluştur
         </Button>
         <Button
           onClick={onShareWhatsApp}
@@ -275,6 +354,16 @@ export default function ResultsPanel({
         >
           <MessageCircle className="mr-2 h-5 w-5" />
           WhatsApp
+        </Button>
+        <Button
+          onClick={onSaveQuote}
+          disabled={!isValid}
+          variant="outline"
+          data-testid="save-quote-btn"
+          title="Teklifi Geçmişe Kaydet"
+          className="h-14 w-full rounded-xl border-sky-500/40 bg-sky-500/10 font-bold uppercase tracking-widest text-sky-400 transition-all hover:-translate-y-0.5 hover:border-sky-400 hover:bg-sky-500/20 hover:text-sky-300 disabled:cursor-not-allowed disabled:opacity-40 sm:col-span-1"
+        >
+          <Save className="h-5 w-5" />
         </Button>
       </div>
     </div>

@@ -1,11 +1,16 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Cpu, Settings2, Zap, Sliders } from "lucide-react";
+import { Cpu, Settings2, Sliders, History, Save } from "lucide-react";
 import { Button } from "../components/ui/button";
 import { Switch } from "../components/ui/switch";
 import InputPanel from "../components/cnc/InputPanel";
 import AdvancedInputs from "../components/cnc/AdvancedInputs";
 import ResultsPanel from "../components/cnc/ResultsPanel";
 import AdminSettings from "../components/cnc/AdminSettings";
+import MachineSelector from "../components/cnc/MachineSelector";
+import QuantityInput from "../components/cnc/QuantityInput";
+import PostProcessing from "../components/cnc/PostProcessing";
+import QuoteHistory from "../components/cnc/QuoteHistory";
+import { Factory, Boxes } from "lucide-react";
 import {
   calculateQuote,
   loadSettings,
@@ -13,12 +18,25 @@ import {
   MATERIALS,
   COMPLEXITY,
   TOOL_KEYS,
+  FASON_KEYS,
+  FASON_TYPES,
 } from "../lib/cnc";
 import { generateQuotePDF } from "../lib/pdf";
 import { buildWhatsAppMessage } from "../lib/whatsapp";
+import { saveQuote } from "../lib/quoteHistory";
 import { toast } from "sonner";
 
 const defaultTools = Object.fromEntries(TOOL_KEYS.map((k) => [k, false]));
+const defaultPostProcesses = Object.fromEntries(
+  FASON_KEYS.map((k) => [
+    k,
+    {
+      active: false,
+      mode: FASON_TYPES[k].defaultMode,
+      value: FASON_TYPES[k].defaultValue,
+    },
+  ]),
+);
 
 export default function CNCDashboard() {
   const [customerName, setCustomerName] = useState("");
@@ -30,6 +48,14 @@ export default function CNCDashboard() {
   const [complexityKey, setComplexityKey] = useState("moderate");
   const [settings, setSettings] = useState(() => loadSettings());
   const [adminOpen, setAdminOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+
+  // Machine / Quantity / Fason state
+  const [selectedMachineId, setSelectedMachineId] = useState(
+    () => loadSettings().machines?.[0]?.id || "m1",
+  );
+  const [quantity, setQuantity] = useState("1");
+  const [postProcesses, setPostProcesses] = useState(defaultPostProcesses);
 
   // Advanced mode state
   const [advancedMode, setAdvancedMode] = useState(false);
@@ -40,6 +66,14 @@ export default function CNCDashboard() {
   useEffect(() => {
     saveSettings(settings);
   }, [settings]);
+
+  // If a machine was deleted in settings, reset selection.
+  useEffect(() => {
+    const ids = (settings.machines || []).map((m) => m.id);
+    if (!ids.includes(selectedMachineId) && ids.length > 0) {
+      setSelectedMachineId(ids[0]);
+    }
+  }, [settings.machines, selectedMachineId]);
 
   const result = useMemo(
     () =>
@@ -54,6 +88,9 @@ export default function CNCDashboard() {
         selectedTools,
         coatingCost,
         logisticsCost,
+        selectedMachineId,
+        quantity,
+        postProcesses,
       }),
     [
       length,
@@ -66,6 +103,9 @@ export default function CNCDashboard() {
       selectedTools,
       coatingCost,
       logisticsCost,
+      selectedMachineId,
+      quantity,
+      postProcesses,
     ],
   );
 
@@ -87,7 +127,34 @@ export default function CNCDashboard() {
     settings,
     advancedMode,
     selectedTools,
+    quantity,
+    postProcesses,
   });
+
+  const persistSnapshot = () => {
+    const snap = {
+      customerName,
+      projectName,
+      length,
+      width,
+      height,
+      materialKey,
+      materialLabel: MATERIALS[materialKey].label,
+      complexityKey,
+      advancedMode,
+      selectedTools,
+      coatingCost,
+      logisticsCost,
+      selectedMachineId,
+      quantity: result.quantity,
+      postProcesses,
+      // result snapshot for list display
+      customerPrice: result.customerPrice,
+      totalOrderPrice: result.totalOrderPrice,
+      currency: settings.currency,
+    };
+    return saveQuote(snap);
+  };
 
   const handleGeneratePDF = () => {
     if (!isValid) {
@@ -97,7 +164,8 @@ export default function CNCDashboard() {
       return;
     }
     const id = generateQuotePDF(quotePayload());
-    toast.success("PDF teklif oluşturuldu", {
+    persistSnapshot();
+    toast.success("PDF oluşturuldu & geçmişe kaydedildi", {
       description: `Dosya indirildi: ${id}.pdf`,
     });
   };
@@ -114,6 +182,37 @@ export default function CNCDashboard() {
     toast.success("WhatsApp açılıyor", {
       description: "Teklif mesajı hazır; sohbeti seçip gönderebilirsiniz.",
     });
+  };
+
+  const handleSaveQuote = () => {
+    if (!isValid) {
+      toast.error("Geçersiz veri", {
+        description: "Kaydetmek için geçerli boyutlar girin.",
+      });
+      return;
+    }
+    persistSnapshot();
+    toast.success("Teklif geçmişe kaydedildi");
+  };
+
+  const handlePickFromHistory = (q) => {
+    setCustomerName(q.customerName || "");
+    setProjectName(q.projectName || "");
+    setLength(String(q.length ?? "100"));
+    setWidth(String(q.width ?? "80"));
+    setHeight(String(q.height ?? "40"));
+    if (q.materialKey && MATERIALS[q.materialKey]) setMaterialKey(q.materialKey);
+    if (q.complexityKey && COMPLEXITY[q.complexityKey])
+      setComplexityKey(q.complexityKey);
+    if (typeof q.advancedMode === "boolean") setAdvancedMode(q.advancedMode);
+    if (q.selectedTools) setSelectedTools({ ...defaultTools, ...q.selectedTools });
+    if (q.coatingCost !== undefined) setCoatingCost(String(q.coatingCost ?? ""));
+    if (q.logisticsCost !== undefined)
+      setLogisticsCost(String(q.logisticsCost ?? ""));
+    if (q.selectedMachineId) setSelectedMachineId(q.selectedMachineId);
+    if (q.quantity) setQuantity(String(q.quantity));
+    if (q.postProcesses)
+      setPostProcesses({ ...defaultPostProcesses, ...q.postProcesses });
   };
 
   return (
@@ -138,7 +237,7 @@ export default function CNCDashboard() {
                   CNC Teklif Panosu
                 </h1>
                 <span className="hidden rounded border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest text-sky-400 sm:inline">
-                  v1.2
+                  v1.3
                 </span>
               </div>
               <p className="mt-0.5 text-xs text-slate-400 sm:text-sm">
@@ -176,6 +275,15 @@ export default function CNCDashboard() {
               />
             </label>
             <Button
+              onClick={() => setHistoryOpen(true)}
+              variant="outline"
+              className="h-11 border-slate-800 bg-slate-900/60 font-semibold text-slate-200 hover:border-sky-500/50 hover:bg-sky-500/10 hover:text-sky-400"
+              data-testid="history-trigger"
+            >
+              <History className="mr-2 h-4 w-4" />
+              Geçmiş
+            </Button>
+            <Button
               onClick={() => setAdminOpen(true)}
               variant="outline"
               className="h-11 border-slate-800 bg-slate-900/60 font-semibold text-slate-200 hover:border-orange-500/50 hover:bg-orange-500/10 hover:text-orange-400"
@@ -205,6 +313,56 @@ export default function CNCDashboard() {
               setCustomerName={setCustomerName}
               projectName={projectName}
               setProjectName={setProjectName}
+            />
+
+            {/* Machine + Quantity */}
+            <section
+              className="glass-card rounded-2xl p-6 sm:p-7"
+              data-testid="machine-quantity-card"
+            >
+              <header className="mb-5 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-orange-500/10 ring-1 ring-orange-500/30">
+                    <Factory className="h-4 w-4 text-orange-400" />
+                  </div>
+                  <div>
+                    <h2 className="text-lg font-bold text-slate-50">
+                      Tezgah & Adet
+                    </h2>
+                    <p className="text-xs text-slate-500">
+                      Makine saatlik ücreti ve seri üretim adedi
+                    </p>
+                  </div>
+                </div>
+                <span className="label-tech hidden sm:inline">
+                  <Boxes className="mr-1 inline h-3 w-3" /> 04 · Üretim
+                </span>
+              </header>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <MachineSelector
+                  machines={settings.machines}
+                  value={selectedMachineId}
+                  onChange={setSelectedMachineId}
+                />
+                <QuantityInput value={quantity} onChange={setQuantity} />
+              </div>
+              {result.quantity > 1 && (
+                <p
+                  className="mt-4 rounded-lg border border-sky-500/20 bg-sky-500/5 px-3 py-2 font-mono text-[11px] text-sky-300/90"
+                  data-testid="setup-per-unit-hint"
+                >
+                  Setup/programlama: <b>{result.setupCostTotal.toLocaleString("tr-TR")} ₺</b> /
+                  {result.quantity} adet ={" "}
+                  <b>{result.setupCostPerUnit.toFixed(2)} ₺/parça</b>
+                </p>
+              )}
+            </section>
+
+            {/* Fason / Post-processing */}
+            <PostProcessing
+              postProcesses={postProcesses}
+              setPostProcesses={setPostProcesses}
+              weightKg={result.weightKg}
             />
 
             {advancedMode && (
@@ -240,9 +398,9 @@ export default function CNCDashboard() {
                 unit={COMPLEXITY[complexityKey].label}
               />
               <InfoTile
-                label="Temel Hız"
-                value={`×${settings.baseSpeed}`}
-                unit="makine"
+                label="Tezgah"
+                value={`${result.hourlyRate.toLocaleString("tr-TR")}`}
+                unit="₺/sa"
               />
             </div>
           </div>
@@ -254,6 +412,7 @@ export default function CNCDashboard() {
               advancedMode={advancedMode}
               onGeneratePDF={handleGeneratePDF}
               onShareWhatsApp={handleShareWhatsApp}
+              onSaveQuote={handleSaveQuote}
               isValid={isValid}
             />
           </div>
@@ -274,6 +433,11 @@ export default function CNCDashboard() {
         onOpenChange={setAdminOpen}
         settings={settings}
         onSave={setSettings}
+      />
+      <QuoteHistory
+        open={historyOpen}
+        onOpenChange={setHistoryOpen}
+        onPick={handlePickFromHistory}
       />
     </div>
   );

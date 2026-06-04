@@ -1,5 +1,11 @@
 import jsPDF from "jspdf";
-import { formatNumber, TOOL_TYPES, TOOL_KEYS } from "./cnc";
+import {
+  formatNumber,
+  TOOL_TYPES,
+  TOOL_KEYS,
+  FASON_TYPES,
+  FASON_KEYS,
+} from "./cnc";
 
 const TR_MAP = {
   ç: "c", Ç: "C", ğ: "g", Ğ: "G", ı: "i", İ: "I",
@@ -27,6 +33,8 @@ export function generateQuotePDF({
   const timeStr = now.toLocaleTimeString("tr-TR");
   const quoteId = `CNC-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}-${String(now.getHours()).padStart(2, "0")}${String(now.getMinutes()).padStart(2, "0")}`;
   const c = settings.currency;
+  const qty = Math.max(Number(result.quantity) || 1, 1);
+  const isBatch = qty > 1;
 
   // Header band
   doc.setFillColor(2, 6, 23);
@@ -90,12 +98,13 @@ export function generateQuotePDF({
   const specs = [
     ["Malzeme", tr(material.label)],
     ["Karmasiklik", tr(complexity.label)],
-    ["Uzunluk (L)", `${formatNumber(Number(length), 2)} mm`],
-    ["Genislik (W)", `${formatNumber(Number(width), 2)} mm`],
-    ["Yukseklik (H)", `${formatNumber(Number(height), 2)} mm`],
+    ["Olculer (LxWxH)", `${formatNumber(Number(length), 2)} x ${formatNumber(Number(width), 2)} x ${formatNumber(Number(height), 2)} mm`],
     ["Hacim", `${formatNumber(result.volumeCm3, 2)} cm3`],
     ["Agirlik", `${formatNumber(result.weightKg, 3)} kg`],
-    ["Isleme Suresi", `${formatNumber(result.machiningTimeMin, 2)} dk`],
+    ["Isleme Suresi (parca)", `${formatNumber(result.machiningTimeMin, 2)} dk`],
+    ["Tezgah", tr(result.machine?.name || "-")],
+    ["Saatlik Ucret", `${formatNumber(result.hourlyRate, 0)} ${c}/sa`],
+    ["Uretim Adedi", `${qty} adet`],
   ];
   specs.forEach(([k, v]) => {
     doc.setTextColor(100, 116, 139);
@@ -137,6 +146,30 @@ export function generateQuotePDF({
     `${formatNumber(result.machiningCost, 2)} ${c}`,
   );
 
+  // Setup
+  if (result.setupCostTotal > 0) {
+    line(
+      isBatch
+        ? `Setup / Program (${formatNumber(result.setupCostTotal, 2)} ${c} / ${qty})`
+        : "Setup / Programlama",
+      `${formatNumber(result.setupCostPerUnit, 2)} ${c}`,
+    );
+  }
+
+  // Fason
+  if (result.fasonCost > 0) {
+    line("Fason / Ek Islemler", `${formatNumber(result.fasonCost, 2)} ${c}`);
+    FASON_KEYS.forEach((k) => {
+      const f = result.fasonBreakdown?.[k];
+      if (f?.active) {
+        line(
+          `  - ${tr(FASON_TYPES[k].label)}`,
+          `${formatNumber(f.cost, 2)} ${c}`,
+        );
+      }
+    });
+  }
+
   if (advancedMode) {
     if (result.toolingCost > 0) {
       line("Takim Asinmasi", `${formatNumber(result.toolingCost, 2)} ${c}`);
@@ -151,7 +184,7 @@ export function generateQuotePDF({
       });
     }
     if (result.postProcessingCost > 0) {
-      line("Ek Islemler", `${formatNumber(result.postProcessingCost, 2)} ${c}`);
+      line("Ek Maliyetler", `${formatNumber(result.postProcessingCost, 2)} ${c}`);
       if (result.coatingCost > 0)
         line("  - Kaplama / Boya", `${formatNumber(result.coatingCost, 2)} ${c}`);
       if (result.logisticsCost > 0)
@@ -165,7 +198,7 @@ export function generateQuotePDF({
   y += 2;
 
   line(
-    advancedMode ? "URETIM MALIYETI" : "TOPLAM MALIYET",
+    advancedMode ? "URETIM MALIYETI (parca)" : "TOPLAM MALIYET (parca)",
     `${formatNumber(result.productionCost, 2)} ${c}`,
     true,
   );
@@ -183,26 +216,51 @@ export function generateQuotePDF({
 
   // Customer price box
   y += 4;
+  const boxH = isBatch ? 36 : 26;
   doc.setFillColor(15, 23, 42);
-  doc.roundedRect(15, y, pageW - 30, 26, 3, 3, "F");
+  doc.roundedRect(15, y, pageW - 30, boxH, 3, 3, "F");
   doc.setDrawColor(249, 115, 22);
   doc.setLineWidth(0.8);
-  doc.roundedRect(15, y, pageW - 30, 26, 3, 3, "S");
+  doc.roundedRect(15, y, pageW - 30, boxH, 3, 3, "S");
 
   doc.setTextColor(148, 163, 184);
   doc.setFontSize(9);
   doc.setFont("helvetica", "bold");
   doc.text(
-    advancedMode ? "MUSTERI TEKLIF FIYATI (KDV Dahil)" : "SATIS FIYATI (TEKLIF)",
+    isBatch
+      ? "BIRIM TEKLIF FIYATI"
+      : advancedMode
+        ? "MUSTERI TEKLIF FIYATI (KDV Dahil)"
+        : "SATIS FIYATI (TEKLIF)",
     22,
     y + 10,
   );
 
   doc.setTextColor(249, 115, 22);
-  doc.setFontSize(22);
-  doc.text(`${formatNumber(result.customerPrice, 2)} ${c}`, pageW - 22, y + 17, {
+  doc.setFontSize(isBatch ? 16 : 22);
+  doc.text(`${formatNumber(result.customerPrice, 2)} ${c}`, pageW - 22, y + (isBatch ? 11 : 17), {
     align: "right",
   });
+
+  if (isBatch) {
+    doc.setDrawColor(249, 115, 22);
+    doc.setLineWidth(0.3);
+    doc.line(22, y + 18, pageW - 22, y + 18);
+
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(9);
+    doc.setFont("helvetica", "bold");
+    doc.text(`TOPLAM SIPARIS x ${qty}`, 22, y + 28);
+
+    doc.setTextColor(251, 146, 60);
+    doc.setFontSize(20);
+    doc.text(
+      `${formatNumber(result.totalOrderPrice, 2)} ${c}`,
+      pageW - 22,
+      y + 30,
+      { align: "right" },
+    );
+  }
 
   doc.setTextColor(148, 163, 184);
   doc.setFontSize(8);

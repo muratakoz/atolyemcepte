@@ -1,4 +1,10 @@
-import { formatNumber, TOOL_TYPES, TOOL_KEYS } from "./cnc";
+import {
+  formatNumber,
+  TOOL_TYPES,
+  TOOL_KEYS,
+  FASON_TYPES,
+  FASON_KEYS,
+} from "./cnc";
 
 export function buildWhatsAppMessage({
   customerName,
@@ -13,6 +19,9 @@ export function buildWhatsAppMessage({
   advancedMode = false,
 }) {
   const c = settings.currency;
+  const qty = Math.max(Number(result.quantity) || 1, 1);
+  const isBatch = qty > 1;
+
   const lines = [
     "*CNC TEKLIF OZETI*",
     advancedMode ? "(Gelismis Mod - KDV Dahil)" : null,
@@ -27,11 +36,33 @@ export function buildWhatsAppMessage({
     `- Karmasiklik: ${complexity.label}`,
     `- Agirlik: ${formatNumber(result.weightKg, 3)} kg`,
     `- Isleme Suresi: ${formatNumber(result.machiningTimeMin, 1)} dk`,
+    result.machine ? `- Tezgah: ${result.machine.name} (${formatNumber(result.hourlyRate, 0)} ${c}/sa)` : null,
+    `- Adet: ${qty}`,
     "",
-    "*Maliyet Kalemleri*",
+    "*Maliyet Kalemleri (parca basi)*",
     `- Malzeme (hurda dahil): ${formatNumber(result.materialCost, 2)} ${c}`,
     `- Iscilik: ${formatNumber(result.machiningCost, 2)} ${c}`,
   ];
+
+  if (result.setupCostTotal > 0) {
+    lines.push(
+      isBatch
+        ? `- Setup/Program: ${formatNumber(result.setupCostTotal, 2)} ${c} / ${qty} = ${formatNumber(result.setupCostPerUnit, 2)} ${c}`
+        : `- Setup/Program: ${formatNumber(result.setupCostPerUnit, 2)} ${c}`,
+    );
+  }
+
+  if (result.fasonCost > 0) {
+    lines.push(`- Fason/Ek Islemler: ${formatNumber(result.fasonCost, 2)} ${c}`);
+    FASON_KEYS.forEach((k) => {
+      const f = result.fasonBreakdown?.[k];
+      if (f?.active) {
+        lines.push(
+          `   . ${FASON_TYPES[k].label}: ${formatNumber(f.cost, 2)} ${c}`,
+        );
+      }
+    });
+  }
 
   if (advancedMode) {
     const activeTools = TOOL_KEYS.filter(
@@ -49,7 +80,7 @@ export function buildWhatsAppMessage({
     }
     if (result.postProcessingCost > 0) {
       lines.push(
-        `- Ek Islemler: ${formatNumber(result.postProcessingCost, 2)} ${c}`,
+        `- Ek Maliyetler: ${formatNumber(result.postProcessingCost, 2)} ${c}`,
       );
       if (result.coatingCost > 0)
         lines.push(
@@ -76,8 +107,14 @@ export function buildWhatsAppMessage({
 
   lines.push(
     "",
-    `*${advancedMode ? "MUSTERI TEKLIF FIYATI" : "SATIS FIYATI"}: ${formatNumber(result.customerPrice, 2)} ${c}*`,
+    `*BIRIM FIYAT: ${formatNumber(result.customerPrice, 2)} ${c}*`,
   );
+
+  if (isBatch) {
+    lines.push(
+      `*TOPLAM SIPARIS (x${qty}): ${formatNumber(result.totalOrderPrice, 2)} ${c}*`,
+    );
+  }
 
   const text = lines.filter((l) => l !== null).join("\n");
   return {

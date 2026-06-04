@@ -20,7 +20,19 @@ import {
   TrendingUp,
   Timer,
   Receipt,
+  Factory,
+  Plus,
+  Trash2,
+  FlaskConical,
+  Boxes,
 } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../ui/select";
 import {
   MATERIALS,
   MATERIAL_CATEGORIES,
@@ -29,6 +41,9 @@ import {
   TOOL_KEYS,
   TOOL_WEAR_MODELS,
   DEFAULT_SETTINGS,
+  FASON_TYPES,
+  FASON_KEYS,
+  FASON_MODES,
 } from "../../lib/cnc";
 import { toast } from "sonner";
 
@@ -252,6 +267,211 @@ export default function AdminSettings({ open, onOpenChange, settings, onSave }) 
                 onChange={(v) => setLocal((s) => ({ ...s, taxRatePct: v }))}
                 testId="tax-rate-input"
               />
+            </div>
+          </section>
+
+          <Separator className="bg-slate-800" />
+
+          {/* Machine Park */}
+          <section data-testid="machine-park-section">
+            <div className="mb-3 flex items-center gap-2">
+              <Factory className="h-4 w-4 text-orange-400" />
+              <h3 className="text-sm font-bold uppercase tracking-wider text-slate-200">
+                Makine Parkı
+              </h3>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() =>
+                  setLocal((s) => ({
+                    ...s,
+                    machines: [
+                      ...(s.machines || []),
+                      {
+                        id: `m_${Date.now().toString(36)}`,
+                        name: "Yeni Tezgah",
+                        hourlyRate: 600,
+                      },
+                    ],
+                  }))
+                }
+                className="ml-auto h-8 border-slate-800 bg-slate-900 text-xs text-orange-300 hover:border-orange-500/40 hover:bg-orange-500/10"
+                data-testid="add-machine-btn"
+              >
+                <Plus className="mr-1 h-3.5 w-3.5" />
+                Tezgah Ekle
+              </Button>
+            </div>
+            <div className="space-y-2">
+              {(local.machines || []).map((m, idx) => (
+                <div
+                  key={m.id}
+                  className="grid grid-cols-12 items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/60 p-2.5"
+                  data-testid={`machine-row-${m.id}`}
+                >
+                  <Input
+                    value={m.name}
+                    onChange={(e) =>
+                      setLocal((s) => {
+                        const next = [...(s.machines || [])];
+                        next[idx] = { ...next[idx], name: e.target.value };
+                        return { ...s, machines: next };
+                      })
+                    }
+                    className="col-span-7 h-9 border-slate-800 bg-slate-950 text-sm font-semibold text-slate-100 focus-visible:ring-orange-500/40"
+                    data-testid={`machine-name-${m.id}`}
+                  />
+                  <div className="relative col-span-4">
+                    <Input
+                      type="number"
+                      min="0"
+                      step="1"
+                      value={m.hourlyRate}
+                      onChange={(e) =>
+                        setLocal((s) => {
+                          const next = [...(s.machines || [])];
+                          next[idx] = {
+                            ...next[idx],
+                            hourlyRate: Number(e.target.value) || 0,
+                          };
+                          return { ...s, machines: next };
+                        })
+                      }
+                      className="h-9 border-slate-800 bg-slate-950 pr-12 text-right font-mono text-sm font-semibold text-slate-100 focus-visible:ring-orange-500/40"
+                      data-testid={`machine-rate-${m.id}`}
+                    />
+                    <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 font-mono text-[10px] text-slate-500">
+                      ₺/sa
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setLocal((s) => ({
+                        ...s,
+                        machines: (s.machines || []).filter(
+                          (x) => x.id !== m.id,
+                        ),
+                      }))
+                    }
+                    disabled={(local.machines || []).length <= 1}
+                    className="col-span-1 flex h-9 items-center justify-center rounded text-slate-500 transition-all hover:bg-red-500/10 hover:text-red-400 disabled:opacity-30"
+                    data-testid={`machine-delete-${m.id}`}
+                    title="Sil"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <Separator className="bg-slate-800" />
+
+          {/* Setup Cost + Fason defaults */}
+          <section data-testid="batch-fason-section">
+            <div className="mb-3 flex items-center gap-2">
+              <Boxes className="h-4 w-4 text-orange-400" />
+              <h3 className="text-sm font-bold uppercase tracking-wider text-slate-200">
+                Setup & Fason Varsayılanları
+              </h3>
+            </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <NumberField
+                id="setup-cost"
+                label="Setup / Programlama Maliyeti"
+                hint="Adetlere bölünür (Batch İndirimi)"
+                suffix="₺"
+                icon={Boxes}
+                value={local.setupCost}
+                onChange={(v) => setLocal((s) => ({ ...s, setupCost: v }))}
+                testId="setup-cost-input"
+                accent="orange"
+              />
+              <div className="rounded-lg border border-slate-800 bg-slate-900/60 p-4">
+                <div className="flex items-center gap-2">
+                  <FlaskConical className="h-3.5 w-3.5 text-sky-400" />
+                  <Label className="text-xs font-semibold text-slate-200">
+                    Fason Varsayılanları
+                  </Label>
+                </div>
+                <p className="mt-0.5 mb-3 font-mono text-[10px] text-slate-500">
+                  Sayfa açıldığında ön-yüklenen değerler
+                </p>
+                <div className="space-y-2">
+                  {FASON_KEYS.map((k) => {
+                    const t = FASON_TYPES[k];
+                    const cfg = local.fasonDefaults?.[k] || {
+                      mode: t.defaultMode,
+                      value: t.defaultValue,
+                    };
+                    return (
+                      <div
+                        key={k}
+                        className="grid grid-cols-12 items-center gap-2"
+                        data-testid={`fason-default-row-${k}`}
+                      >
+                        <span className="col-span-5 truncate text-[11px] font-semibold text-slate-300">
+                          {t.label}
+                        </span>
+                        <div className="col-span-4">
+                          <Select
+                            value={cfg.mode}
+                            onValueChange={(v) =>
+                              setLocal((s) => ({
+                                ...s,
+                                fasonDefaults: {
+                                  ...s.fasonDefaults,
+                                  [k]: { ...cfg, mode: v },
+                                },
+                              }))
+                            }
+                          >
+                            <SelectTrigger
+                              className="h-8 border-slate-800 bg-slate-950 text-[10px] font-semibold text-slate-200"
+                              data-testid={`fason-default-mode-${k}`}
+                            >
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent className="border-slate-800 bg-slate-950/95">
+                              {Object.entries(FASON_MODES).map(([m, lbl]) => (
+                                <SelectItem
+                                  key={m}
+                                  value={m}
+                                  className="text-[11px]"
+                                >
+                                  {lbl}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <Input
+                          type="number"
+                          min="0"
+                          step="1"
+                          value={cfg.value}
+                          onChange={(e) =>
+                            setLocal((s) => ({
+                              ...s,
+                              fasonDefaults: {
+                                ...s.fasonDefaults,
+                                [k]: {
+                                  ...cfg,
+                                  value: Number(e.target.value) || 0,
+                                },
+                              },
+                            }))
+                          }
+                          className="col-span-3 h-8 border-slate-800 bg-slate-950 text-right font-mono text-xs font-semibold text-slate-100 focus-visible:ring-sky-500/40"
+                          data-testid={`fason-default-value-${k}`}
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
           </section>
 
