@@ -293,7 +293,7 @@ export default function ResultsPanel({
               {FASON_KEYS.filter((k) => fasonBreakdown?.[k]?.active).map((k) => (
                 <Row
                   key={k}
-                  label={`· ${FASON_TYPES[k].label}`}
+                  label={`· ${t(FASON_TYPES[k].labelKey, FASON_TYPES[k].label)}`}
                   value={formatCurrency(fasonBreakdown[k].cost, currency)}
                   muted
                   inset
@@ -316,7 +316,7 @@ export default function ResultsPanel({
                 (k) => (
                   <Row
                     key={k}
-                    label={`· ${TOOL_TYPES[k].label}`}
+                    label={`· ${t(TOOL_TYPES[k].labelKey, TOOL_TYPES[k].label)}`}
                     value={formatCurrency(
                       toolingBreakdown[k].perPartCost,
                       currency,

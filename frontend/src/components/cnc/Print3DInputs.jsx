@@ -187,7 +187,7 @@ export default function Print3DInputs({
                     className="py-3 focus:bg-sky-500/10 focus:text-sky-300"
                   >
                     <div className="flex w-full items-center justify-between gap-4">
-                      <span className="font-medium">{m.label}</span>
+                      <span className="font-medium">{t(m.labelKey, m.label)}</span>
                       <span className="font-mono text-[10px] text-slate-500">
                         {m.technology} · ρ {m.density} · {m.priceUnit}
                       </span>

@@ -138,15 +138,18 @@ export async function generateQuotePDF({
   doc.setFont(FONT, "normal");
   doc.setFontSize(10);
 
+  const matLabel = (material && material.labelKey) ? t(material.labelKey, material.label) : (material?.label || "-");
+  const compLabel = (complexity && complexity.labelKey) ? t(complexity.labelKey, complexity.label) : (complexity?.label || "-");
+
   const specs = isCons
     ? [
-        [t("pdf.spec.module"), tr(material.label)],
-        [t("pdf.spec.subSector"), tr(complexity.label)],
+        [t("pdf.spec.module"), tr(matLabel)],
+        [t("pdf.spec.subSector"), tr(compLabel)],
         [t("pdf.spec.count"), `${qty}`],
       ]
     : isLaser
     ? [
-        [t("pdf.spec.material"), tr(material.label)],
+        [t("pdf.spec.material"), tr(matLabel)],
         [t("pdf.spec.thickness"), `${formatNumber(Number(result.laserThickness), 2)} mm`],
         [
           t("pdf.spec.pieceSize"),
@@ -164,7 +167,7 @@ export async function generateQuotePDF({
       ]
     : isPrint3D
       ? [
-          [t("pdf.spec.material"), tr(material.label)],
+          [t("pdf.spec.material"), tr(matLabel)],
           [t("pdf.spec.tech"), tr(result.print3dTechnology || "-")],
           [t("pdf.spec.netVol"), `${formatNumber(result.print3dNetVolume, 2)} cm³`],
           [t("pdf.spec.supportVol"), `${formatNumber(result.print3dSupportVolume, 2)} cm³`],
@@ -176,8 +179,8 @@ export async function generateQuotePDF({
           [t("pdf.spec.qty"), `${qty}`],
         ]
       : [
-          [t("pdf.spec.material"), tr(material.label)],
-          [t("pdf.spec.complexity"), tr(complexity.label)],
+          [t("pdf.spec.material"), tr(matLabel)],
+          [t("pdf.spec.complexity"), tr(compLabel)],
           [
             t("pdf.spec.dims"),
             `${formatNumber(Number(length), 2)} x ${formatNumber(Number(width), 2)} x ${formatNumber(Number(height), 2)} mm`,
@@ -317,7 +320,7 @@ export async function generateQuotePDF({
       const f = result.fasonBreakdown?.[k];
       if (f?.active) {
         line(
-          `  - ${tr(FASON_TYPES[k].label)}`,
+          `  - ${tr(t(FASON_TYPES[k].labelKey, FASON_TYPES[k].label))}`,
           `${formatNumber(f.cost, 2)} ${c}`,
         );
       }
@@ -331,7 +334,7 @@ export async function generateQuotePDF({
         const tt = result.toolingBreakdown[k];
         if (tt?.active) {
           line(
-            `  - ${tr(TOOL_TYPES[k].label)}`,
+            `  - ${tr(t(TOOL_TYPES[k].labelKey, TOOL_TYPES[k].label))}`,
             `${formatNumber(tt.perPartCost, 2)} ${c}`,
           );
         }

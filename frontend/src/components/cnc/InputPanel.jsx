@@ -207,14 +207,14 @@ export default function InputPanel({
             className="h-14 w-full border-slate-800 bg-slate-950/90 text-base font-semibold text-slate-100 focus:border-sky-500 focus:ring-sky-500/30"
             data-testid="material-select-trigger"
           >
-            <SelectValue placeholder="Malzeme seçiniz" />
+            <SelectValue placeholder={t("laser.material.select", "Malzeme seçiniz")} />
           </SelectTrigger>
           <SelectContent className="max-h-[420px] border-slate-800 bg-slate-950/95 backdrop-blur-xl">
             {Object.entries(materialsByCategory()).map(([cat, keys]) =>
               keys.length === 0 ? null : (
                 <SelectGroup key={cat}>
                   <SelectLabel className="sticky top-0 z-10 bg-slate-950/95 px-2 py-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-sky-400/80 backdrop-blur-xl">
-                    {MATERIAL_CATEGORIES[cat]}
+                    {t(`cat.${cat}`, MATERIAL_CATEGORIES[cat])}
                   </SelectLabel>
                   {keys.map((k) => {
                     const m = MATERIALS[k];
@@ -226,7 +226,7 @@ export default function InputPanel({
                         className="py-3 focus:bg-sky-500/10 focus:text-sky-300"
                       >
                         <div className="flex w-full items-center justify-between gap-4">
-                          <span className="font-medium">{m.label}</span>
+                          <span className="font-medium">{t(m.labelKey, m.label)}</span>
                           <span className="font-mono text-[11px] text-slate-500">
                             ρ {m.density} · μ {m.machinability}
                           </span>

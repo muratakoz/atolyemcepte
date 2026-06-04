@@ -37,15 +37,18 @@ export function buildWhatsAppMessage({
   const isPrint3D = moduleId === "print3d" || result.moduleId === "print3d";
   const isCons = moduleId === "construction" || result.moduleId === "construction";
 
+  const matLabel = (material && material.labelKey) ? t(material.labelKey, material.label) : (material?.label || "-");
+  const compLabel = (complexity && complexity.labelKey) ? t(complexity.labelKey, complexity.label) : (complexity?.label || "-");
+
   const specLines = isCons
     ? [
-        `- ${t("wa.spec.module")}: ${material.label}`,
-        `- ${t("wa.spec.subSector")}: ${complexity.label}`,
+        `- ${t("wa.spec.module")}: ${matLabel}`,
+        `- ${t("wa.spec.subSector")}: ${compLabel}`,
         `- ${t("wa.spec.count")}: ${qty}`,
       ]
     : isLaser
     ? [
-        `- ${t("wa.spec.material")}: ${material.label}`,
+        `- ${t("wa.spec.material")}: ${matLabel}`,
         `- ${t("wa.spec.thickness")}: ${result.laserThickness} mm · ${t("wa.spec.size")}: ${result.laserPieceX} × ${result.laserPieceY} mm`,
         `- ${t("wa.spec.cutPath")}: ${result.laserCutLength} mm @ ${result.laserCuttingSpeed} mm/dk`,
         `- ${t("wa.spec.piercings")}: ${result.laserPiercings}`,
@@ -58,7 +61,7 @@ export function buildWhatsAppMessage({
       ]
     : isPrint3D
       ? [
-          `- ${t("wa.spec.material")}: ${material.label} (${result.print3dTechnology})`,
+          `- ${t("wa.spec.material")}: ${matLabel} (${result.print3dTechnology})`,
           `- ${t("wa.spec.netVol")}: ${formatNumber(result.print3dNetVolume, 2)} cm³ · ${t("wa.spec.supportVol")}: ${formatNumber(result.print3dSupportVolume, 2)} cm³`,
           `- ${t("wa.spec.totalCons")}: ${formatNumber(result.print3dTotalGrams, 2)} g`,
           `- ${t("wa.spec.printTime")}: ${formatNumber(result.print3dPrintHours, 2)} h`,
@@ -68,9 +71,9 @@ export function buildWhatsAppMessage({
           `- ${t("wa.spec.qty")}: ${qty}`,
         ]
       : [
-          `- ${t("wa.spec.material")}: ${material.label}`,
+          `- ${t("wa.spec.material")}: ${matLabel}`,
           `- ${t("wa.spec.dims")}: ${length} × ${width} × ${height} mm`,
-          `- ${t("wa.spec.complexity")}: ${complexity.label}`,
+          `- ${t("wa.spec.complexity")}: ${compLabel}`,
           `- ${t("wa.spec.weight")}: ${formatNumber(result.weightKg, 3)} kg`,
           `- ${t("wa.spec.machTime")}: ${formatNumber(result.machiningTimeMin, 1)} dk`,
           result.machine
@@ -177,7 +180,7 @@ export function buildWhatsAppMessage({
       const f = result.fasonBreakdown?.[k];
       if (f?.active) {
         lines.push(
-          `   . ${FASON_TYPES[k].label}: ${formatNumber(f.cost, 2)} ${c}`,
+          `   . ${t(FASON_TYPES[k].labelKey, FASON_TYPES[k].label)}: ${formatNumber(f.cost, 2)} ${c}`,
         );
       }
     });
@@ -193,7 +196,7 @@ export function buildWhatsAppMessage({
       );
       activeTools.forEach((k) => {
         lines.push(
-          `   . ${TOOL_TYPES[k].label}: ${formatNumber(result.toolingBreakdown[k].perPartCost, 2)} ${c}`,
+          `   . ${t(TOOL_TYPES[k].labelKey, TOOL_TYPES[k].label)}: ${formatNumber(result.toolingBreakdown[k].perPartCost, 2)} ${c}`,
         );
       });
     }

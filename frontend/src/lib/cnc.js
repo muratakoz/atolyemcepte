@@ -7,30 +7,36 @@ export const MATERIAL_CATEGORIES = {
   wood: "Ahşap (Router CNC)",
   glass: "Cam ve Şeffaf",
 };
+export const MATERIAL_CATEGORY_LABEL_KEYS = {
+  metals: "cat.metals",
+  plastics: "cat.plastics",
+  wood: "cat.wood",
+  glass: "cat.glass",
+};
 
 export const MATERIALS = {
   // ---------------- METALLER ----------------
-  aluminum: { key: "aluminum", category: "metals", label: "Alüminyum 6061", shortLabel: "Alüminyum 6061", density: 2.7, machinability: 1.0, defaultPricePerKg: 180 },
-  aluminum7075: { key: "aluminum7075", category: "metals", label: "Alüminyum 7075", shortLabel: "Alüminyum 7075", density: 2.81, machinability: 1.3, defaultPricePerKg: 320 },
-  steel: { key: "steel", category: "metals", label: "İmalat Çeliği 1050", shortLabel: "İmalat Çeliği", density: 7.85, machinability: 2.2, defaultPricePerKg: 60 },
-  stainless: { key: "stainless", category: "metals", label: "Paslanmaz Çelik 304", shortLabel: "Paslanmaz 304", density: 8.0, machinability: 3.5, defaultPricePerKg: 220 },
-  stainless316: { key: "stainless316", category: "metals", label: "Paslanmaz Çelik 316", shortLabel: "Paslanmaz 316", density: 8.02, machinability: 4.2, defaultPricePerKg: 290 },
-  brass: { key: "brass", category: "metals", label: "Pirinç MS58", shortLabel: "Pirinç", density: 8.5, machinability: 0.8, defaultPricePerKg: 450 },
-  copper: { key: "copper", category: "metals", label: "Bakır (Saf)", shortLabel: "Bakır", density: 8.96, machinability: 2.0, defaultPricePerKg: 520 },
-  titanium: { key: "titanium", category: "metals", label: "Titanyum Grade 5", shortLabel: "Titanyum", density: 4.43, machinability: 6.0, defaultPricePerKg: 4500 },
-  castIron: { key: "castIron", category: "metals", label: "Pik Döküm", shortLabel: "Pik Döküm", density: 7.2, machinability: 1.8, defaultPricePerKg: 55 },
+  aluminum: { key: "aluminum", labelKey: "mat.aluminum", category: "metals", label: "Alüminyum 6061", shortLabel: "Alüminyum 6061", density: 2.7, machinability: 1.0, defaultPricePerKg: 180 },
+  aluminum7075: { key: "aluminum7075", labelKey: "mat.aluminum7075", category: "metals", label: "Alüminyum 7075", shortLabel: "Alüminyum 7075", density: 2.81, machinability: 1.3, defaultPricePerKg: 320 },
+  steel: { key: "steel", labelKey: "mat.steel", category: "metals", label: "İmalat Çeliği 1050", shortLabel: "İmalat Çeliği", density: 7.85, machinability: 2.2, defaultPricePerKg: 60 },
+  stainless: { key: "stainless", labelKey: "mat.stainless", category: "metals", label: "Paslanmaz Çelik 304", shortLabel: "Paslanmaz 304", density: 8.0, machinability: 3.5, defaultPricePerKg: 220 },
+  stainless316: { key: "stainless316", labelKey: "mat.stainless316", category: "metals", label: "Paslanmaz Çelik 316", shortLabel: "Paslanmaz 316", density: 8.02, machinability: 4.2, defaultPricePerKg: 290 },
+  brass: { key: "brass", labelKey: "mat.brass", category: "metals", label: "Pirinç MS58", shortLabel: "Pirinç", density: 8.5, machinability: 0.8, defaultPricePerKg: 450 },
+  copper: { key: "copper", labelKey: "mat.copper", category: "metals", label: "Bakır (Saf)", shortLabel: "Bakır", density: 8.96, machinability: 2.0, defaultPricePerKg: 520 },
+  titanium: { key: "titanium", labelKey: "mat.titanium", category: "metals", label: "Titanyum Grade 5", shortLabel: "Titanyum", density: 4.43, machinability: 6.0, defaultPricePerKg: 4500 },
+  castIron: { key: "castIron", labelKey: "mat.castIron", category: "metals", label: "Pik Döküm", shortLabel: "Pik Döküm", density: 7.2, machinability: 1.8, defaultPricePerKg: 55 },
   // --------- PLASTİKLER / MÜHENDİSLİK ---------
-  kestamid: { key: "kestamid", category: "plastics", label: "Kestamid (Polyamid)", shortLabel: "Kestamid", density: 1.15, machinability: 0.6, defaultPricePerKg: 320 },
-  delrin: { key: "delrin", category: "plastics", label: "Delrin (POM)", shortLabel: "Delrin", density: 1.41, machinability: 0.5, defaultPricePerKg: 380 },
-  teflon: { key: "teflon", category: "plastics", label: "Teflon (PTFE)", shortLabel: "Teflon", density: 2.2, machinability: 0.4, defaultPricePerKg: 750 },
-  fiber: { key: "fiber", category: "plastics", label: "Fiber (Pertinaks)", shortLabel: "Fiber", density: 1.35, machinability: 0.7, defaultPricePerKg: 290 },
+  kestamid: { key: "kestamid", labelKey: "mat.kestamid", category: "plastics", label: "Kestamid (Polyamid)", shortLabel: "Kestamid", density: 1.15, machinability: 0.6, defaultPricePerKg: 320 },
+  delrin: { key: "delrin", labelKey: "mat.delrin", category: "plastics", label: "Delrin (POM)", shortLabel: "Delrin", density: 1.41, machinability: 0.5, defaultPricePerKg: 380 },
+  teflon: { key: "teflon", labelKey: "mat.teflon", category: "plastics", label: "Teflon (PTFE)", shortLabel: "Teflon", density: 2.2, machinability: 0.4, defaultPricePerKg: 750 },
+  fiber: { key: "fiber", labelKey: "mat.fiber", category: "plastics", label: "Fiber (Pertinaks)", shortLabel: "Fiber", density: 1.35, machinability: 0.7, defaultPricePerKg: 290 },
   // ---------------- AHŞAP ----------------
-  mdf: { key: "mdf", category: "wood", label: "MDF", shortLabel: "MDF", density: 0.75, machinability: 0.2, defaultPricePerKg: 40 },
-  hardwood: { key: "hardwood", category: "wood", label: "Sert Ağaç (Meşe/Ceviz)", shortLabel: "Sert Ağaç", density: 0.8, machinability: 0.4, defaultPricePerKg: 150 },
+  mdf: { key: "mdf", labelKey: "mat.mdf", category: "wood", label: "MDF", shortLabel: "MDF", density: 0.75, machinability: 0.2, defaultPricePerKg: 40 },
+  hardwood: { key: "hardwood", labelKey: "mat.hardwood", category: "wood", label: "Sert Ağaç (Meşe/Ceviz)", shortLabel: "Sert Ağaç", density: 0.8, machinability: 0.4, defaultPricePerKg: 150 },
   // ------------- CAM / ŞEFFAF -------------
-  acrylic: { key: "acrylic", category: "glass", label: "Pleksi (Akrilik)", shortLabel: "Pleksi", density: 1.18, machinability: 0.5, defaultPricePerKg: 180 },
-  polycarbonate: { key: "polycarbonate", category: "glass", label: "Polikarbonat (Lexan)", shortLabel: "Polikarbonat", density: 1.2, machinability: 0.7, defaultPricePerKg: 250 },
-  temperedGlass: { key: "temperedGlass", category: "glass", label: "Temperli Cam (Özel)", shortLabel: "Temperli Cam", density: 2.5, machinability: 5.0, defaultPricePerKg: 120 },
+  acrylic: { key: "acrylic", labelKey: "mat.acrylic", category: "glass", label: "Pleksi (Akrilik)", shortLabel: "Pleksi", density: 1.18, machinability: 0.5, defaultPricePerKg: 180 },
+  polycarbonate: { key: "polycarbonate", labelKey: "mat.polycarbonate", category: "glass", label: "Polikarbonat (Lexan)", shortLabel: "Polikarbonat", density: 1.2, machinability: 0.7, defaultPricePerKg: 250 },
+  temperedGlass: { key: "temperedGlass", labelKey: "mat.temperedGlass", category: "glass", label: "Temperli Cam (Özel)", shortLabel: "Temperli Cam", density: 2.5, machinability: 5.0, defaultPricePerKg: 120 },
 };
 
 export const MATERIAL_KEYS = Object.keys(MATERIALS);
@@ -50,13 +56,15 @@ export function materialsByCategory() {
 //   perPart: maliyet = unitPrice / partsPerLife          (sabit, parça başı)
 //   perTime: maliyet = unitPrice * machiningTimeMin / lifeMinutes (dinamik)
 export const TOOL_WEAR_MODELS = {
-  perPart: { key: "perPart", label: "Parça Bazlı" },
-  perTime: { key: "perTime", label: "Süre Bazlı" },
+  perPart: { key: "perPart", labelKey: "tool.wear.perPart", label: "Parça Bazlı" },
+  perTime: { key: "perTime", labelKey: "tool.wear.perTime", label: "Süre Bazlı" },
 };
 
 export const TOOL_TYPES = {
   roughing: {
     key: "roughing",
+    labelKey: "tool.roughing",
+    descKey: "tool.roughing.desc",
     label: "Kaba Boşaltma",
     description: "Hızlı talaş kaldırma, orta ömür",
     defaultUnitPrice: 800,
@@ -65,6 +73,8 @@ export const TOOL_TYPES = {
   },
   finishing: {
     key: "finishing",
+    labelKey: "tool.finishing",
+    descKey: "tool.finishing.desc",
     label: "Finiş (Hassas)",
     description: "Yüksek yüzey kalitesi, hassas aşınma",
     defaultUnitPrice: 1200,
@@ -73,6 +83,8 @@ export const TOOL_TYPES = {
   },
   drillTap: {
     key: "drillTap",
+    labelKey: "tool.drillTap",
+    descKey: "tool.drillTap.desc",
     label: "Matkap / Kılavuz",
     description: "Delik ve diş açma",
     defaultUnitPrice: 300,
@@ -81,6 +93,8 @@ export const TOOL_TYPES = {
   },
   customForm: {
     key: "customForm",
+    labelKey: "tool.customForm",
+    descKey: "tool.customForm.desc",
     label: "Özel Form Takımı",
     description: "İşe özel yaptırılan bıçak",
     defaultUnitPrice: 3500,
@@ -91,9 +105,9 @@ export const TOOL_TYPES = {
 export const TOOL_KEYS = Object.keys(TOOL_TYPES);
 
 export const COMPLEXITY = {
-  simple: { key: "simple", label: "Basit", multiplier: 1.0 },
-  moderate: { key: "moderate", label: "Orta", multiplier: 1.5 },
-  complex: { key: "complex", label: "Karmaşık", multiplier: 2.5 },
+  simple: { key: "simple", labelKey: "input.complexity.simple", label: "Basit", multiplier: 1.0 },
+  moderate: { key: "moderate", labelKey: "input.complexity.moderate", label: "Orta", multiplier: 1.5 },
+  complex: { key: "complex", labelKey: "input.complexity.complex", label: "Karmaşık", multiplier: 2.5 },
 };
 
 // --------------- MAKINE PARKI ---------------
@@ -108,6 +122,7 @@ export const DEFAULT_MACHINES = [
 export const LASER_MATERIALS = {
   laser_dkp: {
     key: "laser_dkp",
+    labelKey: "laserMat.dkp",
     label: "Siyah Sac / DKP (Çelik)",
     shortLabel: "Siyah/DKP",
     density: 7.85,
@@ -116,6 +131,7 @@ export const LASER_MATERIALS = {
   },
   laser_stainless: {
     key: "laser_stainless",
+    labelKey: "laserMat.stainless",
     label: "Paslanmaz Çelik (304/316)",
     shortLabel: "Paslanmaz",
     density: 7.93,
@@ -124,6 +140,7 @@ export const LASER_MATERIALS = {
   },
   laser_aluminum: {
     key: "laser_aluminum",
+    labelKey: "laserMat.aluminum",
     label: "Alüminyum Sac",
     shortLabel: "Alüminyum",
     density: 2.7,
@@ -132,6 +149,7 @@ export const LASER_MATERIALS = {
   },
   laser_galvanize: {
     key: "laser_galvanize",
+    labelKey: "laserMat.galvanize",
     label: "Galvaniz Kaplı Sac",
     shortLabel: "Galvaniz",
     density: 7.85,
@@ -140,6 +158,7 @@ export const LASER_MATERIALS = {
   },
   laser_brass_copper: {
     key: "laser_brass_copper",
+    labelKey: "laserMat.brassCopper",
     label: "Pirinç / Bakır Levha",
     shortLabel: "Pirinç/Bakır",
     density: 8.9,
@@ -162,6 +181,7 @@ export const DEFAULT_LASER_MACHINES = [
 export const PRINT3D_MATERIALS = {
   p3d_plastic: {
     key: "p3d_plastic",
+    labelKey: "p3dMat.plastic",
     label: "Plastik / FDM (PLA, ABS, PETG)",
     shortLabel: "FDM Plastik",
     technology: "FDM",
@@ -171,6 +191,7 @@ export const PRINT3D_MATERIALS = {
   },
   p3d_carbon: {
     key: "p3d_carbon",
+    labelKey: "p3dMat.carbon",
     label: "Karbon Fiber / Naylon (FDM)",
     shortLabel: "Karbon/Naylon",
     technology: "FDM",
@@ -180,6 +201,7 @@ export const PRINT3D_MATERIALS = {
   },
   p3d_resin: {
     key: "p3d_resin",
+    labelKey: "p3dMat.resin",
     label: "SLA Standart Reçine (Sıvı)",
     shortLabel: "SLA Reçine",
     technology: "SLA",
@@ -189,6 +211,7 @@ export const PRINT3D_MATERIALS = {
   },
   p3d_titanium: {
     key: "p3d_titanium",
+    labelKey: "p3dMat.titanium",
     label: "Titanyum Tozu (Metal 3D / DMLS)",
     shortLabel: "Titanyum",
     technology: "DMLS",
@@ -198,6 +221,7 @@ export const PRINT3D_MATERIALS = {
   },
   p3d_steel: {
     key: "p3d_steel",
+    labelKey: "p3dMat.steel",
     label: "Paslanmaz Çelik Tozu (SLM)",
     shortLabel: "Paslanmaz Toz",
     technology: "SLM",
@@ -218,16 +242,19 @@ export const DEFAULT_PRINT3D_MACHINES = [
 export const PRINT3D_POST_OPS = {
   wireCut: {
     key: "wireCut",
+    labelKey: "p3d.post.wireCut",
     label: "Tel Erozyon ile Kesme",
     defaultPrice: 80, // ₺/parça (metal baskı destek ayırma)
   },
   sandblast: {
     key: "sandblast",
+    labelKey: "p3d.post.sandblast",
     label: "Kumlama",
     defaultPrice: 40, // ₺/parça
   },
   stressRelief: {
     key: "stressRelief",
+    labelKey: "p3d.post.stressRelief",
     label: "Gerilim Giderme Isıl İşlemi",
     defaultPrice: 250, // ₺/parça (metal baskı standart)
   },
@@ -236,13 +263,14 @@ export const PRINT3D_POST_KEYS = Object.keys(PRINT3D_POST_OPS);
 
 // --------------- FASON / EK İŞLEMLER ---------------
 export const FASON_TYPES = {
-  heatTreatment: { key: "heatTreatment", label: "Isıl İşlem (Sertleştirme)", defaultMode: "perKg", defaultValue: 50 },
-  anodize: { key: "anodize", label: "Eloksal Kaplama", defaultMode: "perKg", defaultValue: 30 },
-  galvanize: { key: "galvanize", label: "Galvaniz Kaplama", defaultMode: "perKg", defaultValue: 25 },
-  grinding: { key: "grinding", label: "Taşlama", defaultMode: "fixed", defaultValue: 100 },
+  heatTreatment: { key: "heatTreatment", labelKey: "fason.heatTreatment", label: "Isıl İşlem (Sertleştirme)", defaultMode: "perKg", defaultValue: 50 },
+  anodize: { key: "anodize", labelKey: "fason.anodize", label: "Eloksal Kaplama", defaultMode: "perKg", defaultValue: 30 },
+  galvanize: { key: "galvanize", labelKey: "fason.galvanize", label: "Galvaniz Kaplama", defaultMode: "perKg", defaultValue: 25 },
+  grinding: { key: "grinding", labelKey: "fason.grinding", label: "Taşlama", defaultMode: "fixed", defaultValue: 100 },
 };
 export const FASON_KEYS = Object.keys(FASON_TYPES);
 export const FASON_MODES = { perKg: "KG Başı (₺/kg)", fixed: "Sabit (₺)" };
+export const FASON_MODE_KEYS = { perKg: "fason.mode.perKg", fixed: "fason.mode.fixed" };
 
 export const DEFAULT_SETTINGS = {
   prices: Object.fromEntries(

@@ -672,12 +672,12 @@ export default function CNCDashboard() {
                   unit="katsayı"
                 />
                 <InfoTile
-                  label="Karmaşıklık"
+                  label={t("input.complexity")}
                   value={`×${COMPLEXITY[complexityKey].multiplier}`}
-                  unit={COMPLEXITY[complexityKey].label}
+                  unit={t(COMPLEXITY[complexityKey].labelKey, COMPLEXITY[complexityKey].label)}
                 />
                 <InfoTile
-                  label="Tezgah"
+                  label={t("row.machine")}
                   value={`${result.hourlyRate.toLocaleString("tr-TR")}`}
                   unit="₺/sa"
                 />

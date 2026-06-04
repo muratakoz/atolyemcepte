@@ -182,7 +182,7 @@ export default function LaserInputs({
                     className="py-3 focus:bg-sky-500/10 focus:text-sky-300"
                   >
                     <div className="flex w-full items-center justify-between gap-4">
-                      <span className="font-medium">{m.label}</span>
+                      <span className="font-medium">{t(m.labelKey, m.label)}</span>
                       <span className="font-mono text-[11px] text-slate-500">
                         ρ {m.density} g/cm³ · {m.currency}/kg
                       </span>

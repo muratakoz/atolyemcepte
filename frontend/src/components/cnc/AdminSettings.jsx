@@ -128,7 +128,7 @@ export default function AdminSettings({ open, onOpenChange, settings, onSave }) 
                     <div className="mb-2 flex items-center gap-2">
                       <span className="h-px flex-1 bg-slate-800" />
                       <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-sky-400/80">
-                        {MATERIAL_CATEGORIES[cat]}
+                        {t(`cat.${cat}`, MATERIAL_CATEGORIES[cat])}
                       </span>
                       <span className="h-px flex-1 bg-slate-800" />
                     </div>
@@ -145,7 +145,7 @@ export default function AdminSettings({ open, onOpenChange, settings, onSave }) 
                                 htmlFor={`price-${k}`}
                                 className="text-xs font-semibold text-slate-200"
                               >
-                                {m.label}
+                                {t(m.labelKey, m.label)}
                               </Label>
                               <p className="mt-0.5 font-mono text-[10px] text-slate-500">
                                 ρ {m.density} · μ {m.machinability}
@@ -414,7 +414,7 @@ export default function AdminSettings({ open, onOpenChange, settings, onSave }) 
                         data-testid={`fason-default-row-${k}`}
                       >
                         <span className="col-span-5 truncate text-[11px] font-semibold text-slate-300">
-                          {ft.label}
+                          {t(ft.labelKey, ft.label)}
                         </span>
                         <div className="col-span-4">
                           <Select
@@ -442,7 +442,7 @@ export default function AdminSettings({ open, onOpenChange, settings, onSave }) 
                                   value={m}
                                   className="text-[11px]"
                                 >
-                                  {lbl}
+                                  {t(`fason.mode.${m}`, lbl)}
                                 </SelectItem>
                               ))}
                             </SelectContent>
@@ -860,7 +860,7 @@ export default function AdminSettings({ open, onOpenChange, settings, onSave }) 
                         : "text-slate-400 hover:text-slate-200"
                     }`}
                   >
-                    {m.label}
+                    {t(m.labelKey, m.label)}
                   </button>
                 ))}
               </div>
@@ -886,7 +886,7 @@ export default function AdminSettings({ open, onOpenChange, settings, onSave }) 
                   >
                     <div className="mb-2 flex items-center justify-between">
                       <Label className="text-xs font-semibold text-slate-200">
-                        {tt.label}
+                        {t(tt.labelKey, tt.label)}
                       </Label>
                       <span
                         className="font-mono text-[10px] text-orange-300"

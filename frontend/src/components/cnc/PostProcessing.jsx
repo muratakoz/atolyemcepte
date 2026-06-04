@@ -10,6 +10,7 @@ import {
   SelectValue,
 } from "../ui/select";
 import { FASON_TYPES, FASON_KEYS, FASON_MODES, formatNumber } from "../../lib/cnc";
+import { useI18n } from "../../lib/i18n";
 
 const ICONS = {
   heatTreatment: FlaskConical,
@@ -24,6 +25,7 @@ export default function PostProcessing({ postProcesses, setPostProcesses, weight
       ...prev,
       [k]: { ...(prev[k] || {}), ...patch },
     }));
+  const { t } = useI18n();
 
   return (
     <section
@@ -36,9 +38,9 @@ export default function PostProcessing({ postProcesses, setPostProcesses, weight
             <FlaskConical className="h-4 w-4 text-orange-400" />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-slate-50">Ek İşlemler (Fason)</h2>
+            <h2 className="text-lg font-bold text-slate-50">{t("row.fason", "Ek İşlemler (Fason)")}</h2>
             <p className="text-xs text-slate-500">
-              Isıl işlem, kaplama, taşlama — dışarıya verilen süreçler
+              {t("admin.fasonDefaults.hint", "Isıl işlem, kaplama, taşlama")}
             </p>
           </div>
         </div>
@@ -47,11 +49,11 @@ export default function PostProcessing({ postProcesses, setPostProcesses, weight
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {FASON_KEYS.map((k) => {
-          const t = FASON_TYPES[k];
+          const ft = FASON_TYPES[k];
           const cfg = postProcesses?.[k] || {};
           const active = !!cfg.active;
-          const mode = cfg.mode || t.defaultMode;
-          const value = cfg.value ?? t.defaultValue;
+          const mode = cfg.mode || ft.defaultMode;
+          const value = cfg.value ?? ft.defaultValue;
           const Icon = ICONS[k] || FlaskConical;
           const calcPreview =
             mode === "perKg"
@@ -74,7 +76,7 @@ export default function PostProcessing({ postProcesses, setPostProcesses, weight
                 <span
                   className={`flex-1 text-sm font-semibold ${active ? "text-orange-300" : "text-slate-200"}`}
                 >
-                  {t.label}
+                  {t(ft.labelKey, ft.label)}
                 </span>
                 <Switch
                   checked={active}
@@ -98,7 +100,7 @@ export default function PostProcessing({ postProcesses, setPostProcesses, weight
                   <SelectContent className="border-slate-800 bg-slate-950/95">
                     {Object.entries(FASON_MODES).map(([m, lbl]) => (
                       <SelectItem key={m} value={m} className="text-xs">
-                        {lbl}
+                        {t(`fason.mode.${m}`, lbl)}
                       </SelectItem>
                     ))}
                   </SelectContent>
