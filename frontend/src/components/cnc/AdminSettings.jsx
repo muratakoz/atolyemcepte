@@ -477,6 +477,165 @@ export default function AdminSettings({ open, onOpenChange, settings, onSave }) 
 
           <Separator className="bg-slate-800" />
 
+          {/* Laser module settings */}
+          <section data-testid="laser-settings-section">
+            <div className="mb-3 flex items-center gap-2">
+              <FlaskConical className="h-4 w-4 text-sky-400" />
+              <h3 className="text-sm font-bold uppercase tracking-wider text-slate-200">
+                Lazer Kesim Modülü
+              </h3>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() =>
+                  setLocal((s) => ({
+                    ...s,
+                    laserMachines: [
+                      ...(s.laserMachines || []),
+                      {
+                        id: `L_${Date.now().toString(36)}`,
+                        name: "Yeni Lazer",
+                        hourlyRate: 900,
+                        defaultSpeed: 4500,
+                      },
+                    ],
+                  }))
+                }
+                className="ml-auto h-8 border-slate-800 bg-slate-900 text-xs text-sky-300 hover:border-sky-500/40 hover:bg-sky-500/10"
+                data-testid="add-laser-machine-btn"
+              >
+                <Plus className="mr-1 h-3.5 w-3.5" />
+                Lazer Ekle
+              </Button>
+            </div>
+
+            <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <NumberField
+                id="laser-piercing-cost"
+                label="Patlatma Birim Maliyeti"
+                hint="Her delme için lens/sarf bedeli"
+                suffix="₺/delme"
+                value={local.laserPiercingCost}
+                onChange={(v) =>
+                  setLocal((s) => ({ ...s, laserPiercingCost: v }))
+                }
+                testId="laser-piercing-cost-input"
+              />
+              <NumberField
+                id="laser-default-speed"
+                label="Varsayılan Kesim Hızı"
+                hint="Form ön-yüklenir"
+                suffix="mm/dk"
+                value={local.laserDefaultSpeed}
+                onChange={(v) =>
+                  setLocal((s) => ({ ...s, laserDefaultSpeed: v }))
+                }
+                testId="laser-default-speed-input"
+              />
+              <NumberField
+                id="usd-rate"
+                label="USD → TL Kuru"
+                hint="Pirinç/bakır levha çevirimi"
+                suffix="₺"
+                step="0.1"
+                value={local.usdRate}
+                onChange={(v) => setLocal((s) => ({ ...s, usdRate: v }))}
+                testId="usd-rate-input"
+              />
+            </div>
+
+            <p className="mb-2 font-mono text-[10px] text-slate-500">
+              Lazer Tezgahları (saatlik + varsayılan hız)
+            </p>
+            <div className="space-y-2">
+              {(local.laserMachines || []).map((m, idx) => (
+                <div
+                  key={m.id}
+                  className="grid grid-cols-12 items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/60 p-2.5"
+                  data-testid={`laser-machine-row-${m.id}`}
+                >
+                  <Input
+                    value={m.name}
+                    onChange={(e) =>
+                      setLocal((s) => {
+                        const next = [...(s.laserMachines || [])];
+                        next[idx] = { ...next[idx], name: e.target.value };
+                        return { ...s, laserMachines: next };
+                      })
+                    }
+                    className="col-span-5 h-9 border-slate-800 bg-slate-950 text-sm font-semibold text-slate-100 focus-visible:ring-sky-500/40"
+                    data-testid={`laser-machine-name-${m.id}`}
+                  />
+                  <div className="relative col-span-3">
+                    <Input
+                      type="number"
+                      min="0"
+                      step="1"
+                      value={m.hourlyRate}
+                      onChange={(e) =>
+                        setLocal((s) => {
+                          const next = [...(s.laserMachines || [])];
+                          next[idx] = {
+                            ...next[idx],
+                            hourlyRate: Number(e.target.value) || 0,
+                          };
+                          return { ...s, laserMachines: next };
+                        })
+                      }
+                      className="h-9 border-slate-800 bg-slate-950 pr-12 text-right font-mono text-sm font-semibold text-slate-100 focus-visible:ring-sky-500/40"
+                      data-testid={`laser-machine-rate-${m.id}`}
+                    />
+                    <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 font-mono text-[10px] text-slate-500">
+                      ₺/sa
+                    </span>
+                  </div>
+                  <div className="relative col-span-3">
+                    <Input
+                      type="number"
+                      min="0"
+                      step="100"
+                      value={m.defaultSpeed || 0}
+                      onChange={(e) =>
+                        setLocal((s) => {
+                          const next = [...(s.laserMachines || [])];
+                          next[idx] = {
+                            ...next[idx],
+                            defaultSpeed: Number(e.target.value) || 0,
+                          };
+                          return { ...s, laserMachines: next };
+                        })
+                      }
+                      className="h-9 border-slate-800 bg-slate-950 pr-14 text-right font-mono text-sm font-semibold text-slate-100 focus-visible:ring-sky-500/40"
+                      data-testid={`laser-machine-speed-${m.id}`}
+                    />
+                    <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 font-mono text-[10px] text-slate-500">
+                      mm/dk
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setLocal((s) => ({
+                        ...s,
+                        laserMachines: (s.laserMachines || []).filter(
+                          (x) => x.id !== m.id,
+                        ),
+                      }))
+                    }
+                    disabled={(local.laserMachines || []).length <= 1}
+                    className="col-span-1 flex h-9 items-center justify-center rounded text-slate-500 transition-all hover:bg-red-500/10 hover:text-red-400 disabled:opacity-30"
+                    data-testid={`laser-machine-delete-${m.id}`}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <Separator className="bg-slate-800" />
+
           {/* Tool library */}
           <section>
             <div className="mb-3 flex flex-wrap items-center gap-2">

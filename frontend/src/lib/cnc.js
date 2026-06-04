@@ -103,6 +103,57 @@ export const DEFAULT_MACHINES = [
   { id: "m4", name: "Tel Erozyon", hourlyRate: 800 },
 ];
 
+// --------------- LAZER KESİM MODÜLÜ ---------------
+export const LASER_MATERIALS = {
+  laser_dkp: {
+    key: "laser_dkp",
+    label: "Siyah Sac / DKP (Çelik)",
+    shortLabel: "Siyah/DKP",
+    density: 7.85,
+    defaultPricePerKg: 55,
+    currency: "TL",
+  },
+  laser_stainless: {
+    key: "laser_stainless",
+    label: "Paslanmaz Çelik (304/316)",
+    shortLabel: "Paslanmaz",
+    density: 7.93,
+    defaultPricePerKg: 260,
+    currency: "TL",
+  },
+  laser_aluminum: {
+    key: "laser_aluminum",
+    label: "Alüminyum Sac",
+    shortLabel: "Alüminyum",
+    density: 2.7,
+    defaultPricePerKg: 180,
+    currency: "TL",
+  },
+  laser_galvanize: {
+    key: "laser_galvanize",
+    label: "Galvaniz Kaplı Sac",
+    shortLabel: "Galvaniz",
+    density: 7.85,
+    defaultPricePerKg: 70,
+    currency: "TL",
+  },
+  laser_brass_copper: {
+    key: "laser_brass_copper",
+    label: "Pirinç / Bakır Levha",
+    shortLabel: "Pirinç/Bakır",
+    density: 8.9,
+    defaultPricePerKg: 14, // USD/KG
+    currency: "USD",
+  },
+};
+export const LASER_MATERIAL_KEYS = Object.keys(LASER_MATERIALS);
+
+export const DEFAULT_LASER_MACHINES = [
+  { id: "L1", name: "Fiber Lazer 3 kW", hourlyRate: 900, defaultSpeed: 4500 },
+  { id: "L2", name: "Fiber Lazer 6 kW", hourlyRate: 1400, defaultSpeed: 7500 },
+  { id: "L3", name: "CO2 Lazer 2 kW", hourlyRate: 700, defaultSpeed: 2500 },
+];
+
 // --------------- FASON / EK İŞLEMLER ---------------
 export const FASON_TYPES = {
   heatTreatment: { key: "heatTreatment", label: "Isıl İşlem (Sertleştirme)", defaultMode: "perKg", defaultValue: 50 },
@@ -143,6 +194,14 @@ export const DEFAULT_SETTINGS = {
       { mode: FASON_TYPES[k].defaultMode, value: FASON_TYPES[k].defaultValue },
     ]),
   ),
+  // LAZER KESİM MODÜLÜ AYARLARI:
+  laserPrices: Object.fromEntries(
+    LASER_MATERIAL_KEYS.map((k) => [k, LASER_MATERIALS[k].defaultPricePerKg]),
+  ),
+  laserMachines: DEFAULT_LASER_MACHINES,
+  laserPiercingCost: 5, // ₺/delme (lens/sarf bedeli)
+  laserDefaultSpeed: 4500, // mm/dk
+  usdRate: 34, // USD → TL dönüşümü (pirinç/bakır gibi USD bazlı malzemeler için)
   currency: "₺",
 };
 
@@ -173,6 +232,11 @@ export function loadSettings() {
         Array.isArray(parsed.machines) && parsed.machines.length > 0
           ? parsed.machines
           : DEFAULT_SETTINGS.machines,
+      laserMachines:
+        Array.isArray(parsed.laserMachines) && parsed.laserMachines.length > 0
+          ? parsed.laserMachines
+          : DEFAULT_SETTINGS.laserMachines,
+      laserPrices: { ...DEFAULT_SETTINGS.laserPrices, ...(parsed.laserPrices || {}) },
       fasonDefaults: {
         ...DEFAULT_SETTINGS.fasonDefaults,
         ...(parsed.fasonDefaults || {}),
@@ -359,4 +423,159 @@ export function formatNumber(value, digits = 2) {
 
 export function formatCurrency(value, currency = "₺") {
   return `${formatNumber(value, 2)} ${currency}`;
+}
+
+// --------------- LASER CUT CALCULATION ---------------
+// Input UI fields:
+//   materialKey ∈ LASER_MATERIAL_KEYS
+//   thicknessMm (t)      — sac kalınlığı (mm)
+//   pieceX, pieceY       — parça dış ölçüleri (mm), fire dahil
+//   cutLengthMm (L)      — toplam kesim çizgisi (mm)
+//   piercings (P)        — patlatma/delme sayısı
+//   cuttingSpeedMmPerMin — makinenin kalınlığa göre kesim hızı (mm/dk)
+//   selectedMachineId    — settings.laserMachines'ten
+//   quantity, postProcesses (Fason) — ortak motorla aynı
+export function calculateLaserQuote({
+  materialKey,
+  thicknessMm,
+  pieceX,
+  pieceY,
+  cutLengthMm,
+  piercings,
+  cuttingSpeedMmPerMin,
+  selectedMachineId = null,
+  quantity = 1,
+  postProcesses = {},
+  settings,
+}) {
+  const mat = LASER_MATERIALS[materialKey] || LASER_MATERIALS.laser_dkp;
+  const t = Number(thicknessMm) || 0;
+  const X = Number(pieceX) || 0;
+  const Y = Number(pieceY) || 0;
+  const L = Number(cutLengthMm) || 0;
+  const P = Math.max(Math.floor(Number(piercings) || 0), 0);
+
+  // 1) Hacim (cm³) = (X/10) * (Y/10) * (t/10)
+  const volumeCm3 = (X / 10) * (Y / 10) * (t / 10);
+  // 2) Brüt Ağırlık (KG) = Hacim * Yoğunluk / 1000
+  const weightKg = (volumeCm3 * mat.density) / 1000;
+
+  // 3) Malzeme Maliyeti = Brüt Ağırlık * Malzemenin KG Fiyatı (currency-aware)
+  const unitPriceRaw =
+    settings.laserPrices?.[materialKey] ?? mat.defaultPricePerKg;
+  const usdRate = Number(settings.usdRate) || 34;
+  const pricePerKgTL =
+    mat.currency === "USD" ? Number(unitPriceRaw) * usdRate : Number(unitPriceRaw);
+  const rawMaterialCost = weightKg * pricePerKgTL;
+  const scrapPct = Number(settings.scrapPct) || 0;
+  const scrapCost = rawMaterialCost * (scrapPct / 100);
+  const materialCost = rawMaterialCost + scrapCost;
+
+  // Machine
+  const machines =
+    Array.isArray(settings.laserMachines) && settings.laserMachines.length > 0
+      ? settings.laserMachines
+      : DEFAULT_LASER_MACHINES;
+  const machine =
+    machines.find((m) => m.id === selectedMachineId) || machines[0];
+  const hourlyRate = Number(machine?.hourlyRate) || 900;
+
+  // 4) Kesim Süresi (dk) = L / Kesim Hızı (mm/dk)
+  const speed =
+    Number(cuttingSpeedMmPerMin) ||
+    Number(machine?.defaultSpeed) ||
+    Number(settings.laserDefaultSpeed) ||
+    4500;
+  const cuttingTimeMin = speed > 0 ? L / speed : 0;
+
+  // 5) İşçilik = (Kesim Süresi * Saatlik) + (Patlatma * Sarf/Adet)
+  const piercingCostPer = Number(settings.laserPiercingCost) || 0;
+  const piercingCost = P * piercingCostPer;
+  const minuteRate = hourlyRate / 60;
+  const machiningCost = cuttingTimeMin * minuteRate + piercingCost;
+
+  // FASON (ortak)
+  const fasonBreakdown = {};
+  let fasonCost = 0;
+  FASON_KEYS.forEach((k) => {
+    const pp = postProcesses?.[k] || {};
+    const active = !!pp.active;
+    const mode = pp.mode || FASON_TYPES[k].defaultMode;
+    const value = Number(pp.value) || 0;
+    let cost = 0;
+    if (active) {
+      cost = mode === "perKg" ? weightKg * value : value;
+    }
+    fasonBreakdown[k] = { active, mode, value, cost };
+    fasonCost += cost;
+  });
+
+  // Setup (programlama / nest hazırlama) — adete bölünür
+  const qty = Math.max(Math.floor(Number(quantity) || 1), 1);
+  const setupCostTotal = Number(settings.setupCost) || 0;
+  const setupCostPerUnit = setupCostTotal / qty;
+
+  const productionCost =
+    materialCost + machiningCost + fasonCost + setupCostPerUnit;
+  const profitMarginPct = Number(settings.profitMarginPct) || 0;
+  const profitAmount = productionCost * (profitMarginPct / 100);
+  const subtotalBeforeTax = productionCost + profitAmount;
+  const taxRatePct = Number(settings.taxRatePct) || 0;
+  const taxAmount = subtotalBeforeTax * (taxRatePct / 100);
+  const customerPrice = subtotalBeforeTax + taxAmount;
+  const totalOrderPrice = customerPrice * qty;
+
+  return {
+    moduleId: "laser",
+    // ortak alanlar (ResultsPanel/PDF/WhatsApp ile uyumlu):
+    volumeCm3,
+    weightKg,
+    pricePerKg: pricePerKgTL,
+    rawMaterialCost,
+    scrapCost,
+    scrapPct,
+    materialCost,
+    machiningTimeMin: cuttingTimeMin,
+    machiningCost,
+    minuteRate,
+    hourlyRate,
+    machine,
+    // laser-spesifik:
+    laserCuttingSpeed: speed,
+    laserPiercings: P,
+    laserPiercingCostTotal: piercingCost,
+    laserPiercingCostPer: piercingCostPer,
+    laserThickness: t,
+    laserPieceX: X,
+    laserPieceY: Y,
+    laserCutLength: L,
+    materialCurrencyHint:
+      mat.currency === "USD" ? `${unitPriceRaw} USD/kg × ${usdRate}` : null,
+    // ortak çıktı (CNC ile birebir aynı şekil):
+    toolingCost: 0,
+    toolingBreakdown: {},
+    toolWearModel: "perPart",
+    coatingCost: 0,
+    logisticsCost: 0,
+    postProcessingCost: 0,
+    fasonCost,
+    fasonBreakdown,
+    setupCostTotal,
+    setupCostPerUnit,
+    quantity: qty,
+    productionCost,
+    totalCost: productionCost,
+    profitMarginPct,
+    profitAmount,
+    subtotalBeforeTax,
+    taxRatePct,
+    taxAmount,
+    customerPrice,
+    salePrice: customerPrice,
+    totalQuote: customerPrice,
+    totalOrderPrice,
+    advancedMode: false,
+    material: { label: mat.label, density: mat.density, machinability: 1 },
+    complexity: { label: "-", multiplier: 1 },
+  };
 }

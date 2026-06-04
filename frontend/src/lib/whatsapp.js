@@ -17,13 +17,42 @@ export function buildWhatsAppMessage({
   result,
   settings,
   advancedMode = false,
+  moduleId = "cnc",
 }) {
   const c = settings.currency;
   const qty = Math.max(Number(result.quantity) || 1, 1);
   const isBatch = qty > 1;
+  const isLaser = moduleId === "laser" || result.moduleId === "laser";
+
+  const specLines = isLaser
+    ? [
+        `- Malzeme: ${material.label}`,
+        `- Kalinlik: ${result.laserThickness} mm · Olcu: ${result.laserPieceX} x ${result.laserPieceY} mm`,
+        `- Kesim Yolu: ${result.laserCutLength} mm @ ${result.laserCuttingSpeed} mm/dk`,
+        `- Patlatma: ${result.laserPiercings} adet`,
+        `- Agirlik: ${formatNumber(result.weightKg, 3)} kg`,
+        `- Kesim Suresi: ${formatNumber(result.machiningTimeMin, 2)} dk`,
+        result.machine
+          ? `- Tezgah: ${result.machine.name} (${formatNumber(result.hourlyRate, 0)} ${c}/sa)`
+          : null,
+        `- Adet: ${qty}`,
+      ]
+    : [
+        `- Malzeme: ${material.label}`,
+        `- Olcu: ${length} x ${width} x ${height} mm`,
+        `- Karmasiklik: ${complexity.label}`,
+        `- Agirlik: ${formatNumber(result.weightKg, 3)} kg`,
+        `- Isleme Suresi: ${formatNumber(result.machiningTimeMin, 1)} dk`,
+        result.machine
+          ? `- Tezgah: ${result.machine.name} (${formatNumber(result.hourlyRate, 0)} ${c}/sa)`
+          : null,
+        `- Adet: ${qty}`,
+      ];
 
   const lines = [
-    "*ATOLYEMCEPTE - CNC TEKLIF OZETI*",
+    isLaser
+      ? "*ATOLYEMCEPTE - LAZER KESIM TEKLIFI*"
+      : "*ATOLYEMCEPTE - CNC TEKLIF OZETI*",
     advancedMode ? "(Gelismis Mod - KDV Dahil)" : null,
     "",
     customerName ? `Musteri: ${customerName}` : null,
@@ -31,18 +60,18 @@ export function buildWhatsAppMessage({
     `Tarih: ${new Date().toLocaleDateString("tr-TR")}`,
     "",
     "*Parca Ozellikleri*",
-    `- Malzeme: ${material.label}`,
-    `- Olcu: ${length} x ${width} x ${height} mm`,
-    `- Karmasiklik: ${complexity.label}`,
-    `- Agirlik: ${formatNumber(result.weightKg, 3)} kg`,
-    `- Isleme Suresi: ${formatNumber(result.machiningTimeMin, 1)} dk`,
-    result.machine ? `- Tezgah: ${result.machine.name} (${formatNumber(result.hourlyRate, 0)} ${c}/sa)` : null,
-    `- Adet: ${qty}`,
+    ...specLines,
     "",
     "*Maliyet Kalemleri (parca basi)*",
     `- Malzeme (hurda dahil): ${formatNumber(result.materialCost, 2)} ${c}`,
     `- Iscilik: ${formatNumber(result.machiningCost, 2)} ${c}`,
   ];
+
+  if (isLaser && result.laserPiercingCostTotal > 0) {
+    lines.push(
+      `   . Patlatma (${result.laserPiercings} x ${formatNumber(result.laserPiercingCostPer, 2)} ${c}): ${formatNumber(result.laserPiercingCostTotal, 2)} ${c}`,
+    );
+  }
 
   if (result.setupCostTotal > 0) {
     lines.push(

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Cpu, Settings2, Sliders, History, Save } from "lucide-react";
+import { Cpu, Settings2, Sliders, History } from "lucide-react";
 import { Button } from "../components/ui/button";
 import { Switch } from "../components/ui/switch";
 import InputPanel from "../components/cnc/InputPanel";
@@ -10,9 +10,12 @@ import MachineSelector from "../components/cnc/MachineSelector";
 import QuantityInput from "../components/cnc/QuantityInput";
 import PostProcessing from "../components/cnc/PostProcessing";
 import QuoteHistory from "../components/cnc/QuoteHistory";
+import ModuleTabs from "../components/cnc/ModuleTabs";
+import LaserInputs from "../components/cnc/LaserInputs";
 import { Factory, Boxes } from "lucide-react";
 import {
   calculateQuote,
+  calculateLaserQuote,
   loadSettings,
   saveSettings,
   MATERIALS,
@@ -20,6 +23,7 @@ import {
   TOOL_KEYS,
   FASON_KEYS,
   FASON_TYPES,
+  LASER_MATERIALS,
 } from "../lib/cnc";
 import { generateQuotePDF } from "../lib/pdf";
 import { buildWhatsAppMessage } from "../lib/whatsapp";
@@ -37,6 +41,7 @@ const defaultPostProcesses = Object.fromEntries(
     },
   ]),
 );
+const ACTIVE_MODULE_KEY = "atolyemcepte_active_module_v1";
 
 export default function CNCDashboard() {
   const [customerName, setCustomerName] = useState("");
@@ -57,6 +62,36 @@ export default function CNCDashboard() {
   const [quantity, setQuantity] = useState("1");
   const [postProcesses, setPostProcesses] = useState(defaultPostProcesses);
 
+  // MODULE switching (cnc | laser)
+  const [activeModule, setActiveModule] = useState(() => {
+    try {
+      return localStorage.getItem(ACTIVE_MODULE_KEY) || "cnc";
+    } catch {
+      return "cnc";
+    }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem(ACTIVE_MODULE_KEY, activeModule);
+    } catch {
+      /* ignore */
+    }
+  }, [activeModule]);
+
+  // Lazer modülü state
+  const [selectedLaserMachineId, setSelectedLaserMachineId] = useState(
+    () => loadSettings().laserMachines?.[0]?.id || "L1",
+  );
+  const [laserState, setLaserState] = useState({
+    materialKey: "laser_dkp",
+    thicknessMm: "3",
+    pieceX: "500",
+    pieceY: "300",
+    cutLengthMm: "2400",
+    piercings: "8",
+    cuttingSpeedMmPerMin: "4500",
+  });
+
   // Advanced mode state
   const [advancedMode, setAdvancedMode] = useState(false);
   const [selectedTools, setSelectedTools] = useState(defaultTools);
@@ -74,8 +109,14 @@ export default function CNCDashboard() {
       setSelectedMachineId(ids[0]);
     }
   }, [settings.machines, selectedMachineId]);
+  useEffect(() => {
+    const ids = (settings.laserMachines || []).map((m) => m.id);
+    if (!ids.includes(selectedLaserMachineId) && ids.length > 0) {
+      setSelectedLaserMachineId(ids[0]);
+    }
+  }, [settings.laserMachines, selectedLaserMachineId]);
 
-  const result = useMemo(
+  const cncResult = useMemo(
     () =>
       calculateQuote({
         length,
@@ -109,50 +150,104 @@ export default function CNCDashboard() {
     ],
   );
 
-  const isValid =
-    Number(length) > 0 &&
-    Number(width) > 0 &&
-    Number(height) > 0 &&
-    result.totalQuote > 0;
+  const laserResult = useMemo(
+    () =>
+      calculateLaserQuote({
+        ...laserState,
+        selectedMachineId: selectedLaserMachineId,
+        quantity,
+        postProcesses,
+        settings,
+      }),
+    [laserState, selectedLaserMachineId, quantity, postProcesses, settings],
+  );
 
-  const quotePayload = () => ({
-    customerName,
-    projectName,
-    length,
-    width,
-    height,
-    material: MATERIALS[materialKey],
-    complexity: COMPLEXITY[complexityKey],
-    result,
-    settings,
-    advancedMode,
-    selectedTools,
-    quantity,
-    postProcesses,
-  });
+  const result = activeModule === "laser" ? laserResult : cncResult;
+
+  const isValid =
+    activeModule === "laser"
+      ? Number(laserState.pieceX) > 0 &&
+        Number(laserState.pieceY) > 0 &&
+        Number(laserState.thicknessMm) > 0 &&
+        result.totalQuote > 0
+      : Number(length) > 0 &&
+        Number(width) > 0 &&
+        Number(height) > 0 &&
+        result.totalQuote > 0;
+
+  const quotePayload = () =>
+    activeModule === "laser"
+      ? {
+          moduleId: "laser",
+          customerName,
+          projectName,
+          length: laserState.pieceX,
+          width: laserState.pieceY,
+          height: laserState.thicknessMm,
+          material: LASER_MATERIALS[laserState.materialKey],
+          complexity: { label: "Lazer Kesim" },
+          result,
+          settings,
+          advancedMode: false,
+          selectedTools: {},
+          quantity,
+          postProcesses,
+          laserState,
+        }
+      : {
+          moduleId: "cnc",
+          customerName,
+          projectName,
+          length,
+          width,
+          height,
+          material: MATERIALS[materialKey],
+          complexity: COMPLEXITY[complexityKey],
+          result,
+          settings,
+          advancedMode,
+          selectedTools,
+          quantity,
+          postProcesses,
+        };
 
   const persistSnapshot = () => {
-    const snap = {
+    const baseSnap = {
+      moduleId: activeModule,
       customerName,
       projectName,
-      length,
-      width,
-      height,
-      materialKey,
-      materialLabel: MATERIALS[materialKey].label,
-      complexityKey,
-      advancedMode,
-      selectedTools,
-      coatingCost,
-      logisticsCost,
-      selectedMachineId,
       quantity: result.quantity,
       postProcesses,
-      // result snapshot for list display
       customerPrice: result.customerPrice,
       totalOrderPrice: result.totalOrderPrice,
       currency: settings.currency,
     };
+    const snap =
+      activeModule === "laser"
+        ? {
+            ...baseSnap,
+            laserState,
+            materialKey: laserState.materialKey,
+            materialLabel: LASER_MATERIALS[laserState.materialKey].label,
+            selectedLaserMachineId,
+            length: laserState.pieceX,
+            width: laserState.pieceY,
+            height: laserState.thicknessMm,
+          }
+        : {
+            ...baseSnap,
+            length,
+            width,
+            height,
+            materialKey,
+            materialLabel: MATERIALS[materialKey].label,
+            complexityKey,
+            advancedMode,
+            selectedTools,
+            coatingCost,
+            logisticsCost,
+            selectedMachineId,
+          };
     return saveQuote(snap);
   };
 
@@ -198,18 +293,28 @@ export default function CNCDashboard() {
   const handlePickFromHistory = (q) => {
     setCustomerName(q.customerName || "");
     setProjectName(q.projectName || "");
-    setLength(String(q.length ?? "100"));
-    setWidth(String(q.width ?? "80"));
-    setHeight(String(q.height ?? "40"));
-    if (q.materialKey && MATERIALS[q.materialKey]) setMaterialKey(q.materialKey);
-    if (q.complexityKey && COMPLEXITY[q.complexityKey])
-      setComplexityKey(q.complexityKey);
-    if (typeof q.advancedMode === "boolean") setAdvancedMode(q.advancedMode);
-    if (q.selectedTools) setSelectedTools({ ...defaultTools, ...q.selectedTools });
-    if (q.coatingCost !== undefined) setCoatingCost(String(q.coatingCost ?? ""));
-    if (q.logisticsCost !== undefined)
-      setLogisticsCost(String(q.logisticsCost ?? ""));
-    if (q.selectedMachineId) setSelectedMachineId(q.selectedMachineId);
+    if (q.moduleId === "laser") {
+      setActiveModule("laser");
+      if (q.laserState) setLaserState({ ...laserState, ...q.laserState });
+      if (q.selectedLaserMachineId)
+        setSelectedLaserMachineId(q.selectedLaserMachineId);
+    } else {
+      setActiveModule("cnc");
+      setLength(String(q.length ?? "100"));
+      setWidth(String(q.width ?? "80"));
+      setHeight(String(q.height ?? "40"));
+      if (q.materialKey && MATERIALS[q.materialKey]) setMaterialKey(q.materialKey);
+      if (q.complexityKey && COMPLEXITY[q.complexityKey])
+        setComplexityKey(q.complexityKey);
+      if (typeof q.advancedMode === "boolean") setAdvancedMode(q.advancedMode);
+      if (q.selectedTools)
+        setSelectedTools({ ...defaultTools, ...q.selectedTools });
+      if (q.coatingCost !== undefined)
+        setCoatingCost(String(q.coatingCost ?? ""));
+      if (q.logisticsCost !== undefined)
+        setLogisticsCost(String(q.logisticsCost ?? ""));
+      if (q.selectedMachineId) setSelectedMachineId(q.selectedMachineId);
+    }
     if (q.quantity) setQuantity(String(q.quantity));
     if (q.postProcesses)
       setPostProcesses({ ...defaultPostProcesses, ...q.postProcesses });
@@ -233,47 +338,50 @@ export default function CNCDashboard() {
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-2xl font-black uppercase tracking-tight text-slate-50 sm:text-3xl">
+                <h1 className="text-2xl font-black tracking-tight text-slate-50 sm:text-3xl">
                   AtölyemCepte
                 </h1>
                 <span className="hidden rounded border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest text-sky-400 sm:inline">
-                  v1.3
+                  v2.0
                 </span>
               </div>
               <p className="mt-0.5 text-xs text-slate-400 sm:text-sm">
-                CNC Teklif Panosu · Endüstriyel hassasiyette anlık fiyatlandırma
+                Cepteki Atölyen · Çok modüllü maliyet & teklif platformu
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <label
-              htmlFor="advanced-mode-toggle"
-              className={`flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 transition-all ${
-                advancedMode
-                  ? "border-orange-500/50 bg-orange-500/10 shadow-[0_0_12px_rgba(249,115,22,0.15)]"
-                  : "border-slate-800 bg-slate-900/60 hover:border-slate-700"
-              }`}
-              data-testid="advanced-mode-container"
-            >
-              <Sliders
-                className={`h-4 w-4 ${advancedMode ? "text-orange-400" : "text-slate-400"}`}
-              />
-              <span
-                className={`font-mono text-[11px] font-semibold uppercase tracking-widest ${
-                  advancedMode ? "text-orange-300" : "text-slate-300"
+            {/* Advanced Mode toggle — only for CNC module */}
+            {activeModule === "cnc" && (
+              <label
+                htmlFor="advanced-mode-toggle"
+                className={`flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 transition-all ${
+                  advancedMode
+                    ? "border-orange-500/50 bg-orange-500/10 shadow-[0_0_12px_rgba(249,115,22,0.15)]"
+                    : "border-slate-800 bg-slate-900/60 hover:border-slate-700"
                 }`}
+                data-testid="advanced-mode-container"
               >
-                Gelişmiş Mod
-              </span>
-              <Switch
-                id="advanced-mode-toggle"
-                checked={advancedMode}
-                onCheckedChange={setAdvancedMode}
-                className="data-[state=checked]:bg-orange-500"
-                data-testid="advanced-mode-toggle"
-              />
-            </label>
+                <Sliders
+                  className={`h-4 w-4 ${advancedMode ? "text-orange-400" : "text-slate-400"}`}
+                />
+                <span
+                  className={`font-mono text-[11px] font-semibold uppercase tracking-widest ${
+                    advancedMode ? "text-orange-300" : "text-slate-300"
+                  }`}
+                >
+                  Gelişmiş Mod
+                </span>
+                <Switch
+                  id="advanced-mode-toggle"
+                  checked={advancedMode}
+                  onCheckedChange={setAdvancedMode}
+                  className="data-[state=checked]:bg-orange-500"
+                  data-testid="advanced-mode-toggle"
+                />
+              </label>
+            )}
             <Button
               onClick={() => setHistoryOpen(true)}
               variant="outline"
@@ -295,77 +403,102 @@ export default function CNCDashboard() {
           </div>
         </header>
 
+        {/* Module Tabs */}
+        <div className="mb-6">
+          <ModuleTabs value={activeModule} onChange={setActiveModule} />
+        </div>
+
         {/* Main grid */}
         <div className="grid grid-cols-1 gap-6 md:grid-cols-12 lg:gap-8">
           <div className="md:col-span-7 lg:col-span-8 space-y-6">
-            <InputPanel
-              length={length}
-              width={width}
-              height={height}
-              setLength={setLength}
-              setWidth={setWidth}
-              setHeight={setHeight}
-              materialKey={materialKey}
-              setMaterialKey={setMaterialKey}
-              complexityKey={complexityKey}
-              setComplexityKey={setComplexityKey}
-              customerName={customerName}
-              setCustomerName={setCustomerName}
-              projectName={projectName}
-              setProjectName={setProjectName}
-            />
-
-            {/* Machine + Quantity */}
-            <section
-              className="glass-card rounded-2xl p-6 sm:p-7"
-              data-testid="machine-quantity-card"
-            >
-              <header className="mb-5 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-orange-500/10 ring-1 ring-orange-500/30">
-                    <Factory className="h-4 w-4 text-orange-400" />
-                  </div>
-                  <div>
-                    <h2 className="text-lg font-bold text-slate-50">
-                      Tezgah & Adet
-                    </h2>
-                    <p className="text-xs text-slate-500">
-                      Makine saatlik ücreti ve seri üretim adedi
-                    </p>
-                  </div>
-                </div>
-                <span className="label-tech hidden sm:inline">
-                  <Boxes className="mr-1 inline h-3 w-3" /> 04 · Üretim
-                </span>
-              </header>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <MachineSelector
-                  machines={settings.machines}
-                  value={selectedMachineId}
-                  onChange={setSelectedMachineId}
+            {activeModule === "cnc" ? (
+              <>
+                <InputPanel
+                  length={length}
+                  width={width}
+                  height={height}
+                  setLength={setLength}
+                  setWidth={setWidth}
+                  setHeight={setHeight}
+                  materialKey={materialKey}
+                  setMaterialKey={setMaterialKey}
+                  complexityKey={complexityKey}
+                  setComplexityKey={setComplexityKey}
+                  customerName={customerName}
+                  setCustomerName={setCustomerName}
+                  projectName={projectName}
+                  setProjectName={setProjectName}
                 />
-                <QuantityInput value={quantity} onChange={setQuantity} />
-              </div>
-              {result.quantity > 1 && (
-                <p
-                  className="mt-4 rounded-lg border border-sky-500/20 bg-sky-500/5 px-3 py-2 font-mono text-[11px] text-sky-300/90"
-                  data-testid="setup-per-unit-hint"
-                >
-                  Setup/programlama: <b>{result.setupCostTotal.toLocaleString("tr-TR")} ₺</b> /
-                  {result.quantity} adet ={" "}
-                  <b>{result.setupCostPerUnit.toFixed(2)} ₺/parça</b>
-                </p>
-              )}
-            </section>
 
-            {/* Fason / Post-processing */}
+                {/* Machine + Quantity */}
+                <section
+                  className="glass-card rounded-2xl p-6 sm:p-7"
+                  data-testid="machine-quantity-card"
+                >
+                  <header className="mb-5 flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-orange-500/10 ring-1 ring-orange-500/30">
+                        <Factory className="h-4 w-4 text-orange-400" />
+                      </div>
+                      <div>
+                        <h2 className="text-lg font-bold text-slate-50">
+                          Tezgah & Adet
+                        </h2>
+                        <p className="text-xs text-slate-500">
+                          Makine saatlik ücreti ve seri üretim adedi
+                        </p>
+                      </div>
+                    </div>
+                    <span className="label-tech hidden sm:inline">
+                      <Boxes className="mr-1 inline h-3 w-3" /> 04 · Üretim
+                    </span>
+                  </header>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <MachineSelector
+                      machines={settings.machines}
+                      value={selectedMachineId}
+                      onChange={setSelectedMachineId}
+                    />
+                    <QuantityInput value={quantity} onChange={setQuantity} />
+                  </div>
+                  {result.quantity > 1 && (
+                    <p
+                      className="mt-4 rounded-lg border border-sky-500/20 bg-sky-500/5 px-3 py-2 font-mono text-[11px] text-sky-300/90"
+                      data-testid="setup-per-unit-hint"
+                    >
+                      Setup/programlama:{" "}
+                      <b>{result.setupCostTotal.toLocaleString("tr-TR")} ₺</b> /
+                      {result.quantity} adet ={" "}
+                      <b>{result.setupCostPerUnit.toFixed(2)} ₺/parça</b>
+                    </p>
+                  )}
+                </section>
+              </>
+            ) : (
+              <LaserInputs
+                customerName={customerName}
+                setCustomerName={setCustomerName}
+                projectName={projectName}
+                setProjectName={setProjectName}
+                laserState={laserState}
+                setLaserState={setLaserState}
+                selectedMachineId={selectedLaserMachineId}
+                setSelectedMachineId={setSelectedLaserMachineId}
+                quantity={quantity}
+                setQuantity={setQuantity}
+                settings={settings}
+                result={result}
+              />
+            )}
+
+            {/* Fason / Post-processing — both modules */}
             <PostProcessing
               postProcesses={postProcesses}
               setPostProcesses={setPostProcesses}
               weightKg={result.weightKg}
             />
 
-            {advancedMode && (
+            {activeModule === "cnc" && advancedMode && (
               <AdvancedInputs
                 settings={settings}
                 selectedTools={selectedTools}
@@ -378,38 +511,40 @@ export default function CNCDashboard() {
               />
             )}
 
-            <div
-              className="grid grid-cols-2 gap-3 sm:grid-cols-4"
-              data-testid="info-strip"
-            >
-              <InfoTile
-                label="Yoğunluk"
-                value={`${MATERIALS[materialKey].density}`}
-                unit="g/cm³"
-              />
-              <InfoTile
-                label="İşlenebilirlik"
-                value={`×${MATERIALS[materialKey].machinability}`}
-                unit="katsayı"
-              />
-              <InfoTile
-                label="Karmaşıklık"
-                value={`×${COMPLEXITY[complexityKey].multiplier}`}
-                unit={COMPLEXITY[complexityKey].label}
-              />
-              <InfoTile
-                label="Tezgah"
-                value={`${result.hourlyRate.toLocaleString("tr-TR")}`}
-                unit="₺/sa"
-              />
-            </div>
+            {activeModule === "cnc" && (
+              <div
+                className="grid grid-cols-2 gap-3 sm:grid-cols-4"
+                data-testid="info-strip"
+              >
+                <InfoTile
+                  label="Yoğunluk"
+                  value={`${MATERIALS[materialKey].density}`}
+                  unit="g/cm³"
+                />
+                <InfoTile
+                  label="İşlenebilirlik"
+                  value={`×${MATERIALS[materialKey].machinability}`}
+                  unit="katsayı"
+                />
+                <InfoTile
+                  label="Karmaşıklık"
+                  value={`×${COMPLEXITY[complexityKey].multiplier}`}
+                  unit={COMPLEXITY[complexityKey].label}
+                />
+                <InfoTile
+                  label="Tezgah"
+                  value={`${result.hourlyRate.toLocaleString("tr-TR")}`}
+                  unit="₺/sa"
+                />
+              </div>
+            )}
           </div>
 
           <div className="md:col-span-5 lg:col-span-4">
             <ResultsPanel
               result={result}
               settings={settings}
-              advancedMode={advancedMode}
+              advancedMode={activeModule === "cnc" ? advancedMode : false}
               onGeneratePDF={handleGeneratePDF}
               onShareWhatsApp={handleShareWhatsApp}
               onSaveQuote={handleSaveQuote}
@@ -420,7 +555,7 @@ export default function CNCDashboard() {
 
         <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-white/5 pt-6 text-[11px] text-slate-500">
           <span className="font-mono uppercase tracking-widest">
-            © AtölyemCepte · CNC Teklif Panosu
+            © AtölyemCepte · Cepteki Atölyen
           </span>
           <span className="font-mono">
             Hesaplamalar tahmini olup bilgilendirme amaçlıdır.

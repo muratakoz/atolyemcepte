@@ -25,7 +25,9 @@ export function generateQuotePDF({
   result,
   settings,
   advancedMode = false,
+  moduleId = "cnc",
 }) {
+  const isLaser = moduleId === "laser" || result.moduleId === "laser";
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   const pageW = doc.internal.pageSize.getWidth();
   const now = new Date();
@@ -45,7 +47,13 @@ export function generateQuotePDF({
   doc.setTextColor(255, 255, 255);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(20);
-  doc.text("ATOLYEMCEPTE  ·  CNC TEKLIF FORMU", 15, 18);
+  doc.text(
+    isLaser
+      ? "ATOLYEMCEPTE  ·  LAZER KESIM TEKLIFI"
+      : "ATOLYEMCEPTE  ·  CNC TEKLIF FORMU",
+    15,
+    18,
+  );
 
   doc.setFontSize(9);
   doc.setFont("helvetica", "normal");
@@ -95,17 +103,38 @@ export function generateQuotePDF({
   y += 8;
   doc.setFont("helvetica", "normal");
   doc.setFontSize(10);
-  const specs = [
-    ["Malzeme", tr(material.label)],
-    ["Karmasiklik", tr(complexity.label)],
-    ["Olculer (LxWxH)", `${formatNumber(Number(length), 2)} x ${formatNumber(Number(width), 2)} x ${formatNumber(Number(height), 2)} mm`],
-    ["Hacim", `${formatNumber(result.volumeCm3, 2)} cm3`],
-    ["Agirlik", `${formatNumber(result.weightKg, 3)} kg`],
-    ["Isleme Suresi (parca)", `${formatNumber(result.machiningTimeMin, 2)} dk`],
-    ["Tezgah", tr(result.machine?.name || "-")],
-    ["Saatlik Ucret", `${formatNumber(result.hourlyRate, 0)} ${c}/sa`],
-    ["Uretim Adedi", `${qty} adet`],
-  ];
+  const specs = isLaser
+    ? [
+        ["Malzeme", tr(material.label)],
+        ["Sac Kalinligi (t)", `${formatNumber(Number(result.laserThickness), 2)} mm`],
+        [
+          "Parca Olcusu (XxY)",
+          `${formatNumber(Number(result.laserPieceX), 2)} x ${formatNumber(Number(result.laserPieceY), 2)} mm`,
+        ],
+        ["Brut Plaka Hacmi", `${formatNumber(result.volumeCm3, 2)} cm3`],
+        ["Brut Agirlik", `${formatNumber(result.weightKg, 3)} kg`],
+        ["Kesim Yolu (L)", `${formatNumber(result.laserCutLength, 0)} mm`],
+        ["Kesim Hizi", `${formatNumber(result.laserCuttingSpeed, 0)} mm/dk`],
+        ["Patlatma (P)", `${result.laserPiercings} adet`],
+        ["Kesim Suresi", `${formatNumber(result.machiningTimeMin, 2)} dk`],
+        ["Tezgah", tr(result.machine?.name || "-")],
+        ["Saatlik Ucret", `${formatNumber(result.hourlyRate, 0)} ${c}/sa`],
+        ["Uretim Adedi", `${qty} adet`],
+      ]
+    : [
+        ["Malzeme", tr(material.label)],
+        ["Karmasiklik", tr(complexity.label)],
+        [
+          "Olculer (LxWxH)",
+          `${formatNumber(Number(length), 2)} x ${formatNumber(Number(width), 2)} x ${formatNumber(Number(height), 2)} mm`,
+        ],
+        ["Hacim", `${formatNumber(result.volumeCm3, 2)} cm3`],
+        ["Agirlik", `${formatNumber(result.weightKg, 3)} kg`],
+        ["Isleme Suresi (parca)", `${formatNumber(result.machiningTimeMin, 2)} dk`],
+        ["Tezgah", tr(result.machine?.name || "-")],
+        ["Saatlik Ucret", `${formatNumber(result.hourlyRate, 0)} ${c}/sa`],
+        ["Uretim Adedi", `${qty} adet`],
+      ];
   specs.forEach(([k, v]) => {
     doc.setTextColor(100, 116, 139);
     doc.text(k, 15, y);
@@ -142,9 +171,17 @@ export function generateQuotePDF({
   line(
     advancedMode
       ? `Iscilik (${formatNumber(result.minuteRate, 2)} ${c}/dk)`
-      : "Iscilik",
+      : isLaser
+        ? `Iscilik (kesim ${formatNumber(result.machiningTimeMin, 2)} dk @ ${formatNumber(result.hourlyRate, 0)} ${c}/sa)`
+        : "Iscilik",
     `${formatNumber(result.machiningCost, 2)} ${c}`,
   );
+  if (isLaser && result.laserPiercingCostTotal > 0) {
+    line(
+      `  - Patlatma (${result.laserPiercings} x ${formatNumber(result.laserPiercingCostPer, 2)} ${c})`,
+      `${formatNumber(result.laserPiercingCostTotal, 2)} ${c}`,
+    );
+  }
 
   // Setup
   if (result.setupCostTotal > 0) {

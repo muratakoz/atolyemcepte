@@ -1,0 +1,38 @@
+{
+  "summary": "Iteration 7 frontend testing: NEW Lazer Kesim module + app rename to 'AtölyemCepte'. All 13 required scenarios verified end-to-end via Playwright. Header/title, module tabs (4 with correct active/disabled states), Laser default algorithm output (617,57 ₺ – within spec 600-650 ₺), all 5 material options with USD hint for brass/copper, speed & piercing input effects, localStorage persistence ('atolyemcepte_active_module_v1') across reload, qty batching (total-order-row), CNC fallback (advanced-mode toggle reappears, headline 6.751,34 ₺), Admin laser section with all controls (piercing/default-speed/usd inputs, 3 machine rows L1/L2/L3, add button), and mobile responsiveness (0px horizontal overflow at 390×844). No bugs detected.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "CNCDashboard.jsx is ~590 lines and houses both CNC + Laser state machines, payload builders, snapshot persistence and handlers. Consider extracting useCncModule()/useLaserModule() custom hooks and a quotePayload builder helper for maintainability before adding Kaynak/Büküm modules.",
+    "calculateLaserQuote is invoked even when CNC tab is active (and vice versa via useMemo) – fine today but as modules grow, gate expensive computations behind activeModule check.",
+    "LaserInputs reuses data-testid='machine-quantity-card' which is also defined in the CNC branch – not unique. Currently OK because only one branch renders at a time, but worth renaming (e.g., laser-machine-quantity-card) for clarity."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a (skipped per request)", "frontend": "100%"},
+  "test_credentials": "none required",
+  "seed_data_creation": "none",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Laser module is feature-complete and integration-stable. Page title, header H1, subtitle, footer all use proper-cased 'AtölyemCepte'. localStorage keys in use: cnc_dashboard_settings_v1, cnc_dashboard_quotes_v1, atolyemcepte_active_module_v1. When testing future modules (Kaynak/Büküm) – the welding/bending tabs are currently disabled in MODULES array (active:false) and need to be flipped + a new <ModuleInputs> branch added to CNCDashboard.jsx around line 478. Brass/copper USD conversion uses settings.usdRate (default 34); changing it in admin updates pricing live.",
+  "verified_scenarios": {
+    "header_and_title": "PASS – title 'AtölyemCepte — CNC Teklif Panosu', H1 'AtölyemCepte', subtitle correct",
+    "module_tabs": "PASS – 4 tabs, cnc default active, laser enabled, welding/bending disabled",
+    "switch_to_laser": "PASS – laser-material-card visible, advanced-mode-toggle hidden",
+    "default_algorithm": "PASS – headline 617,57 ₺, kesim süresi 0,53 dk, patlatma 40 ₺",
+    "all_5_material_options": "PASS",
+    "usd_hint_brass": "PASS – '14 USD/kg × 34 = 476,00 ₺/kg', headline jumps to 3.442,53 ₺",
+    "speed_change_4500_to_9000": "PASS – cutting time 0,53→0,27 dk, headline 617→611 ₺",
+    "piercing_change_8_to_20": "PASS – patlatma maliyeti 40→100 ₺",
+    "persistence_reload": "PASS – localStorage 'laser' persisted and restored",
+    "quantity_batching_qty5": "PASS – total-order-row appears",
+    "back_to_cnc": "PASS – advanced-mode-toggle reappears, CNC headline 6.751,34 ₺",
+    "admin_laser_section": "PASS – section + piercing/default-speed/usd inputs + L1/L2/L3 rows + add-laser-machine-btn all present",
+    "mobile_responsiveness": "PASS – 0px horizontal overflow at 390×844"
+  }
+}
