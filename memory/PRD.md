@@ -51,6 +51,31 @@ Admin modal: Per-material price, Machine Hourly Rate, Base Machining Speed.
 - Mobile-responsive. Sonner toasts.
 - Tests: iter1 30/30 · iter2 30/30 · iter3 10/10 · iter4 15/15 · iter5 11/11 — 100% overall.
 
+## Implemented (2026-02 — v2.6 — Tam Çeviri + Currency Seçici)
+**Kullanıcı raporu sonrası 4 görev:**
+
+### 🐛 Uygulama Yüklenmiyor (kullanıcı raporu)
+- Browser cache + LanguageSwitcher trigger width sorunu birlikte ("TÜRKÇ..." kesilmesi). Trigger 120→150 px genişletildi. Cache temizlendi → app açıldı.
+
+### 📋 InputPanel Tam Çeviri
+- `Müşteri Bilgileri/Adı/Proje/Parça`, `Boyutlar/Uzunluk/Genişlik/Yükseklik`, `Malzeme`, `Karmaşıklık`, `Basit/Orta/Karmaşık` — 4 dilde
+- Alman doğrulama: Kundendaten · Abmessungen · Länge/Breite/Höhe · Material · Komplexität · Einfach/Mittel/Komplex ✓
+
+### 💰 ResultsPanel Cost-Breakdown Çevirileri
+- 20+ yeni i18n anahtarı: Hammadde/Hurda Payı/İşçilik/Tezgah/Setup/Fason/Takım Aşınması/Ek Maliyetler/Üretim Maliyeti/Toplam Maliyet/Kâr Marjı/Vergi-KDV/Ekipman/Nakliye + headline (Maliyet→Satış · Gerçek Maliyet→Teklif) + badges (Analiz/Detaylı/KDV Dahil/Net)
+- Alman doğrulama: Rohmaterial · Ausschuss · Lohn · Setup/Programmierung · Gesamtkosten · Gewinnmarge · Maschine · Netto ✓
+
+### 💱 Currency Switcher
+- `/components/cnc/CurrencySwitcher.jsx` — ₺ / $ / € seçici header'a eklendi
+- `settings.currency` direkt güncellenir; tüm fiyat kalemleri yeni sembolle render edilir (5 yerel olarak doğrulandı: headline + breakdown + cost-card + WhatsApp + PDF)
+- localStorage `cnc_dashboard_settings_v1`'de kalıcı
+
+**Kalan:**
+- Küçük dekoratif numara rozetleri ("00 · Teklif", "01 · Geometri") henüz TR — opsiyonel (görsel etki düşük)
+- Laser/Print3D/Construction Inputs çevirileri (büyük modül-spesifik formlar) — ayrı sprint
+- AdminSettings sözlüğü — ayrı sprint (uzun)
+- PDF/WhatsApp body metinleri — ayrı sprint
+
 ## Implemented (2026-02 — v2.5 — Kâr Analizi + i18n + PDF Unicode)
 **3 büyük yenilik tek sprintte:**
 

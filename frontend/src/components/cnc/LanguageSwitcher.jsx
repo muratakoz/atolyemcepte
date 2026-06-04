@@ -14,7 +14,7 @@ export default function LanguageSwitcher() {
   return (
     <Select value={lang} onValueChange={setLang}>
       <SelectTrigger
-        className="h-11 w-[120px] border-slate-800 bg-slate-900/60 px-3 font-mono text-[11px] font-semibold uppercase tracking-widest text-slate-300 hover:border-sky-500/50 hover:bg-sky-500/10"
+        className="h-11 w-[150px] border-slate-800 bg-slate-900/60 px-3 font-mono text-[11px] font-semibold uppercase tracking-widest text-slate-300 hover:border-sky-500/50 hover:bg-sky-500/10"
         data-testid="lang-switcher"
         aria-label="Language"
       >

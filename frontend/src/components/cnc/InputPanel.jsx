@@ -25,6 +25,7 @@ import {
   materialsByCategory,
   COMPLEXITY,
 } from "../../lib/cnc";
+import { useI18n } from "../../lib/i18n";
 
 const DimField = ({ id, label, value, onChange, icon: Icon, testId }) => (
   <div className="space-y-2">
@@ -75,6 +76,7 @@ export default function InputPanel({
   projectName,
   setProjectName,
 }) {
+  const { t } = useI18n();
   return (
     <div className="space-y-6">
       {/* Customer / Project */}
@@ -88,9 +90,9 @@ export default function InputPanel({
               <User className="h-4 w-4 text-sky-400" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-slate-50">Müşteri Bilgileri</h2>
+              <h2 className="text-lg font-bold text-slate-50">{t("input.customer")}</h2>
               <p className="text-xs text-slate-500">
-                PDF ve WhatsApp teklifinde görünür (opsiyonel)
+                {t("input.customer.sub")}
               </p>
             </div>
           </div>
@@ -101,7 +103,7 @@ export default function InputPanel({
             <div className="flex items-center gap-2">
               <User className="h-3.5 w-3.5 text-sky-400" />
               <label htmlFor="customer-name" className="label-tech">
-                Müşteri Adı
+                {t("input.customer.name")}
               </label>
             </div>
             <Input
@@ -118,7 +120,7 @@ export default function InputPanel({
             <div className="flex items-center gap-2">
               <Briefcase className="h-3.5 w-3.5 text-sky-400" />
               <label htmlFor="project-name" className="label-tech">
-                Proje / Parça
+                {t("input.customer.project")}
               </label>
             </div>
             <Input
@@ -145,8 +147,8 @@ export default function InputPanel({
               <Ruler className="h-4 w-4 text-sky-400" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-slate-50">Boyutlar</h2>
-              <p className="text-xs text-slate-500">Parça ölçüleri (mm)</p>
+              <h2 className="text-lg font-bold text-slate-50">{t("input.dim")}</h2>
+              <p className="text-xs text-slate-500">{t("input.dim.sub")}</p>
             </div>
           </div>
           <span className="label-tech hidden sm:inline">01 · Geometri</span>
@@ -155,7 +157,7 @@ export default function InputPanel({
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <DimField
             id="len"
-            label="Uzunluk"
+            label={t("input.dim.length")}
             value={length}
             onChange={setLength}
             icon={Ruler}
@@ -163,7 +165,7 @@ export default function InputPanel({
           />
           <DimField
             id="wid"
-            label="Genişlik"
+            label={t("input.dim.width")}
             value={width}
             onChange={setWidth}
             icon={Ruler}
@@ -171,7 +173,7 @@ export default function InputPanel({
           />
           <DimField
             id="hei"
-            label="Yükseklik"
+            label={t("input.dim.height")}
             value={height}
             onChange={setHeight}
             icon={Ruler}
@@ -191,9 +193,9 @@ export default function InputPanel({
               <Layers3 className="h-4 w-4 text-sky-400" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-slate-50">Malzeme</h2>
+              <h2 className="text-lg font-bold text-slate-50">{t("input.material")}</h2>
               <p className="text-xs text-slate-500">
-                İşlenecek ham malzeme tipi
+                {t("input.material.sub")}
               </p>
             </div>
           </div>
@@ -250,9 +252,9 @@ export default function InputPanel({
               <Gauge className="h-4 w-4 text-orange-400" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-slate-50">Karmaşıklık</h2>
+              <h2 className="text-lg font-bold text-slate-50">{t("input.complexity")}</h2>
               <p className="text-xs text-slate-500">
-                İşleme zorluğu ve hassasiyet
+                {t("input.complexity.sub")}
               </p>
             </div>
           </div>
@@ -271,7 +273,7 @@ export default function InputPanel({
                 data-testid={`complexity-${c.key}-btn`}
               >
                 <Icon className="h-4 w-4" />
-                <span>{c.label}</span>
+                <span>{t(`input.complexity.${c.key}`, c.label)}</span>
                 <span className="ml-1 font-mono text-[10px] opacity-60">
                   ×{c.multiplier}
                 </span>

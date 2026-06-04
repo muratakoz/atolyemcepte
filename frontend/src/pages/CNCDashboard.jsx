@@ -17,6 +17,7 @@ import ConstructionInputs, {
   buildDefaults as buildConstructionDefaults,
 } from "../components/cnc/ConstructionInputs";
 import LanguageSwitcher from "../components/cnc/LanguageSwitcher";
+import CurrencySwitcher from "../components/cnc/CurrencySwitcher";
 import { useI18n } from "../lib/i18n";
 import { Factory, Boxes } from "lucide-react";
 import {
@@ -482,6 +483,10 @@ export default function CNCDashboard() {
               </label>
             )}
             <LanguageSwitcher />
+            <CurrencySwitcher
+              value={settings.currency}
+              onChange={(v) => setSettings((s) => ({ ...s, currency: v }))}
+            />
             <Button
               onClick={() => setHistoryOpen(true)}
               variant="outline"

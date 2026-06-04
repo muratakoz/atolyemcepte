@@ -206,18 +206,18 @@ export default function ResultsPanel({
           <div className="flex items-center gap-2">
             <TrendingUp className="h-4 w-4 text-sky-400" />
             <span className="label-tech">
-              {advancedMode ? "Gerçek Maliyet → Teklif" : "Maliyet → Satış"}
+              {advancedMode ? t("row.headline.adv") : t("row.headline")}
             </span>
           </div>
           <span className="rounded-full border border-sky-500/30 bg-sky-500/10 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-widest text-sky-300">
-            {advancedMode ? "Detaylı" : "Analiz"}
+            {advancedMode ? t("row.headline.badge.adv") : t("row.headline.badge")}
           </span>
         </div>
 
         <div className="space-y-2 font-mono text-sm">
           {machine && (
             <Row
-              label={`Tezgah · ${machine.name}`}
+              label={`${t("row.machine")} · ${machine.name}`}
               value={`${formatNumber(Number(machine.hourlyRate) || 0, 0)} ₺/sa`}
               icon={Factory}
               muted
@@ -225,16 +225,16 @@ export default function ResultsPanel({
             />
           )}
           <Row
-            label="Hammadde"
+            label={t("row.rawMaterial")}
             value={formatCurrency(result.rawMaterialCost, currency)}
           />
           <Row
-            label={`Hurda Payı (%${result.scrapPct})`}
+            label={`${t("row.scrap")} (%${result.scrapPct})`}
             value={formatCurrency(result.scrapCost, currency)}
             muted
           />
           <Row
-            label={`İşçilik${advancedMode ? ` (${formatNumber(result.minuteRate, 2)} ₺/dk)` : ""}`}
+            label={`${t("row.labor")}${advancedMode ? ` (${formatNumber(result.minuteRate, 2)} ${currency}/dk)` : ""}`}
             value={formatCurrency(machiningCost, currency)}
             icon={Timer}
           />
@@ -244,8 +244,8 @@ export default function ResultsPanel({
             <Row
               label={
                 isBatch
-                  ? `Setup / Program (${formatCurrency(setupCostTotal, currency)} ÷ ${quantity})`
-                  : "Setup / Programlama"
+                  ? `${t("row.setup")} (${formatCurrency(setupCostTotal, currency)} ÷ ${quantity})`
+                  : t("row.setup")
               }
               value={formatCurrency(setupCostPerUnit, currency)}
               icon={Boxes}
@@ -285,7 +285,7 @@ export default function ResultsPanel({
           {fasonCost > 0 && (
             <>
               <Row
-                label="Fason / Ek İşlemler"
+                label={t("row.fason")}
                 value={formatCurrency(fasonCost, currency)}
                 icon={FlaskConical}
                 testId="result-fason-cost"
@@ -307,7 +307,7 @@ export default function ResultsPanel({
             <>
               <div className="my-2 border-t border-slate-800/70" />
               <Row
-                label="Takım Aşınması"
+                label={t("row.tooling")}
                 value={formatCurrency(toolingCost, currency)}
                 icon={Wrench}
                 testId="result-tooling-cost"
@@ -328,7 +328,7 @@ export default function ResultsPanel({
                 ),
               )}
               <Row
-                label="Ek Maliyetler"
+                label={t("row.postProc")}
                 value={formatCurrency(postProcessingCost, currency)}
                 icon={Package}
                 testId="result-post-processing-cost"
@@ -354,20 +354,20 @@ export default function ResultsPanel({
 
           <div className="my-2 border-t border-slate-800" />
           <Row
-            label={advancedMode ? "Üretim Maliyeti" : "Toplam Maliyet"}
+            label={advancedMode ? t("row.production") : t("row.totalCost")}
             value={formatCurrency(productionCost, currency)}
             strong
             testId="result-total-cost"
           />
           <Row
-            label={`Kâr Marjı (%${profitMarginPct})`}
+            label={`${t("row.profit")} (%${profitMarginPct})`}
             value={formatCurrency(profitAmount, currency)}
             accent="orange"
             testId="result-profit-amount"
           />
           {advancedMode && (
             <Row
-              label={`Vergi / KDV (%${taxRatePct})`}
+              label={`${t("row.tax")} (%${taxRatePct})`}
               value={formatCurrency(taxAmount, currency)}
               icon={Receipt}
               accent="orange"
@@ -395,7 +395,7 @@ export default function ResultsPanel({
             </span>
           </div>
           <span className="rounded-full border border-orange-500/30 bg-orange-500/5 px-3 py-1 font-mono text-[10px] uppercase tracking-widest text-orange-400">
-            {advancedMode ? "KDV Dahil" : "Net"}
+            {advancedMode ? t("badge.vat") : t("badge.net")}
           </span>
         </div>
         <div
