@@ -51,17 +51,26 @@ Admin modal: Per-material price, Machine Hourly Rate, Base Machining Speed.
 - Mobile-responsive. Sonner toasts.
 - Tests: iter1 30/30 · iter2 30/30 · iter3 10/10 · iter4 15/15 · iter5 11/11 — 100% overall.
 
-## Implemented (2026-02 — v1.3)
-**4 Advanced Modules — fully wired & tested (iter6 9/9):**
-- **Makine Parkı (Machine Library)**: `DEFAULT_MACHINES` (4 hat). Header altındaki `MachineSelector` ile parça-spesifik tezgah seçimi; saatlik ücret işçilik hesabını sürer. Admin'de Tezgah Ekle/Sil/Düzenle (name + ₺/sa).
-- **Fason / Ek İşlemler**: 4 hizmet (Isıl İşlem, Eloksal, Galvaniz, Taşlama). Her biri toggle + mod (`perKg` veya `fixed`) + değer. perKg: `cost = weightKg × value`; fixed: `cost = value`. Admin'de varsayılan değerler düzenlenir (`fasonDefaults`).
-- **Batch Quantity (Adet İndirimi)**: `QuantityInput` (+/-/inline). Setup maliyeti adete bölünür → `setupCostPerUnit = setupCost / qty`. Sonuç kartında **Birim Fiyat** + (qty>1 ise) **Toplam Sipariş × N** vurgulu kutu. PDF ve WhatsApp her ikisini de gösterir.
-- **Teklif Geçmişi (Quote History)**: `localStorage["cnc_dashboard_quotes_v1"]` (son 100, newest-first). Header'da Geçmiş butonu → Dialog (modal). PDF oluştururken **otomatik kaydet**; ayrıca sağ alttaki kare Kaydet butonu ile manuel kayıt. Listeden teklife tıklayınca tüm alanlar yüklenir. Tekil sil + Tümünü Sil.
+## Implemented (2026-02 — v2.0 — AtölyemCepte)
+**Çok-modüllü mimari + Lazer Kesim modülü (iter7 13/13 PASS):**
+- **Marka**: Uygulama adı **AtölyemCepte** olarak yeniden adlandırıldı (mixed-case). Slogan: "Cepteki Atölyen · Çok modüllü maliyet & teklif platformu". Browser title, header H1, footer, PDF başlığı, WhatsApp mesajı tümü güncellendi.
+- **Module Tabs**: Üst seviye sekme şeridi (`ModuleTabs.jsx`) — 4 modül: ✅ CNC Talaşlı, ✅ Lazer Kesim, 🔒 Kaynak (yakında), 🔒 Büküm (yakında). Aktif modül `localStorage["atolyemcepte_active_module_v1"]`'de saklanır.
+- **Generic mimari**: Tüm modüller aynı normalize edilmiş `result` şeklini üretir → ResultsPanel, PDF ve WhatsApp **modül-agnostik** çalışır. Sol giriş alanları modüle göre tamamen değişir; sağdaki maliyet özeti aynı kalır.
+- **Lazer Kesim Modülü** (`LaserInputs.jsx` + `calculateLaserQuote()`):
+  - **5 sac malzemesi**: Siyah/DKP (7.85), Paslanmaz 304/316 (7.93), Alüminyum (2.70), Galvaniz (7.85), Pirinç/Bakır (8.90 USD/kg). Pirinç/Bakır için **otomatik USD→TL** çevrimi (`settings.usdRate`, default 34) + UI'da hint.
+  - **UI Inputs**: Malzeme seçici, Parça Dış X/Y, Sac Kalınlığı (t), Toplam Kesim Yolu (L), Patlatma/Delme (P), Kesim Hızı (mm/dk).
+  - **Algoritma**: `Hacim = (X/10)·(Y/10)·(t/10)` → `Brüt Ağırlık (kg) = Hacim·ρ/1000` → `Malzeme = Ağırlık·KGFiyatı` → `Kesim Süresi = L/Hız` → `İşçilik = Süre·SaatlikÜcret/60 + P·PatlatmaSarfı`.
+  - **Lazer Tezgah Parkı** (`settings.laserMachines`): 3 default — Fiber 3kW (900₺/sa, 4500mm/dk), Fiber 6kW (1400, 7500), CO2 2kW (700, 2500). Admin'de ekle/sil/düzenle.
+- **Admin → Lazer Kesim Modülü sekmesi**: Patlatma birim maliyeti (₺/delme), Varsayılan Kesim Hızı (mm/dk), USD→TL kuru, Lazer Tezgah listesi.
+- **Quote History modül-aware**: Her teklif `moduleId` ile saklanır. Listeden tıklayınca uygun modüle geçer ve alanları geri yükler.
+- **Ortak özellikler (her iki modül)**: Müşteri/Proje, Fason/Ek İşlemler, Adet (batch setup ÷ qty), Kâr Marjı, KDV, PDF, WhatsApp, Geçmiş (auto-save on PDF).
 
 ## Backlog
-- P1: PDF'te Unicode TTF gömme (yerel Türkçe diakritik).
+- P1: Refactor — `CNCDashboard.jsx` (~590 satır) → `useCncModule`, `useLaserModule` hooks ve `quotePayload` builder helper'a böl (yeni modüller eklemeden önce).
+- P1: Kaynak (welding) modülünü aktive et — tel/elektrod tüketimi, gaz, ön/son ısıl işlem.
+- P1: Büküm (sheet bending) modülü — büküm sayısı, presfren süresi, kalıp ücreti.
+- P2: PDF'te Unicode TTF gömme (Türkçe diakritik).
 - P2: Gelişmiş mod durumunu localStorage'a persist etme.
-- P2: Bulut tabanlı teklif geçmişi (MongoDB), çoklu parça sepeti, tolerans/yüzey kalitesi çarpanları, para birimi seçici.
-- P2: Quote History delete butonu touch cihazlarda her zaman görünür yap (şu an hover-only).
-- P2: PDF'i çift tıklayınca iki kayıt oluşması — opsiyonel dedupe.
-- P3: "Hassas işleme uyarısı" rozeti (zorluk çarpanı ≥ 4).
+- P2: Tolerans & Yüzey Kalitesi çarpanları, çoklu para birimi UI seçici.
+- P2: Lazer kalınlığa-göre kesim hızı **tablosu** (malzeme × kalınlık → mm/dk) — şu an tek input.
+- P3: Bulut backend (MongoDB) + auth + çok-cihaz teklif senkronu (SaaS dönüşüm).
