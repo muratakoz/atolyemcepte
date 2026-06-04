@@ -51,6 +51,16 @@ Admin modal: Per-material price, Machine Hourly Rate, Base Machining Speed.
 - Mobile-responsive. Sonner toasts.
 - Tests: iter1 30/30 · iter2 30/30 · iter3 10/10 · iter4 15/15 · iter5 11/11 — 100% overall.
 
+## Refactored (2026-02 — v2.4 — Hafif Refactor)
+- **`CNCDashboard.jsx`**: 920 → 723 satır (−22%). Payload + snapshot + history-restore inline kodları (~250 satır) çıkarıldı.
+- **Yeni `/lib/quotePayloads.js`** (244 satır, pure functions):
+  - `buildQuotePayload(activeModule, ctx)` — PDF/WhatsApp için modül-aware payload
+  - `buildHistorySnapshot(activeModule, ctx)` — localStorage'a yazılacak hafif snapshot
+  - `restoreFromHistory(q, setters, defaults)` — geçmişten alanları geri yükle
+- Kullanılmayan importlar temizlendi (LASER_MATERIALS, PRINT3D_MATERIALS, CONSTRUCTION_SUBMODULES, subsByFolder).
+- Yeni modül ekleme için sadece **2 yerde değişiklik** gerekiyor artık: `calculate*` çağrısı (Dashboard useMemo) + `quotePayloads.js`'de branch.
+- Smoke test: 4 modülün tümü önceki fiyatları birebir koruyor (CNC 6901,34 · Lazer 617,57 · 3D 550,55 · İnşaat 68474,09). History save + restore çalışıyor.
+
 ## Implemented (2026-02 — v2.3 — İnşaat Ekstreleri + History Fix)
 **İnşaat modülü ileri özellikleri (iter10 — %95 geçti, ardından history bug düzeltildi):**
 - **👥 Ekip İşçilik Motoru** (toggle): `(Usta×UstaSaatlik + Çırak×ÇırakSaatlik) × Süre`. Toggle açıkken formül-bazlı işçiliği geçersiz kılar; canlı "Ekip Toplamı" tile.

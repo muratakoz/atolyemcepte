@@ -28,15 +28,14 @@ import {
   TOOL_KEYS,
   FASON_KEYS,
   FASON_TYPES,
-  LASER_MATERIALS,
-  PRINT3D_MATERIALS,
   PRINT3D_POST_KEYS,
 } from "../lib/cnc";
+import { calculateConstructionQuote } from "../lib/constructionModules";
 import {
-  calculateConstructionQuote,
-  CONSTRUCTION_SUBMODULES,
-  subsByFolder,
-} from "../lib/constructionModules";
+  buildQuotePayload,
+  buildHistorySnapshot,
+  restoreFromHistory,
+} from "../lib/quotePayloads";
 import { generateQuotePDF } from "../lib/pdf";
 import { buildWhatsAppMessage } from "../lib/whatsapp";
 import { saveQuote } from "../lib/quoteHistory";
@@ -299,150 +298,43 @@ export default function CNCDashboard() {
             Number(height) > 0 &&
             result.totalQuote > 0;
 
-  const quotePayload = () => {
-    if (activeModule === "laser") {
-      return {
-        moduleId: "laser",
-        customerName,
-        projectName,
-        length: laserState.pieceX,
-        width: laserState.pieceY,
-        height: laserState.thicknessMm,
-        material: LASER_MATERIALS[laserState.materialKey],
-        complexity: { label: "Lazer Kesim" },
-        result,
-        settings,
-        advancedMode: false,
-        selectedTools: {},
-        quantity,
-        postProcesses,
-        laserState,
-        secondaryOps,
-      };
-    }
-    if (activeModule === "print3d") {
-      const m = PRINT3D_MATERIALS[print3dState.materialKey];
-      return {
-        moduleId: "print3d",
-        customerName,
-        projectName,
-        length: print3dState.netVolumeCm3,
-        width: print3dState.supportVolumeCm3,
-        height: print3dState.printTimeHours,
-        material: m,
-        complexity: { label: m.technology },
-        result,
-        settings,
-        advancedMode: false,
-        selectedTools: {},
-        quantity,
-        postProcesses,
-        print3dState,
-        print3dPostOps,
-      };
-    }
-    if (activeModule === "construction") {
-      const sub = CONSTRUCTION_SUBMODULES[constructionState.subId];
-      return {
-        moduleId: "construction",
-        customerName,
-        projectName,
-        length: "",
-        width: "",
-        height: "",
-        material: { label: sub.label },
-        complexity: { label: sub.sub },
-        result,
-        settings,
-        advancedMode: false,
-        selectedTools: {},
-        quantity,
-        postProcesses,
-        constructionState,
-      };
-    }
-    return {
-      moduleId: "cnc",
-      customerName,
-      projectName,
-      length,
-      width,
-      height,
-      material: MATERIALS[materialKey],
-      complexity: COMPLEXITY[complexityKey],
-      result,
-      settings,
-      advancedMode,
-      selectedTools,
-      quantity,
-      postProcesses,
-    };
-  };
+  // Common context for payload/snapshot builders
+  const buildCtx = () => ({
+    customerName,
+    projectName,
+    result,
+    settings,
+    quantity,
+    postProcesses,
+    // CNC
+    length,
+    width,
+    height,
+    materialKey,
+    complexityKey,
+    advancedMode,
+    selectedTools,
+    coatingCost,
+    logisticsCost,
+    selectedMachineId,
+    // Laser
+    laserState,
+    secondaryOps,
+    selectedLaserMachineId,
+    // Print3D
+    print3dState,
+    print3dPostOps,
+    selectedPrint3dMachineId,
+    // Construction
+    constructionState,
+    consCrew,
+    consEquipment,
+    consLogistics,
+  });
 
-  const persistSnapshot = () => {
-    const baseSnap = {
-      moduleId: activeModule,
-      customerName,
-      projectName,
-      quantity: result.quantity,
-      postProcesses,
-      customerPrice: result.customerPrice,
-      totalOrderPrice: result.totalOrderPrice,
-      currency: settings.currency,
-    };
-    let snap;
-    if (activeModule === "laser") {
-      snap = {
-        ...baseSnap,
-        laserState,
-        secondaryOps,
-        materialKey: laserState.materialKey,
-        materialLabel: LASER_MATERIALS[laserState.materialKey].label,
-        selectedLaserMachineId,
-        length: laserState.pieceX,
-        width: laserState.pieceY,
-        height: laserState.thicknessMm,
-      };
-    } else if (activeModule === "print3d") {
-      snap = {
-        ...baseSnap,
-        print3dState,
-        print3dPostOps,
-        materialKey: print3dState.materialKey,
-        materialLabel: PRINT3D_MATERIALS[print3dState.materialKey].label,
-        selectedPrint3dMachineId,
-        length: print3dState.netVolumeCm3,
-        width: print3dState.supportVolumeCm3,
-        height: print3dState.printTimeHours,
-      };
-    } else if (activeModule === "construction") {
-      const sub = CONSTRUCTION_SUBMODULES[constructionState.subId];
-      snap = {
-        ...baseSnap,
-        constructionState,
-        consCrew,
-        consEquipment,
-        consLogistics,
-        materialLabel: sub.label,
-      };
-    } else {
-      snap = {
-        ...baseSnap,
-        length,
-        width,
-        height,
-        materialKey,
-        materialLabel: MATERIALS[materialKey].label,
-        complexityKey,
-        advancedMode,
-        selectedTools,
-        coatingCost,
-        logisticsCost,
-        selectedMachineId,
-      };
-    }
-    return saveQuote(snap);
-  };
+  const quotePayload = () => buildQuotePayload(activeModule, buildCtx());
+  const persistSnapshot = () =>
+    saveQuote(buildHistorySnapshot(activeModule, buildCtx()));
 
   const handleGeneratePDF = () => {
     if (!isValid) {
@@ -483,74 +375,42 @@ export default function CNCDashboard() {
     toast.success("Teklif geçmişe kaydedildi");
   };
 
-  const handlePickFromHistory = (q) => {
-    setCustomerName(q.customerName || "");
-    setProjectName(q.projectName || "");
-    if (q.moduleId === "laser") {
-      setActiveModule("laser");
-      if (q.laserState) setLaserState({ ...laserState, ...q.laserState });
-      if (q.selectedLaserMachineId)
-        setSelectedLaserMachineId(q.selectedLaserMachineId);
-      if (q.secondaryOps)
-        setSecondaryOps({
-          bending: { active: false, count: "", ...(q.secondaryOps.bending || {}) },
-          welding: { active: false, minutes: "", ...(q.secondaryOps.welding || {}) },
-        });
-    } else if (q.moduleId === "print3d") {
-      setActiveModule("print3d");
-      if (q.print3dState)
-        setPrint3dState({ ...print3dState, ...q.print3dState });
-      if (q.selectedPrint3dMachineId)
-        setSelectedPrint3dMachineId(q.selectedPrint3dMachineId);
-      if (q.print3dPostOps)
-        setPrint3dPostOps((prev) => {
-          const next = { ...prev };
-          PRINT3D_POST_KEYS.forEach((k) => {
-            next[k] = {
-              active: false,
-              count: "",
-              ...(q.print3dPostOps[k] || {}),
-            };
-          });
-          return next;
-        });
-    } else if (q.moduleId === "construction") {
-      setActiveModule("construction");
-      if (q.constructionState)
-        setConstructionState({
-          ...constructionState,
-          ...q.constructionState,
-          values: { ...constructionState.values, ...(q.constructionState.values || {}) },
-        });
-      if (q.consCrew) setConsCrew({ ...consCrew, ...q.consCrew });
-      if (q.consEquipment)
-        setConsEquipment({
-          vinc: { ...consEquipment.vinc, ...(q.consEquipment.vinc || {}) },
-          iskele: { ...consEquipment.iskele, ...(q.consEquipment.iskele || {}) },
-        });
-      if (q.consLogistics)
-        setConsLogistics({ ...consLogistics, ...q.consLogistics });
-    } else {
-      setActiveModule("cnc");
-      setLength(String(q.length ?? "100"));
-      setWidth(String(q.width ?? "80"));
-      setHeight(String(q.height ?? "40"));
-      if (q.materialKey && MATERIALS[q.materialKey]) setMaterialKey(q.materialKey);
-      if (q.complexityKey && COMPLEXITY[q.complexityKey])
-        setComplexityKey(q.complexityKey);
-      if (typeof q.advancedMode === "boolean") setAdvancedMode(q.advancedMode);
-      if (q.selectedTools)
-        setSelectedTools({ ...defaultTools, ...q.selectedTools });
-      if (q.coatingCost !== undefined)
-        setCoatingCost(String(q.coatingCost ?? ""));
-      if (q.logisticsCost !== undefined)
-        setLogisticsCost(String(q.logisticsCost ?? ""));
-      if (q.selectedMachineId) setSelectedMachineId(q.selectedMachineId);
-    }
-    if (q.quantity) setQuantity(String(q.quantity));
-    if (q.postProcesses)
-      setPostProcesses({ ...defaultPostProcesses, ...q.postProcesses });
-  };
+  const handlePickFromHistory = (q) =>
+    restoreFromHistory(
+      q,
+      {
+        setActiveModule,
+        setCustomerName,
+        setProjectName,
+        setQuantity,
+        setPostProcesses,
+        setLength,
+        setWidth,
+        setHeight,
+        setMaterialKey,
+        setComplexityKey,
+        setAdvancedMode,
+        setSelectedTools,
+        setCoatingCost,
+        setLogisticsCost,
+        setSelectedMachineId,
+        setLaserState,
+        setSecondaryOps,
+        setSelectedLaserMachineId,
+        setPrint3dState,
+        setPrint3dPostOps,
+        setSelectedPrint3dMachineId,
+        setConstructionState,
+        setConsCrew,
+        setConsEquipment,
+        setConsLogistics,
+      },
+      {
+        tools: defaultTools,
+        postProcesses: defaultPostProcesses,
+        print3dPostKeys: PRINT3D_POST_KEYS,
+      },
+    );
 
   return (
     <div className="cnc-bg min-h-screen">
