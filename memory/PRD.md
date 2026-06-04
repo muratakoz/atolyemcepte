@@ -51,9 +51,17 @@ Admin modal: Per-material price, Machine Hourly Rate, Base Machining Speed.
 - Mobile-responsive. Sonner toasts.
 - Tests: iter1 30/30 · iter2 30/30 · iter3 10/10 · iter4 15/15 · iter5 11/11 — 100% overall.
 
+## Implemented (2026-02 — v1.3)
+**4 Advanced Modules — fully wired & tested (iter6 9/9):**
+- **Makine Parkı (Machine Library)**: `DEFAULT_MACHINES` (4 hat). Header altındaki `MachineSelector` ile parça-spesifik tezgah seçimi; saatlik ücret işçilik hesabını sürer. Admin'de Tezgah Ekle/Sil/Düzenle (name + ₺/sa).
+- **Fason / Ek İşlemler**: 4 hizmet (Isıl İşlem, Eloksal, Galvaniz, Taşlama). Her biri toggle + mod (`perKg` veya `fixed`) + değer. perKg: `cost = weightKg × value`; fixed: `cost = value`. Admin'de varsayılan değerler düzenlenir (`fasonDefaults`).
+- **Batch Quantity (Adet İndirimi)**: `QuantityInput` (+/-/inline). Setup maliyeti adete bölünür → `setupCostPerUnit = setupCost / qty`. Sonuç kartında **Birim Fiyat** + (qty>1 ise) **Toplam Sipariş × N** vurgulu kutu. PDF ve WhatsApp her ikisini de gösterir.
+- **Teklif Geçmişi (Quote History)**: `localStorage["cnc_dashboard_quotes_v1"]` (son 100, newest-first). Header'da Geçmiş butonu → Dialog (modal). PDF oluştururken **otomatik kaydet**; ayrıca sağ alttaki kare Kaydet butonu ile manuel kayıt. Listeden teklife tıklayınca tüm alanlar yüklenir. Tekil sil + Tümünü Sil.
+
 ## Backlog
 - P1: PDF'te Unicode TTF gömme (yerel Türkçe diakritik).
 - P2: Gelişmiş mod durumunu localStorage'a persist etme.
-- P2: Teklif geçmişi (MongoDB), çoklu parça sepeti, tolerans/yüzey kalitesi çarpanları, para birimi seçici.
-- P2: Toast positioning offset (admin save sırasında header'a kısa süre bindirme gözlemlendi).
+- P2: Bulut tabanlı teklif geçmişi (MongoDB), çoklu parça sepeti, tolerans/yüzey kalitesi çarpanları, para birimi seçici.
+- P2: Quote History delete butonu touch cihazlarda her zaman görünür yap (şu an hover-only).
+- P2: PDF'i çift tıklayınca iki kayıt oluşması — opsiyonel dedupe.
 - P3: "Hassas işleme uyarısı" rozeti (zorluk çarpanı ≥ 4).
