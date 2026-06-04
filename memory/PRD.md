@@ -51,6 +51,30 @@ Admin modal: Per-material price, Machine Hourly Rate, Base Machining Speed.
 - Mobile-responsive. Sonner toasts.
 - Tests: iter1 30/30 · iter2 30/30 · iter3 10/10 · iter4 15/15 · iter5 11/11 — 100% overall.
 
+## Implemented (2026-02 — v2.1 — 3D Baskı Modülü)
+**3D Baskı modülü tamamlandı (iter8 14/14 PASS):**
+- **5 malzeme + 5 farklı fiyat birimi** (gerçek hayata yakın çevrim):
+  - Plastik/FDM PLA/ABS/PETG (ρ 1.25 · TL/kg, 650 ₺/kg)
+  - Karbon Fiber/Naylon (ρ 1.40 · USD/kg)
+  - SLA Standart Reçine (ρ 1.15 · USD/L → /1000/ρ ile gram fiyatına çevrilir)
+  - Titanyum Tozu DMLS (ρ 4.43 · USD/g)
+  - Paslanmaz Çelik Tozu SLM (ρ 8.00 · EUR/kg)
+- **Algoritma** (spec ile birebir): `Tüketim_g = (NetV + DestekV) · ρ` → `Malzeme = Tüketim_g · ₺/g` → `Makine = Saat · Elektrik/Yıpranma` → `+ PostOps (adet × sabit)`.
+- **3 Yazıcı park varsayılanı**: FDM Bambu/Prusa (25 ₺/sa), SLA Form 3 (45 ₺/sa), DMLS Metal (280 ₺/sa). Admin'de ekle/sil/düzenle.
+- **3 Post-Processing operasyonu** (adet × sabit fiyat): Tel Erozyon ile Kesme (80 ₺), Kumlama (40 ₺), Gerilim Giderme Isıl İşlemi (250 ₺). Hepsi admin'de düzenlenebilir.
+- **EUR kuru** ayarı (default 37 ₺) — paslanmaz toz vb. için.
+- **PDF & WhatsApp** modül-aware → "ATOLYEMCEPTE · 3D BASKI TEKLIFI" başlığı, spec satırları (Net Hacim, Destek, Toplam Tüketim, Baskı Süresi, Yazıcı, Adet) + Post-Processing alt-kalemler.
+- Quote History `print3d` moduleId saklar; geçmişten tıklayınca modül + tüm form alanları geri yüklenir.
+
+## Backlog
+- P0 — **İnşaat** modülü (4. sekme — şu an "Yakında" kilitli): m²/m³ bazlı malzeme + işçilik + ekipman + nakliye.
+- P1 — Refactor: `CNCDashboard.jsx` (~750+ satır) → `useCncModule`, `useLaserModule`, `usePrint3DModule` hooks; ortak `quotePayload` helper.
+- P1 — Currency precision standardı (g vs kg vs L için ondalık basamak kuralı).
+- P2 — PDF Unicode TTF gömme (Türkçe diakritik).
+- P2 — Gelişmiş mod durumunu localStorage'a persist.
+- P2 — Tolerans & Yüzey Kalitesi çarpanları (CNC).
+- P3 — Bulut backend (MongoDB) + auth + SaaS dönüşümü.
+
 ## Implemented (2026-02 — v2.0 — AtölyemCepte)
 **Çok-modüllü mimari + Lazer Kesim modülü (iter7 13/13 PASS):**
 - **Marka**: Uygulama adı **AtölyemCepte** olarak yeniden adlandırıldı (mixed-case). Slogan: "Cepteki Atölyen · Çok modüllü maliyet & teklif platformu". Browser title, header H1, footer, PDF başlığı, WhatsApp mesajı tümü güncellendi.
