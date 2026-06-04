@@ -7,6 +7,7 @@ import {
   FASON_KEYS,
 } from "./cnc";
 import { ensureRobotoFont, installRobotoFont } from "./pdfFonts";
+import { getTranslator } from "./i18n";
 
 const TR_MAP = {
   ç: "c", Ç: "C", ğ: "g", Ğ: "G", ı: "i", İ: "I",
@@ -18,6 +19,12 @@ const tr = (s) => {
   const str = String(s ?? "");
   if (unicodeFontActive) return str;
   return str.replace(/[çÇğĞıİöÖşŞüÜ]/g, (c) => TR_MAP[c] || c);
+};
+
+const POST_LABEL_KEYS = {
+  wireCut: "p3d.post.wireCut",
+  sandblast: "p3d.post.sandblast",
+  stressRelief: "p3d.post.stressRelief",
 };
 
 export async function generateQuotePDF({
@@ -33,12 +40,12 @@ export async function generateQuotePDF({
   advancedMode = false,
   moduleId = "cnc",
 }) {
+  const { t, lang } = getTranslator();
   const isLaser = moduleId === "laser" || result.moduleId === "laser";
   const isPrint3D = moduleId === "print3d" || result.moduleId === "print3d";
   const isCons = moduleId === "construction" || result.moduleId === "construction";
   const doc = new jsPDF({ unit: "mm", format: "a4" });
 
-  // Unicode font yükle (sessizce fallback'e düşer)
   let robotoActive = false;
   try {
     const fonts = await ensureRobotoFont();
@@ -47,13 +54,16 @@ export async function generateQuotePDF({
     robotoActive = false;
   }
   unicodeFontActive = robotoActive;
-  const FONT = robotoActive ? "Roboto" : FONT;
+  const FONT = robotoActive ? "Roboto" : "helvetica";
+
+  const localeMap = { tr: "tr-TR", en: "en-US", de: "de-DE", ru: "ru-RU" };
+  const locale = localeMap[lang] || "tr-TR";
 
   const pageW = doc.internal.pageSize.getWidth();
   const now = new Date();
-  const dateStr = now.toLocaleDateString("tr-TR");
-  const timeStr = now.toLocaleTimeString("tr-TR");
-  const quoteId = `CNC-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}-${String(now.getHours()).padStart(2, "0")}${String(now.getMinutes()).padStart(2, "0")}`;
+  const dateStr = now.toLocaleDateString(locale);
+  const timeStr = now.toLocaleTimeString(locale);
+  const quoteId = `${(moduleId || "CNC").toUpperCase()}-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}-${String(now.getHours()).padStart(2, "0")}${String(now.getMinutes()).padStart(2, "0")}`;
   const c = settings.currency;
   const qty = Math.max(Number(result.quantity) || 1, 1);
   const isBatch = qty > 1;
@@ -69,12 +79,12 @@ export async function generateQuotePDF({
   doc.setFontSize(20);
   doc.text(
     isLaser
-      ? "ATÖLYEMCEPTE · LAZER KESİM TEKLİFİ"
+      ? tr(t("pdf.title.laser"))
       : isPrint3D
-        ? "ATÖLYEMCEPTE · 3D BASKI TEKLİFİ"
+        ? tr(t("pdf.title.print3d"))
         : isCons
-          ? "ATÖLYEMCEPTE · İNŞAAT TEKLİFİ"
-          : "ATÖLYEMCEPTE · CNC TEKLİF FORMU",
+          ? tr(t("pdf.title.cons"))
+          : tr(t("pdf.title.cnc")),
     15,
     18,
   );
@@ -82,12 +92,12 @@ export async function generateQuotePDF({
   doc.setFontSize(9);
   doc.setFont(FONT, "normal");
   doc.setTextColor(148, 163, 184);
-  doc.text(`Teklif No: ${quoteId}`, pageW - 15, 14, { align: "right" });
-  doc.text(`Tarih: ${dateStr} ${timeStr}`, pageW - 15, 20, { align: "right" });
+  doc.text(`${tr(t("pdf.quoteNo"))}: ${quoteId}`, pageW - 15, 14, { align: "right" });
+  doc.text(`${tr(t("pdf.date"))}: ${dateStr} ${timeStr}`, pageW - 15, 20, { align: "right" });
   if (advancedMode) {
     doc.setTextColor(249, 115, 22);
     doc.setFont(FONT, "bold");
-    doc.text("GELISMIS MOD", pageW - 15, 26, { align: "right" });
+    doc.text(tr(t("pdf.advanced")), pageW - 15, 26, { align: "right" });
   }
 
   let y = 42;
@@ -98,7 +108,7 @@ export async function generateQuotePDF({
     doc.setFont(FONT, "bold");
     doc.setFontSize(9);
     if (customerName) {
-      doc.text("MUSTERI", 20, y + 7);
+      doc.text(tr(t("pdf.customer")), 20, y + 7);
       doc.setFont(FONT, "normal");
       doc.setTextColor(15, 23, 42);
       doc.setFontSize(11);
@@ -108,7 +118,7 @@ export async function generateQuotePDF({
       doc.setFont(FONT, "bold");
       doc.setFontSize(9);
       doc.setTextColor(71, 85, 105);
-      doc.text("PROJE / PARCA", pageW / 2 + 5, y + 7);
+      doc.text(tr(t("pdf.project")), pageW / 2 + 5, y + 7);
       doc.setFont(FONT, "normal");
       doc.setTextColor(15, 23, 42);
       doc.setFontSize(11);
@@ -121,76 +131,70 @@ export async function generateQuotePDF({
   doc.setTextColor(30, 41, 59);
   doc.setFont(FONT, "bold");
   doc.setFontSize(12);
-  doc.text("PARCA OZELLIKLERI", 15, y);
+  doc.text(tr(t("pdf.partSpecs")), 15, y);
   doc.setDrawColor(226, 232, 240);
   doc.line(15, y + 1.5, pageW - 15, y + 1.5);
   y += 8;
   doc.setFont(FONT, "normal");
   doc.setFontSize(10);
-  // For construction, render material breakdown as separate table later
+
   const specs = isCons
     ? [
-        ["Modul", tr(material.label)],
-        ["Alt Sektor", tr(complexity.label)],
-        ["Adet (Tekrar)", `${qty}`],
+        [t("pdf.spec.module"), tr(material.label)],
+        [t("pdf.spec.subSector"), tr(complexity.label)],
+        [t("pdf.spec.count"), `${qty}`],
       ]
     : isLaser
     ? [
-        ["Malzeme", tr(material.label)],
-        ["Sac Kalinligi (t)", `${formatNumber(Number(result.laserThickness), 2)} mm`],
+        [t("pdf.spec.material"), tr(material.label)],
+        [t("pdf.spec.thickness"), `${formatNumber(Number(result.laserThickness), 2)} mm`],
         [
-          "Parca Olcusu (XxY)",
+          t("pdf.spec.pieceSize"),
           `${formatNumber(Number(result.laserPieceX), 2)} x ${formatNumber(Number(result.laserPieceY), 2)} mm`,
         ],
-        ["Brut Plaka Hacmi", `${formatNumber(result.volumeCm3, 2)} cm3`],
-        ["Brut Agirlik", `${formatNumber(result.weightKg, 3)} kg`],
-        ["Kesim Yolu (L)", `${formatNumber(result.laserCutLength, 0)} mm`],
-        ["Kesim Hizi", `${formatNumber(result.laserCuttingSpeed, 0)} mm/dk`],
-        ["Patlatma (P)", `${result.laserPiercings} adet`],
-        ["Kesim Suresi", `${formatNumber(result.machiningTimeMin, 2)} dk`],
-        ["Tezgah", tr(result.machine?.name || "-")],
-        ["Saatlik Ucret", `${formatNumber(result.hourlyRate, 0)} ${c}/sa`],
-        ["Uretim Adedi", `${qty} adet`],
+        [t("pdf.spec.grossVolume"), `${formatNumber(result.volumeCm3, 2)} cm³`],
+        [t("pdf.spec.grossWeight"), `${formatNumber(result.weightKg, 3)} kg`],
+        [t("pdf.spec.cutPath"), `${formatNumber(result.laserCutLength, 0)} mm`],
+        [t("pdf.spec.cutSpeed"), `${formatNumber(result.laserCuttingSpeed, 0)} mm/dk`],
+        [t("pdf.spec.piercings"), `${result.laserPiercings} ${tr(t("laser.piercings.unit"))}`],
+        [t("pdf.spec.cutTime"), `${formatNumber(result.machiningTimeMin, 2)} dk`],
+        [t("pdf.spec.machine"), tr(result.machine?.name || "-")],
+        [t("pdf.spec.hourly"), `${formatNumber(result.hourlyRate, 0)} ${c}/sa`],
+        [t("pdf.spec.qty"), `${qty}`],
       ]
     : isPrint3D
       ? [
-          ["Malzeme", tr(material.label)],
-          ["Teknoloji", tr(result.print3dTechnology || "-")],
-          ["Net Parca Hacmi", `${formatNumber(result.print3dNetVolume, 2)} cm3`],
-          [
-            "Destek Hacmi",
-            `${formatNumber(result.print3dSupportVolume, 2)} cm3`,
-          ],
-          ["Toplam Hacim", `${formatNumber(result.volumeCm3, 2)} cm3`],
-          ["Toplam Tuketim", `${formatNumber(result.print3dTotalGrams, 2)} g`],
-          ["Baski Suresi", `${formatNumber(result.print3dPrintHours, 2)} saat`],
-          ["Yazici", tr(result.machine?.name || "-")],
-          [
-            "Saatlik (Elektrik/Yipranma)",
-            `${formatNumber(result.hourlyRate, 0)} ${c}/sa`,
-          ],
-          ["Uretim Adedi", `${qty} adet`],
+          [t("pdf.spec.material"), tr(material.label)],
+          [t("pdf.spec.tech"), tr(result.print3dTechnology || "-")],
+          [t("pdf.spec.netVol"), `${formatNumber(result.print3dNetVolume, 2)} cm³`],
+          [t("pdf.spec.supportVol"), `${formatNumber(result.print3dSupportVolume, 2)} cm³`],
+          [t("pdf.spec.totalVol"), `${formatNumber(result.volumeCm3, 2)} cm³`],
+          [t("pdf.spec.totalCons"), `${formatNumber(result.print3dTotalGrams, 2)} g`],
+          [t("pdf.spec.printTime"), `${formatNumber(result.print3dPrintHours, 2)} h`],
+          [t("pdf.spec.printer"), tr(result.machine?.name || "-")],
+          [t("pdf.spec.amortHourly"), `${formatNumber(result.hourlyRate, 0)} ${c}/h`],
+          [t("pdf.spec.qty"), `${qty}`],
         ]
       : [
-          ["Malzeme", tr(material.label)],
-          ["Karmasiklik", tr(complexity.label)],
+          [t("pdf.spec.material"), tr(material.label)],
+          [t("pdf.spec.complexity"), tr(complexity.label)],
           [
-            "Olculer (LxWxH)",
+            t("pdf.spec.dims"),
             `${formatNumber(Number(length), 2)} x ${formatNumber(Number(width), 2)} x ${formatNumber(Number(height), 2)} mm`,
           ],
-          ["Hacim", `${formatNumber(result.volumeCm3, 2)} cm3`],
-          ["Agirlik", `${formatNumber(result.weightKg, 3)} kg`],
-          ["Isleme Suresi (parca)", `${formatNumber(result.machiningTimeMin, 2)} dk`],
-          ["Tezgah", tr(result.machine?.name || "-")],
-          ["Saatlik Ucret", `${formatNumber(result.hourlyRate, 0)} ${c}/sa`],
-          ["Uretim Adedi", `${qty} adet`],
+          [t("pdf.spec.volume"), `${formatNumber(result.volumeCm3, 2)} cm³`],
+          [t("pdf.spec.weight"), `${formatNumber(result.weightKg, 3)} kg`],
+          [t("pdf.spec.machTime"), `${formatNumber(result.machiningTimeMin, 2)} dk`],
+          [t("pdf.spec.machine"), tr(result.machine?.name || "-")],
+          [t("pdf.spec.hourly"), `${formatNumber(result.hourlyRate, 0)} ${c}/sa`],
+          [t("pdf.spec.qty"), `${qty}`],
         ];
   specs.forEach(([k, v]) => {
     doc.setTextColor(100, 116, 139);
-    doc.text(k, 15, y);
+    doc.text(tr(k), 15, y);
     doc.setTextColor(15, 23, 42);
     doc.setFont(FONT, "bold");
-    doc.text(v, 85, y);
+    doc.text(tr(v), 85, y);
     doc.setFont(FONT, "normal");
     y += 6;
   });
@@ -200,7 +204,7 @@ export async function generateQuotePDF({
   doc.setFont(FONT, "bold");
   doc.setFontSize(12);
   doc.setTextColor(30, 41, 59);
-  doc.text(advancedMode ? "GERCEK MALIYET -> MUSTERI TEKLIFI" : "MALIYET -> SATIS FIYATI", 15, y);
+  doc.text(tr(advancedMode ? t("pdf.headline.adv") : t("pdf.headline")), 15, y);
   doc.line(15, y + 1.5, pageW - 15, y + 1.5);
   y += 8;
 
@@ -208,21 +212,20 @@ export async function generateQuotePDF({
     doc.setFont(FONT, bold ? "bold" : "normal");
     doc.setFontSize(bold ? 10.5 : 10);
     doc.setTextColor(bold ? 15 : 100, bold ? 23 : 116, bold ? 42 : 139);
-    doc.text(k, 15, y);
+    doc.text(tr(k), 15, y);
     doc.setTextColor(15, 23, 42);
     doc.setFont(FONT, "bold");
-    doc.text(v, pageW - 15, y, { align: "right" });
+    doc.text(tr(v), pageW - 15, y, { align: "right" });
     doc.setFont(FONT, "normal");
     y += 6;
   };
 
   if (!isCons) {
-    line("Hammadde", `${formatNumber(result.rawMaterialCost, 2)} ${c}`);
-    line(`Hurda Payi (%${result.scrapPct})`, `${formatNumber(result.scrapCost, 2)} ${c}`);
+    line(t("pdf.row.raw"), `${formatNumber(result.rawMaterialCost, 2)} ${c}`);
+    line(`${t("pdf.row.scrap")} (%${result.scrapPct})`, `${formatNumber(result.scrapCost, 2)} ${c}`);
   }
   if (isCons) {
-    // Construction: list each material row separately
-    line("HAM MALZEME LISTESI", "", true);
+    line(t("pdf.row.rawList"), "", true);
     const mats = result.constructionMaterials || [];
     mats.forEach((m) => {
       line(
@@ -231,54 +234,50 @@ export async function generateQuotePDF({
       );
     });
     if (result.rawMaterialCost > 0) {
-      line("Hammadde Toplam", `${formatNumber(result.rawMaterialCost, 2)} ${c}`);
+      line(t("pdf.row.rawTotal"), `${formatNumber(result.rawMaterialCost, 2)} ${c}`);
     }
     line(
-      `Hurda/Fire Payi (%${result.scrapPct})`,
+      `${t("pdf.row.scrapFire")} (%${result.scrapPct})`,
       `${formatNumber(result.scrapCost, 2)} ${c}`,
     );
     line(
-      `Isçilik (${tr(result.constructionLaborDetails || "Usta")})`,
+      `${t("pdf.row.labor")} (${tr(result.constructionLaborDetails || "Usta")})`,
       `${formatNumber(result.machiningCost, 2)} ${c}`,
     );
     if (result.equipmentCost > 0) {
-      line("Ekipman Gideri", `${formatNumber(result.equipmentCost, 2)} ${c}`);
+      line(t("pdf.row.equipment"), `${formatNumber(result.equipmentCost, 2)} ${c}`);
       (result.equipmentBreakdown || []).forEach((e) => {
         line(`  - ${tr(e.label)}`, `${formatNumber(e.cost, 2)} ${c}`);
       });
     }
     if (result.consLogisticsCost > 0) {
       line(
-        `Nakliye (${tr(result.consLogisticsDetails || "")})`,
+        `${t("pdf.row.transport")} (${tr(result.consLogisticsDetails || "")})`,
         `${formatNumber(result.consLogisticsCost, 2)} ${c}`,
       );
     }
   } else {
     line(
       advancedMode
-        ? `Iscilik (${formatNumber(result.minuteRate, 2)} ${c}/dk)`
+        ? `${t("pdf.row.labor")} (${formatNumber(result.minuteRate, 2)} ${c}/dk)`
         : isLaser
-          ? `Iscilik (kesim ${formatNumber(result.machiningTimeMin, 2)} dk @ ${formatNumber(result.hourlyRate, 0)} ${c}/sa)`
+          ? `${t("pdf.row.laborMachining")} ${formatNumber(result.machiningTimeMin, 2)} dk @ ${formatNumber(result.hourlyRate, 0)} ${c}/sa)`
           : isPrint3D
-            ? `Yazici Amortismani (${formatNumber(result.print3dPrintHours, 2)} sa @ ${formatNumber(result.hourlyRate, 0)} ${c}/sa)`
-            : "Iscilik",
+            ? `${t("pdf.row.printerAmort")} (${formatNumber(result.print3dPrintHours, 2)} h @ ${formatNumber(result.hourlyRate, 0)} ${c}/h)`
+            : t("pdf.row.labor"),
       `${formatNumber(isPrint3D ? result.print3dMachineCost : result.machiningCost, 2)} ${c}`,
     );
   }
   if (isPrint3D && result.print3dPostOpsCost > 0) {
     line(
-      "Post-Processing (adet bazli)",
+      t("pdf.row.post"),
       `${formatNumber(result.print3dPostOpsCost, 2)} ${c}`,
     );
     Object.entries(result.print3dPostBreakdown || {}).forEach(([k, v]) => {
       if (v.active && v.cost > 0) {
-        const labels = {
-          wireCut: "Tel Erozyon ile Kesme",
-          sandblast: "Kumlama",
-          stressRelief: "Gerilim Giderme Isil Islemi",
-        };
+        const label = t(POST_LABEL_KEYS[k] || k, k);
         line(
-          `  - ${labels[k] || k} (${v.count} adet x ${formatNumber(v.unitPrice, 2)} ${c})`,
+          `  - ${label} (${v.count} × ${formatNumber(v.unitPrice, 2)} ${c})`,
           `${formatNumber(v.cost, 2)} ${c}`,
         );
       }
@@ -286,36 +285,34 @@ export async function generateQuotePDF({
   }
   if (isLaser && result.laserPiercingCostTotal > 0) {
     line(
-      `  - Patlatma (${result.laserPiercings} x ${formatNumber(result.laserPiercingCostPer, 2)} ${c})`,
+      `  - ${t("pdf.row.piercing")} (${result.laserPiercings} × ${formatNumber(result.laserPiercingCostPer, 2)} ${c})`,
       `${formatNumber(result.laserPiercingCostTotal, 2)} ${c}`,
     );
   }
   if (isLaser && result.laserBendingActive && result.laserBendingCost > 0) {
     line(
-      `  - Abkant Bukum (${result.laserBendCount} vurus x ${formatNumber(result.laserBendCostPer, 2)} ${c})`,
+      `  - ${t("pdf.row.bending")} (${result.laserBendCount} × ${formatNumber(result.laserBendCostPer, 2)} ${c})`,
       `${formatNumber(result.laserBendingCost, 2)} ${c}`,
     );
   }
   if (isLaser && result.laserWeldingActive && result.laserWeldingCost > 0) {
     line(
-      `  - Kaynak Isciligi (${formatNumber(result.laserWeldMinutes, 0)} dk @ ${formatNumber(result.laserWelderHourly, 0)} ${c}/sa)`,
+      `  - ${t("pdf.row.welding")} (${formatNumber(result.laserWeldMinutes, 0)} dk @ ${formatNumber(result.laserWelderHourly, 0)} ${c}/sa)`,
       `${formatNumber(result.laserWeldingCost, 2)} ${c}`,
     );
   }
 
-  // Setup
   if (result.setupCostTotal > 0) {
     line(
       isBatch
-        ? `Setup / Program (${formatNumber(result.setupCostTotal, 2)} ${c} / ${qty})`
-        : "Setup / Programlama",
+        ? `${t("pdf.row.setup")} (${formatNumber(result.setupCostTotal, 2)} ${c} / ${qty})`
+        : t("pdf.row.setup.simple"),
       `${formatNumber(result.setupCostPerUnit, 2)} ${c}`,
     );
   }
 
-  // Fason
   if (result.fasonCost > 0) {
-    line("Fason / Ek Islemler", `${formatNumber(result.fasonCost, 2)} ${c}`);
+    line(t("pdf.row.fason"), `${formatNumber(result.fasonCost, 2)} ${c}`);
     FASON_KEYS.forEach((k) => {
       const f = result.fasonBreakdown?.[k];
       if (f?.active) {
@@ -329,49 +326,47 @@ export async function generateQuotePDF({
 
   if (advancedMode) {
     if (result.toolingCost > 0) {
-      line("Takim Asinmasi", `${formatNumber(result.toolingCost, 2)} ${c}`);
+      line(t("pdf.row.tooling"), `${formatNumber(result.toolingCost, 2)} ${c}`);
       TOOL_KEYS.forEach((k) => {
-        const t = result.toolingBreakdown[k];
-        if (t?.active) {
+        const tt = result.toolingBreakdown[k];
+        if (tt?.active) {
           line(
             `  - ${tr(TOOL_TYPES[k].label)}`,
-            `${formatNumber(t.perPartCost, 2)} ${c}`,
+            `${formatNumber(tt.perPartCost, 2)} ${c}`,
           );
         }
       });
     }
     if (result.postProcessingCost > 0) {
-      line("Ek Maliyetler", `${formatNumber(result.postProcessingCost, 2)} ${c}`);
+      line(t("pdf.row.extras"), `${formatNumber(result.postProcessingCost, 2)} ${c}`);
       if (result.coatingCost > 0)
-        line("  - Kaplama / Boya", `${formatNumber(result.coatingCost, 2)} ${c}`);
+        line(`  - ${t("pdf.row.coating")}`, `${formatNumber(result.coatingCost, 2)} ${c}`);
       if (result.logisticsCost > 0)
-        line("  - Lojistik / Paketleme", `${formatNumber(result.logisticsCost, 2)} ${c}`);
+        line(`  - ${t("pdf.row.logisticsPack")}`, `${formatNumber(result.logisticsCost, 2)} ${c}`);
     }
   }
 
-  // Separator
   doc.setDrawColor(203, 213, 225);
   doc.line(15, y - 2, pageW - 15, y - 2);
   y += 2;
 
   line(
-    advancedMode ? "URETIM MALIYETI (parca)" : "TOPLAM MALIYET (parca)",
+    advancedMode ? t("pdf.row.productionTotal") : t("pdf.row.totalCost"),
     `${formatNumber(result.productionCost, 2)} ${c}`,
     true,
   );
   doc.setTextColor(249, 115, 22);
   line(
-    `Kar Marji (%${result.profitMarginPct})`,
+    `${t("pdf.row.profit")} (%${result.profitMarginPct})`,
     `+ ${formatNumber(result.profitAmount, 2)} ${c}`,
   );
   if (advancedMode && result.taxAmount > 0) {
     line(
-      `Vergi / KDV (%${result.taxRatePct})`,
+      `${t("pdf.row.vat")} (%${result.taxRatePct})`,
       `+ ${formatNumber(result.taxAmount, 2)} ${c}`,
     );
   }
 
-  // Customer price box
   y += 4;
   const boxH = isBatch ? 36 : 26;
   doc.setFillColor(15, 23, 42);
@@ -384,11 +379,13 @@ export async function generateQuotePDF({
   doc.setFontSize(9);
   doc.setFont(FONT, "bold");
   doc.text(
-    isBatch
-      ? "BIRIM TEKLIF FIYATI"
-      : advancedMode
-        ? "MUSTERI TEKLIF FIYATI (KDV Dahil)"
-        : "SATIS FIYATI (TEKLIF)",
+    tr(
+      isBatch
+        ? t("pdf.box.unitQuote")
+        : advancedMode
+          ? t("pdf.box.advCustomer")
+          : t("pdf.box.sale"),
+    ),
     22,
     y + 10,
   );
@@ -407,7 +404,7 @@ export async function generateQuotePDF({
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(9);
     doc.setFont(FONT, "bold");
-    doc.text(`TOPLAM SIPARIS x ${qty}`, 22, y + 28);
+    doc.text(`${tr(t("pdf.box.totalOrder"))} × ${qty}`, 22, y + 28);
 
     doc.setTextColor(251, 146, 60);
     doc.setFontSize(20);
@@ -423,7 +420,7 @@ export async function generateQuotePDF({
   doc.setFontSize(8);
   doc.setFont(FONT, "normal");
   doc.text(
-    "Bu teklif AtolyemCepte CNC Teklif Panosu tarafindan otomatik olarak olusturulmustur. Fiyatlar tahmini olup nihai teklif degildir.",
+    tr(t("pdf.footer")),
     pageW / 2,
     285,
     { align: "center", maxWidth: pageW - 30 },

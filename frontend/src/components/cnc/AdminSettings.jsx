@@ -45,10 +45,12 @@ import {
   FASON_KEYS,
   FASON_MODES,
 } from "../../lib/cnc";
+import { useI18n } from "../../lib/i18n";
 import { toast } from "sonner";
 
 export default function AdminSettings({ open, onOpenChange, settings, onSave }) {
   const [local, setLocal] = useState(settings);
+  const { t } = useI18n();
 
   useEffect(() => {
     if (open) setLocal(settings);
@@ -74,16 +76,16 @@ export default function AdminSettings({ open, onOpenChange, settings, onSave }) 
 
   const handleSave = () => {
     onSave(local);
-    toast.success("Ayarlar kaydedildi", {
-      description: "Yeni değerler anlık hesaplamaya uygulandı.",
+    toast.success(t("admin.toast.saved"), {
+      description: t("admin.toast.savedDesc"),
     });
     onOpenChange(false);
   };
 
   const handleReset = () => {
     setLocal({ ...DEFAULT_SETTINGS });
-    toast.info("Varsayılan değerler yüklendi", {
-      description: "Kaydetmek için 'Kaydet' butonuna basın.",
+    toast.info(t("admin.toast.reset"), {
+      description: t("admin.toast.resetDesc"),
     });
   };
 
@@ -100,11 +102,10 @@ export default function AdminSettings({ open, onOpenChange, settings, onSave }) 
             </div>
             <div>
               <DialogTitle className="text-xl font-bold text-slate-50">
-                Yönetici Ayarları
+                {t("admin.title")}
               </DialogTitle>
               <DialogDescription className="text-xs text-slate-500">
-                Fiyat, tezgah ücreti, vergi ve takım kütüphanesi — tarayıcı
-                belleğinde saklanır.
+                {t("admin.subtitle")}
               </DialogDescription>
             </div>
           </div>
@@ -116,7 +117,7 @@ export default function AdminSettings({ open, onOpenChange, settings, onSave }) 
             <div className="mb-3 flex items-center gap-2">
               <Coins className="h-4 w-4 text-sky-400" />
               <h3 className="text-sm font-bold uppercase tracking-wider text-slate-200">
-                Malzeme Fiyatları
+                {t("admin.section.material")}
               </h3>
               <span className="ml-auto label-tech text-[0.6rem]">₺ / kg</span>
             </div>
@@ -182,14 +183,14 @@ export default function AdminSettings({ open, onOpenChange, settings, onSave }) 
             <div className="mb-3 flex items-center gap-2">
               <Gauge className="h-4 w-4 text-orange-400" />
               <h3 className="text-sm font-bold uppercase tracking-wider text-slate-200">
-                Tezgah Parametreleri
+                {t("admin.section.machine")}
               </h3>
             </div>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <NumberField
                 id="hourly-rate"
-                label="Saatlik Ücret (Basit Mod)"
-                hint="₺ / saat — basit modda kullanılır"
+                label={t("admin.hourly")}
+                hint={t("admin.hourly.hint")}
                 suffix="₺/sa"
                 value={local.machineHourlyRate}
                 onChange={(v) =>
@@ -199,8 +200,8 @@ export default function AdminSettings({ open, onOpenChange, settings, onSave }) 
               />
               <NumberField
                 id="minute-rate"
-                label="Dakika Maliyeti (Gelişmiş)"
-                hint="₺ / dk — elektrik+kira+personel dahil"
+                label={t("admin.minute")}
+                hint={t("admin.minute.hint")}
                 suffix="₺/dk"
                 value={local.machineMinuteRate}
                 onChange={(v) =>
@@ -211,8 +212,8 @@ export default function AdminSettings({ open, onOpenChange, settings, onSave }) 
               />
               <NumberField
                 id="base-speed"
-                label="Temel İşleme Hızı"
-                hint="Makineye özel ayar (1.0 standart)"
+                label={t("admin.baseSpeed")}
+                hint={t("admin.baseSpeed.hint")}
                 suffix="×"
                 step="0.1"
                 min="0.1"
@@ -232,14 +233,14 @@ export default function AdminSettings({ open, onOpenChange, settings, onSave }) 
             <div className="mb-3 flex items-center gap-2">
               <TrendingUp className="h-4 w-4 text-orange-400" />
               <h3 className="text-sm font-bold uppercase tracking-wider text-slate-200">
-                Ticari Ayarlar
+                {t("admin.section.commercial")}
               </h3>
             </div>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <NumberField
                 id="profit-margin"
-                label="Kâr Marjı"
-                hint="Maliyete eklenecek %"
+                label={t("admin.profit")}
+                hint={t("admin.profit.hint")}
                 suffix="%"
                 value={local.profitMarginPct}
                 onChange={(v) =>
@@ -250,8 +251,8 @@ export default function AdminSettings({ open, onOpenChange, settings, onSave }) 
               />
               <NumberField
                 id="scrap-pct"
-                label="Hurda / Fire Payı"
-                hint="Malzeme maliyetine eklenecek %"
+                label={t("admin.scrap")}
+                hint={t("admin.scrap.hint")}
                 suffix="%"
                 value={local.scrapPct}
                 onChange={(v) => setLocal((s) => ({ ...s, scrapPct: v }))}
@@ -259,8 +260,8 @@ export default function AdminSettings({ open, onOpenChange, settings, onSave }) 
               />
               <NumberField
                 id="tax-rate"
-                label="Vergi Oranı (KDV)"
-                hint="Sadece gelişmiş modda uygulanır"
+                label={t("admin.tax")}
+                hint={t("admin.tax.hint")}
                 suffix="%"
                 icon={Receipt}
                 value={local.taxRatePct}
@@ -277,7 +278,7 @@ export default function AdminSettings({ open, onOpenChange, settings, onSave }) 
             <div className="mb-3 flex items-center gap-2">
               <Factory className="h-4 w-4 text-orange-400" />
               <h3 className="text-sm font-bold uppercase tracking-wider text-slate-200">
-                Makine Parkı
+                {t("admin.section.machinePark")}
               </h3>
               <Button
                 type="button"
@@ -300,7 +301,7 @@ export default function AdminSettings({ open, onOpenChange, settings, onSave }) 
                 data-testid="add-machine-btn"
               >
                 <Plus className="mr-1 h-3.5 w-3.5" />
-                Tezgah Ekle
+                {t("admin.addMachine")}
               </Button>
             </div>
             <div className="space-y-2">
@@ -374,14 +375,14 @@ export default function AdminSettings({ open, onOpenChange, settings, onSave }) 
             <div className="mb-3 flex items-center gap-2">
               <Boxes className="h-4 w-4 text-orange-400" />
               <h3 className="text-sm font-bold uppercase tracking-wider text-slate-200">
-                Setup & Fason Varsayılanları
+                {t("admin.section.setupFason")}
               </h3>
             </div>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <NumberField
                 id="setup-cost"
-                label="Setup / Programlama Maliyeti"
-                hint="Adetlere bölünür (Batch İndirimi)"
+                label={t("admin.setupCost")}
+                hint={t("admin.setupCost.hint")}
                 suffix="₺"
                 icon={Boxes}
                 value={local.setupCost}
@@ -393,18 +394,18 @@ export default function AdminSettings({ open, onOpenChange, settings, onSave }) 
                 <div className="flex items-center gap-2">
                   <FlaskConical className="h-3.5 w-3.5 text-sky-400" />
                   <Label className="text-xs font-semibold text-slate-200">
-                    Fason Varsayılanları
+                    {t("admin.fasonDefaults")}
                   </Label>
                 </div>
                 <p className="mt-0.5 mb-3 font-mono text-[10px] text-slate-500">
-                  Sayfa açıldığında ön-yüklenen değerler
+                  {t("admin.fasonDefaults.hint")}
                 </p>
                 <div className="space-y-2">
                   {FASON_KEYS.map((k) => {
-                    const t = FASON_TYPES[k];
+                    const ft = FASON_TYPES[k];
                     const cfg = local.fasonDefaults?.[k] || {
-                      mode: t.defaultMode,
-                      value: t.defaultValue,
+                      mode: ft.defaultMode,
+                      value: ft.defaultValue,
                     };
                     return (
                       <div
@@ -413,7 +414,7 @@ export default function AdminSettings({ open, onOpenChange, settings, onSave }) 
                         data-testid={`fason-default-row-${k}`}
                       >
                         <span className="col-span-5 truncate text-[11px] font-semibold text-slate-300">
-                          {t.label}
+                          {ft.label}
                         </span>
                         <div className="col-span-4">
                           <Select
@@ -482,7 +483,7 @@ export default function AdminSettings({ open, onOpenChange, settings, onSave }) 
             <div className="mb-3 flex items-center gap-2">
               <FlaskConical className="h-4 w-4 text-sky-400" />
               <h3 className="text-sm font-bold uppercase tracking-wider text-slate-200">
-                Lazer Kesim Modülü
+                {t("admin.section.laser")}
               </h3>
               <Button
                 type="button"
@@ -506,15 +507,15 @@ export default function AdminSettings({ open, onOpenChange, settings, onSave }) 
                 data-testid="add-laser-machine-btn"
               >
                 <Plus className="mr-1 h-3.5 w-3.5" />
-                Lazer Ekle
+                {t("admin.addLaser")}
               </Button>
             </div>
 
             <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
               <NumberField
                 id="laser-piercing-cost"
-                label="Patlatma Birim Maliyeti"
-                hint="Her delme için lens/sarf bedeli"
+                label={t("admin.laser.piercing")}
+                hint={t("admin.laser.piercing.hint")}
                 suffix="₺/delme"
                 value={local.laserPiercingCost}
                 onChange={(v) =>
@@ -524,8 +525,8 @@ export default function AdminSettings({ open, onOpenChange, settings, onSave }) 
               />
               <NumberField
                 id="laser-default-speed"
-                label="Varsayılan Kesim Hızı"
-                hint="Form ön-yüklenir"
+                label={t("admin.laser.defaultSpeed")}
+                hint={t("admin.laser.defaultSpeed.hint")}
                 suffix="mm/dk"
                 value={local.laserDefaultSpeed}
                 onChange={(v) =>
@@ -535,8 +536,8 @@ export default function AdminSettings({ open, onOpenChange, settings, onSave }) 
               />
               <NumberField
                 id="usd-rate"
-                label="USD → TL Kuru"
-                hint="Pirinç/bakır levha çevirimi"
+                label={t("admin.usdRate")}
+                hint={t("admin.usdRate.hint")}
                 suffix="₺"
                 step="0.1"
                 value={local.usdRate}
@@ -545,8 +546,8 @@ export default function AdminSettings({ open, onOpenChange, settings, onSave }) 
               />
               <NumberField
                 id="laser-bending-cost"
-                label="Abkant · Vuruş Başı Ücret"
-                hint="Ardıl İşlemler — büküm maliyeti"
+                label={t("admin.laser.bend")}
+                hint={t("admin.laser.bend.hint")}
                 suffix="₺/vuruş"
                 value={local.laserBendingCostPerHit}
                 onChange={(v) =>
@@ -557,8 +558,8 @@ export default function AdminSettings({ open, onOpenChange, settings, onSave }) 
               />
               <NumberField
                 id="laser-welder-hourly"
-                label="Kaynakçı Saat Ücreti"
-                hint="Ardıl İşlemler — kaynak işçiliği"
+                label={t("admin.laser.welder")}
+                hint={t("admin.laser.welder.hint")}
                 suffix="₺/sa"
                 value={local.laserWelderHourlyRate}
                 onChange={(v) =>
@@ -570,7 +571,7 @@ export default function AdminSettings({ open, onOpenChange, settings, onSave }) 
             </div>
 
             <p className="mb-2 font-mono text-[10px] text-slate-500">
-              Lazer Tezgahları (saatlik + varsayılan hız)
+              {t("admin.laser.machineList")}
             </p>
             <div className="space-y-2">
               {(local.laserMachines || []).map((m, idx) => (
@@ -665,7 +666,7 @@ export default function AdminSettings({ open, onOpenChange, settings, onSave }) 
             <div className="mb-3 flex items-center gap-2">
               <FlaskConical className="h-4 w-4 text-sky-400" />
               <h3 className="text-sm font-bold uppercase tracking-wider text-slate-200">
-                3D Baskı Modülü
+                {t("admin.section.print3d")}
               </h3>
               <Button
                 type="button"
@@ -688,15 +689,15 @@ export default function AdminSettings({ open, onOpenChange, settings, onSave }) 
                 data-testid="add-print3d-machine-btn"
               >
                 <Plus className="mr-1 h-3.5 w-3.5" />
-                Yazıcı Ekle
+                {t("admin.addPrint3d")}
               </Button>
             </div>
 
             <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
               <NumberField
                 id="eur-rate"
-                label="EUR → TL Kuru"
-                hint="Paslanmaz toz vb. çevrim"
+                label={t("admin.eurRate")}
+                hint={t("admin.eurRate.hint")}
                 suffix="₺"
                 step="0.1"
                 value={local.eurRate}
@@ -705,13 +706,13 @@ export default function AdminSettings({ open, onOpenChange, settings, onSave }) 
               />
               <div className="rounded-lg border border-slate-800 bg-slate-900/60 p-3">
                 <p className="mb-2 font-mono text-[10px] uppercase tracking-widest text-slate-500">
-                  Post-Processing Birim Fiyatları (adet bazlı)
+                  {t("admin.print3d.postPrices")}
                 </p>
                 <div className="space-y-2">
                   {[
-                    { k: "wireCut", lbl: "Tel Erozyon ile Kesme" },
-                    { k: "sandblast", lbl: "Kumlama" },
-                    { k: "stressRelief", lbl: "Gerilim Giderme Isıl İşlemi" },
+                    { k: "wireCut", lbl: t("p3d.post.wireCut") },
+                    { k: "sandblast", lbl: t("p3d.post.sandblast") },
+                    { k: "stressRelief", lbl: t("p3d.post.stressRelief") },
                   ].map(({ k, lbl }) => (
                     <div
                       key={k}
@@ -750,7 +751,7 @@ export default function AdminSettings({ open, onOpenChange, settings, onSave }) 
             </div>
 
             <p className="mb-2 font-mono text-[10px] text-slate-500">
-              Yazıcı Parkı (saatlik elektrik/yıpranma)
+              {t("admin.print3d.machineList")}
             </p>
             <div className="space-y-2">
               {(local.print3dMachines || []).map((m, idx) => (
@@ -822,13 +823,13 @@ export default function AdminSettings({ open, onOpenChange, settings, onSave }) 
             <div className="mb-3 flex items-center gap-2">
               <FlaskConical className="h-4 w-4 text-orange-400" />
               <h3 className="text-sm font-bold uppercase tracking-wider text-slate-200">
-                İnşaat Modülü · Birim Fiyatlar
+                {t("admin.section.construction")}
               </h3>
             </div>
             <p className="mb-3 font-mono text-[10px] text-slate-500">
-              Her alt modül bu birim fiyatlarla çarpılarak ham maliyet üretir.
+              {t("admin.cons.hint")}
             </p>
-            <ConstructionPrices local={local} setLocal={setLocal} />
+            <ConstructionPrices local={local} setLocal={setLocal} t={t} />
           </section>
 
           <Separator className="bg-slate-800" />
@@ -838,7 +839,7 @@ export default function AdminSettings({ open, onOpenChange, settings, onSave }) 
             <div className="mb-3 flex flex-wrap items-center gap-2">
               <Wrench className="h-4 w-4 text-sky-400" />
               <h3 className="text-sm font-bold uppercase tracking-wider text-slate-200">
-                Takım Kütüphanesi
+                {t("admin.section.tools")}
               </h3>
               <div
                 className="ml-auto flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-950 p-0.5"
@@ -866,12 +867,12 @@ export default function AdminSettings({ open, onOpenChange, settings, onSave }) 
             </div>
             <p className="mb-3 font-mono text-[10px] text-slate-500">
               {local.toolWearModel === "perTime"
-                ? "Süre Bazlı: Maliyet = Birim Fiyat × (İşleme Süresi / Takım Ömrü dk)"
-                : "Parça Bazlı: Maliyet = Birim Fiyat / Üretilecek Parça Sayısı"}
+                ? t("admin.tool.perTime")
+                : t("admin.tool.perPart")}
             </p>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {TOOL_KEYS.map((k) => {
-                const t = TOOL_TYPES[k];
+                const tt = TOOL_TYPES[k];
                 const cfg = local.toolLibrary?.[k] || {};
                 const unitPrice = Number(cfg.unitPrice) || 0;
                 const preview =
@@ -885,7 +886,7 @@ export default function AdminSettings({ open, onOpenChange, settings, onSave }) 
                   >
                     <div className="mb-2 flex items-center justify-between">
                       <Label className="text-xs font-semibold text-slate-200">
-                        {t.label}
+                        {tt.label}
                       </Label>
                       <span
                         className="font-mono text-[10px] text-orange-300"
@@ -945,9 +946,9 @@ export default function AdminSettings({ open, onOpenChange, settings, onSave }) 
                       </div>
                     </div>
                     <div className="mt-1.5 grid grid-cols-3 gap-2 font-mono text-[9px] uppercase tracking-widest text-slate-500">
-                      <span>Birim</span>
-                      <span>Parça Ömrü</span>
-                      <span>Süre Ömrü</span>
+                      <span>{t("admin.tool.unit")}</span>
+                      <span>{t("admin.tool.partsLife")}</span>
+                      <span>{t("admin.tool.timeLife")}</span>
                     </div>
                   </div>
                 );
@@ -964,7 +965,7 @@ export default function AdminSettings({ open, onOpenChange, settings, onSave }) 
             data-testid="reset-defaults-btn"
           >
             <RotateCcw className="mr-2 h-4 w-4" />
-            Varsayılan
+            {t("admin.reset")}
           </Button>
           <Button
             onClick={handleSave}
@@ -972,7 +973,7 @@ export default function AdminSettings({ open, onOpenChange, settings, onSave }) 
             data-testid="save-settings-btn"
           >
             <Save className="mr-2 h-4 w-4" />
-            Kaydet
+            {t("admin.save")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -1030,14 +1031,14 @@ const NumberField = ({
 // ===== Construction module prices grid =====
 const CONS_PRICE_GROUPS = [
   {
-    title: "Çelik Yapı",
+    titleKey: "consGroup.steel",
     items: [
       { key: "steelPerKg", label: "Çelik KG Fiyatı", suffix: "₺/kg" },
       { key: "steelLaborPerM", label: "Kesim/Kaynak İşçilik", suffix: "₺/m" },
     ],
   },
   {
-    title: "Beton & Demir",
+    titleKey: "consGroup.concrete",
     items: [
       { key: "concretePerM3", label: "Beton (C25/30)", suffix: "₺/m³" },
       { key: "rebarPerTon", label: "İnşaat Demiri", suffix: "₺/ton" },
@@ -1046,7 +1047,7 @@ const CONS_PRICE_GROUPS = [
     ],
   },
   {
-    title: "Duvar Örme",
+    titleKey: "consGroup.masonry",
     items: [
       { key: "tuglaPiece", label: "Tuğla", suffix: "₺/adet" },
       { key: "ytongPiece", label: "Ytong/Gazbeton", suffix: "₺/adet" },
@@ -1054,7 +1055,7 @@ const CONS_PRICE_GROUPS = [
     ],
   },
   {
-    title: "Çatı & İzolasyon",
+    titleKey: "consGroup.roof",
     items: [
       { key: "kiremitPiece", label: "Kiremit", suffix: "₺/adet" },
       { key: "membranRolu", label: "Membran Rulo (9 m²)", suffix: "₺/rulo" },
@@ -1063,7 +1064,7 @@ const CONS_PRICE_GROUPS = [
     ],
   },
   {
-    title: "Alçıpan & Tavan (Knauf)",
+    titleKey: "consGroup.alcipan",
     items: [
       { key: "alcipanFXPerM2", label: "FX Beyaz", suffix: "₺/m²" },
       { key: "alcipanWRPerM2", label: "WR Yeşil", suffix: "₺/m²" },
@@ -1074,14 +1075,14 @@ const CONS_PRICE_GROUPS = [
     ],
   },
   {
-    title: "Zemin Kaplama",
+    titleKey: "consGroup.flooring",
     items: [
       { key: "kalekimTorba25kg", label: "Kalekim (25 kg)", suffix: "₺/torba" },
       { key: "flooringLaborPerM2", label: "Zemin Ustası", suffix: "₺/m²" },
     ],
   },
   {
-    title: "Sıva & Boya",
+    titleKey: "consGroup.paint",
     items: [
       { key: "paintBucket15L", label: "Boya Kova (15 L)", suffix: "₺/kova" },
       { key: "sivaTorba", label: "Sıva Çimentosu", suffix: "₺/torba" },
@@ -1089,7 +1090,7 @@ const CONS_PRICE_GROUPS = [
     ],
   },
   {
-    title: "Kapı & Pencere",
+    titleKey: "consGroup.door",
     items: [
       { key: "pvcPerM", label: "PVC Profil", suffix: "₺/m" },
       { key: "glassPerM2", label: "Cam", suffix: "₺/m²" },
@@ -1099,7 +1100,7 @@ const CONS_PRICE_GROUPS = [
     ],
   },
   {
-    title: "Elektrik Tesisatı",
+    titleKey: "consGroup.electric",
     items: [
       { key: "spiralBoruPerM", label: "Spiral Boru", suffix: "₺/m" },
       { key: "kablo15PerM", label: "1.5 mm Kablo", suffix: "₺/m" },
@@ -1110,7 +1111,7 @@ const CONS_PRICE_GROUPS = [
     ],
   },
   {
-    title: "Sıhhi Tesisat",
+    titleKey: "consGroup.plumbing",
     items: [
       { key: "pprPerM", label: "PPRC Temiz Su", suffix: "₺/m" },
       { key: "pvcSuPerM", label: "PVC Pis Su", suffix: "₺/m" },
@@ -1120,7 +1121,7 @@ const CONS_PRICE_GROUPS = [
     ],
   },
   {
-    title: "Isıtma & İklimlendirme",
+    titleKey: "consGroup.hvac",
     items: [
       { key: "kombiPerKcal", label: "Kombi Birim", suffix: "₺/kcal·h", step: "0.05" },
       { key: "petekPerM", label: "Petek", suffix: "₺/m" },
@@ -1129,14 +1130,14 @@ const CONS_PRICE_GROUPS = [
     ],
   },
   {
-    title: "Ekip İşçilik (Usta + Çırak)",
+    titleKey: "consGroup.crew",
     items: [
       { key: "ustaHourly", label: "Usta / Kalfa Saatlik", suffix: "₺/sa" },
       { key: "cirakHourly", label: "Çırak / Düz İşçi Saatlik", suffix: "₺/sa" },
     ],
   },
   {
-    title: "Ekipman & Amortisman",
+    titleKey: "consGroup.equipment",
     items: [
       { key: "vincDailyRate", label: "Mobil Vinç (Günlük)", suffix: "₺/gün" },
       { key: "vincHourlyRate", label: "Mobil Vinç (Saatlik)", suffix: "₺/sa" },
@@ -1144,7 +1145,7 @@ const CONS_PRICE_GROUPS = [
     ],
   },
   {
-    title: "Lojistik & Nakliye",
+    titleKey: "consGroup.logistics",
     items: [
       { key: "truckSmall", label: "Küçük Kamyonet", suffix: "₺/sefer" },
       { key: "truck10w", label: "10 Teker Kamyon", suffix: "₺/sefer" },
@@ -1153,7 +1154,7 @@ const CONS_PRICE_GROUPS = [
   },
 ];
 
-function ConstructionPrices({ local, setLocal }) {
+function ConstructionPrices({ local, setLocal, t }) {
   const cons = local.construction || {};
   const setVal = (k, v) =>
     setLocal((s) => ({
@@ -1164,12 +1165,12 @@ function ConstructionPrices({ local, setLocal }) {
     <div className="space-y-4">
       {CONS_PRICE_GROUPS.map((g) => (
         <div
-          key={g.title}
+          key={g.titleKey}
           className="rounded-lg border border-slate-800 bg-slate-900/60 p-3"
-          data-testid={`cons-group-${g.title}`}
+          data-testid={`cons-group-${g.titleKey}`}
         >
           <h4 className="mb-2 font-mono text-[10px] uppercase tracking-widest text-orange-300/80">
-            {g.title}
+            {t(g.titleKey)}
           </h4>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
             {g.items.map((f) => (

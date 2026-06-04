@@ -29,6 +29,9 @@ import {
   subsByFolder,
 } from "../../lib/constructionModules";
 import { formatNumber } from "../../lib/cnc";
+import { useI18n } from "../../lib/i18n";
+
+const FOLDER_KEY_BY_ID = { kaba: "cons.folder.kaba", ince: "cons.folder.ince", mep: "cons.folder.mep" };
 
 const FOLDER_ICONS = {
   kaba: Building2,
@@ -78,6 +81,7 @@ export default function ConstructionInputs({
       ...p,
       values: { ...p.values, [key]: value },
     }));
+  const { t } = useI18n();
 
   return (
     <div className="space-y-6">
@@ -93,34 +97,34 @@ export default function ConstructionInputs({
             </div>
             <div>
               <h2 className="text-lg font-bold text-slate-50">
-                Müşteri Bilgileri
+                {t("input.customer")}
               </h2>
               <p className="text-xs text-slate-500">
-                PDF ve WhatsApp teklifinde görünür (opsiyonel)
+                {t("input.customer.sub")}
               </p>
             </div>
           </div>
-          <span className="label-tech hidden sm:inline">00 · Teklif</span>
+          <span className="label-tech hidden sm:inline">00 · {t("tag.quote")}</span>
         </header>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <label className="label-tech">Müşteri Adı</label>
+            <label className="label-tech">{t("input.customer.name")}</label>
             <Input
               type="text"
               value={customerName}
               onChange={(e) => setCustomerName(e.target.value)}
-              placeholder="Örn. Şahin Yapı Ltd."
+              placeholder="Şahin Yapı Ltd."
               className="h-12 border-slate-800 bg-slate-950/90 font-semibold text-slate-100 placeholder:text-slate-600 focus-visible:border-sky-500 focus-visible:ring-sky-500/30"
               data-testid="customer-name-input"
             />
           </div>
           <div className="space-y-2">
-            <label className="label-tech">Proje / Şantiye</label>
+            <label className="label-tech">{t("input.customer.site")}</label>
             <Input
               type="text"
               value={projectName}
               onChange={(e) => setProjectName(e.target.value)}
-              placeholder="Örn. Bağcılar Konut · A Blok"
+              placeholder="Bağcılar Konut · A Blok"
               className="h-12 border-slate-800 bg-slate-950/90 font-semibold text-slate-100 placeholder:text-slate-600 focus-visible:border-sky-500 focus-visible:ring-sky-500/30"
               data-testid="project-name-input"
             />
@@ -139,13 +143,13 @@ export default function ConstructionInputs({
               <FolderOpen className="h-4 w-4 text-orange-400" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-slate-50">Ana Klasör</h2>
+              <h2 className="text-lg font-bold text-slate-50">{t("cons.folder")}</h2>
               <p className="text-xs text-slate-500">
-                Ustanın uzmanlık alanına göre seçin
+                {t("cons.folder.sub")}
               </p>
             </div>
           </div>
-          <span className="label-tech hidden sm:inline">01 · Klasör</span>
+          <span className="label-tech hidden sm:inline">01 · {t("tag.folder")}</span>
         </header>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -178,7 +182,7 @@ export default function ConstructionInputs({
                   <p
                     className={`text-sm font-bold ${isActive ? "text-orange-200" : "text-slate-200"}`}
                   >
-                    {f.label}
+                    {t(FOLDER_KEY_BY_ID[f.id], f.label)}
                   </p>
                   <p className="font-mono text-[10px] uppercase tracking-widest text-slate-500">
                     {f.sub}
@@ -191,7 +195,7 @@ export default function ConstructionInputs({
 
         {/* Submodule selector */}
         <div className="mt-5">
-          <label className="label-tech mb-2 block">Alt Modül (Sektörel)</label>
+          <label className="label-tech mb-2 block">{t("cons.sub")}</label>
           <Select value={subId} onValueChange={setSub}>
             <SelectTrigger
               className="h-12 w-full border-slate-800 bg-slate-950/90 text-sm font-semibold text-slate-100 focus:border-orange-500 focus:ring-orange-500/30"
@@ -238,7 +242,7 @@ export default function ConstructionInputs({
               <p className="text-xs text-slate-500">{sub.sub}</p>
             </div>
           </div>
-          <span className="label-tech hidden sm:inline">02 · Girdiler</span>
+          <span className="label-tech hidden sm:inline">02 · {t("tag.inputs")}</span>
         </header>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -309,14 +313,14 @@ export default function ConstructionInputs({
               </div>
               <div>
                 <h2 className="text-lg font-bold text-slate-50">
-                  Ham Malzeme Listesi
+                  {t("cons.materials")}
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Formüllerden çıkan miktarlar × ayarlardaki birim fiyat
+                  {t("cons.materials.sub")}
                 </p>
               </div>
             </div>
-            <span className="label-tech hidden sm:inline">03 · Liste</span>
+            <span className="label-tech hidden sm:inline">03 · {t("tag.list")}</span>
           </header>
           <div className="divide-y divide-slate-800/60 rounded-lg border border-slate-800 bg-slate-950/40">
             {result.constructionMaterials.map((m) => (
@@ -363,10 +367,10 @@ export default function ConstructionInputs({
             </div>
             <div>
               <h2 className="text-lg font-bold text-slate-50">
-                Ekip İşçilik Motoru
+                {t("cons.crew")}
               </h2>
               <p className="text-xs text-slate-500">
-                Usta + Çırak · ekip × süre (varsayılan formüllü işçiliği geçersiz kılar)
+                {t("cons.crew.sub")}
               </p>
             </div>
           </div>
@@ -380,32 +384,32 @@ export default function ConstructionInputs({
         {crew?.active && (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <CrewField
-              label={`Usta Sayısı (${settings?.construction?.ustaHourly ?? 250} ₺/sa)`}
+              label={`${t("cons.crew.usta")} (${settings?.construction?.ustaHourly ?? 250} ₺/sa)`}
               value={crew.ustaCount}
               onChange={(v) => setCrew((p) => ({ ...p, ustaCount: v }))}
-              suffix="kişi"
+              suffix={t("cons.crew.unit.person")}
               testId="crew-usta-count"
               step="1"
             />
             <CrewField
-              label={`Çırak Sayısı (${settings?.construction?.cirakHourly ?? 120} ₺/sa)`}
+              label={`${t("cons.crew.cirak")} (${settings?.construction?.cirakHourly ?? 120} ₺/sa)`}
               value={crew.cirakCount}
               onChange={(v) => setCrew((p) => ({ ...p, cirakCount: v }))}
-              suffix="kişi"
+              suffix={t("cons.crew.unit.person")}
               testId="crew-cirak-count"
               step="1"
             />
             <CrewField
-              label="İş Süresi"
+              label={t("cons.crew.hours")}
               value={crew.hours}
               onChange={(v) => setCrew((p) => ({ ...p, hours: v }))}
-              suffix="saat"
+              suffix={t("cons.crew.unit.hour")}
               testId="crew-hours"
               step="1"
             />
             <div className="rounded-lg border border-orange-500/30 bg-orange-500/5 px-3 py-2">
               <p className="text-[10px] uppercase tracking-widest text-orange-300/70">
-                Ekip Toplamı
+                {t("cons.crew.total")}
               </p>
               <p className="mt-1 font-mono text-base font-bold text-orange-200">
                 {(result?.crewCost ?? 0).toLocaleString("tr-TR")} ₺
@@ -426,9 +430,9 @@ export default function ConstructionInputs({
           </div>
           <div>
             <h2 className="text-lg font-bold text-slate-50">
-              Ekipman & Amortisman
+              {t("cons.equipment")}
             </h2>
-            <p className="text-xs text-slate-500">Mobil Vinç · İskele</p>
+            <p className="text-xs text-slate-500">{t("cons.equipment.sub")}</p>
           </div>
         </header>
 
@@ -440,7 +444,7 @@ export default function ConstructionInputs({
           >
             <label className="flex items-center justify-between">
               <span className="text-sm font-bold text-slate-200">
-                Mobil Vinç
+                {t("cons.equipment.vinc")}
               </span>
               <Switch
                 checked={!!equipment?.vinc?.active}
@@ -467,16 +471,16 @@ export default function ConstructionInputs({
                   </SelectTrigger>
                   <SelectContent className="border-slate-800 bg-slate-950/95">
                     <SelectItem value="daily">
-                      Günlük ({settings?.construction?.vincDailyRate ?? 8500} ₺/gün)
+                      {t("cons.equipment.daily")} ({settings?.construction?.vincDailyRate ?? 8500} ₺/{t("cons.equipment.unit.day")})
                     </SelectItem>
                     <SelectItem value="hourly">
-                      Saatlik ({settings?.construction?.vincHourlyRate ?? 1500} ₺/sa)
+                      {t("cons.equipment.hourly")} ({settings?.construction?.vincHourlyRate ?? 1500} ₺/{t("cons.equipment.unit.hour")})
                     </SelectItem>
                   </SelectContent>
                 </Select>
                 <CrewField
                   label={
-                    equipment.vinc.mode === "hourly" ? "Süre" : "Gün Sayısı"
+                    equipment.vinc.mode === "hourly" ? t("cons.equipment.hours") : t("cons.equipment.days")
                   }
                   value={
                     equipment.vinc.mode === "hourly"
@@ -492,7 +496,7 @@ export default function ConstructionInputs({
                           : { ...p.vinc, days: v },
                     }))
                   }
-                  suffix={equipment.vinc.mode === "hourly" ? "saat" : "gün"}
+                  suffix={equipment.vinc.mode === "hourly" ? t("cons.equipment.unit.hour") : t("cons.equipment.unit.day")}
                   testId="equipment-vinc-amount"
                   step="0.5"
                 />
@@ -506,7 +510,7 @@ export default function ConstructionInputs({
             data-testid="equipment-iskele"
           >
             <label className="flex items-center justify-between">
-              <span className="text-sm font-bold text-slate-200">İskele</span>
+              <span className="text-sm font-bold text-slate-200">{t("cons.equipment.iskele")}</span>
               <Switch
                 checked={!!equipment?.iskele?.active}
                 onCheckedChange={(v) =>
@@ -522,7 +526,7 @@ export default function ConstructionInputs({
             {equipment?.iskele?.active && (
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <CrewField
-                  label={`Alan (${settings?.construction?.iskeleM2PerDay ?? 4.5} ₺/m²·gün)`}
+                  label={`${t("cons.equipment.area")} (${settings?.construction?.iskeleM2PerDay ?? 4.5} ₺/m²·gün)`}
                   value={equipment.iskele.m2}
                   onChange={(v) =>
                     setEquipment((p) => ({
@@ -535,7 +539,7 @@ export default function ConstructionInputs({
                   step="1"
                 />
                 <CrewField
-                  label="Gün"
+                  label={t("cons.equipment.daysShort")}
                   value={equipment.iskele.days}
                   onChange={(v) =>
                     setEquipment((p) => ({
@@ -543,7 +547,7 @@ export default function ConstructionInputs({
                       iskele: { ...p.iskele, days: v },
                     }))
                   }
-                  suffix="gün"
+                  suffix={t("cons.equipment.unit.day")}
                   testId="equipment-iskele-days"
                   step="1"
                 />
@@ -565,10 +569,10 @@ export default function ConstructionInputs({
             </div>
             <div>
               <h2 className="text-lg font-bold text-slate-50">
-                Lojistik & Nakliye
+                {t("cons.logistics")}
               </h2>
               <p className="text-xs text-slate-500">
-                Sefer × birim · 3 araç tipi veya özel
+                {t("cons.logistics.sub")}
               </p>
             </div>
           </div>
@@ -584,7 +588,7 @@ export default function ConstructionInputs({
         {logistics?.active && (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="col-span-2 space-y-2 sm:col-span-2">
-              <label className="label-tech">Araç Tipi</label>
+              <label className="label-tech">{t("cons.logistics.vehicle")}</label>
               <Select
                 value={logistics.vehicle || "small"}
                 onValueChange={(v) =>
@@ -599,31 +603,31 @@ export default function ConstructionInputs({
                 </SelectTrigger>
                 <SelectContent className="border-slate-800 bg-slate-950/95">
                   <SelectItem value="small">
-                    Küçük Kamyonet ({settings?.construction?.truckSmall ?? 1500}{" "}
-                    ₺/sefer)
+                    {t("cons.logistics.small")} ({settings?.construction?.truckSmall ?? 1500}{" "}
+                    {t("cons.persufix.trip")})
                   </SelectItem>
                   <SelectItem value="truck10w">
-                    10 Teker Kamyon (
-                    {settings?.construction?.truck10w ?? 4500} ₺/sefer)
+                    {t("cons.logistics.10w")} (
+                    {settings?.construction?.truck10w ?? 4500} {t("cons.persufix.trip")})
                   </SelectItem>
                   <SelectItem value="tir">
-                    Tır ({settings?.construction?.truckTir ?? 12000} ₺/sefer)
+                    {t("cons.logistics.tir")} ({settings?.construction?.truckTir ?? 12000} {t("cons.persufix.trip")})
                   </SelectItem>
-                  <SelectItem value="custom">Özel / Manuel Giriş</SelectItem>
+                  <SelectItem value="custom">{t("cons.logistics.custom")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <CrewField
-              label="Sefer Sayısı"
+              label={t("cons.logistics.trips")}
               value={logistics.trips}
               onChange={(v) => setLogistics((p) => ({ ...p, trips: v }))}
-              suffix="sefer"
+              suffix={t("cons.logistics.tripsUnit")}
               testId="logistics-trips"
               step="1"
             />
             {logistics.vehicle === "custom" ? (
               <CrewField
-                label="Sefer Başı Ücret"
+                label={t("cons.logistics.customCost")}
                 value={logistics.customCost}
                 onChange={(v) =>
                   setLogistics((p) => ({ ...p, customCost: v }))
@@ -635,7 +639,7 @@ export default function ConstructionInputs({
             ) : (
               <div className="rounded-lg border border-orange-500/30 bg-orange-500/5 px-3 py-2">
                 <p className="text-[10px] uppercase tracking-widest text-orange-300/70">
-                  Nakliye Toplamı
+                  {t("cons.logistics.total")}
                 </p>
                 <p className="mt-1 font-mono text-base font-bold text-orange-200">
                   {(result?.consLogisticsCost ?? 0).toLocaleString("tr-TR")} ₺
@@ -657,13 +661,13 @@ export default function ConstructionInputs({
               <HardHat className="h-4 w-4 text-orange-400" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-slate-50">İş Adedi</h2>
+              <h2 className="text-lg font-bold text-slate-50">{t("cons.quantity")}</h2>
               <p className="text-xs text-slate-500">
-                Aynı işin tekrarı (örn. 8 daire × banyo)
+                {t("cons.quantity.sub")}
               </p>
             </div>
           </div>
-          <span className="label-tech hidden sm:inline">04 · Tekrar</span>
+          <span className="label-tech hidden sm:inline">04 · {t("tag.repeat")}</span>
         </header>
         <div className="grid grid-cols-1 sm:grid-cols-2">
           <QuantityInput value={quantity} onChange={setQuantity} />

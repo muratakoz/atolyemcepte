@@ -113,8 +113,8 @@ export default function ResultsPanel({
         >
           <ConsCategory
             emoji="📦"
-            label="Toplam Malzeme Maliyeti"
-            sub="Demir, çimento, tuğla, fayans, sarfiyatlar vb."
+            label={t("consResult.materials")}
+            sub={t("consResult.materials.sub")}
             value={consMaterials}
             currency={currency}
             testId="cons-cat-materials"
@@ -122,11 +122,11 @@ export default function ResultsPanel({
           />
           <ConsCategory
             emoji="👥"
-            label="Toplam Ekip İşçilik Maliyeti"
+            label={t("consResult.labor")}
             sub={
               result.crewActive
-                ? "Ekip Motoru · Kalfa + Çırak × saat"
-                : result.constructionLaborDetails || "Formül bazlı işçilik"
+                ? t("consResult.labor.crew")
+                : result.constructionLaborDetails || t("consResult.labor.formula")
             }
             value={consLabor}
             currency={currency}
@@ -135,13 +135,13 @@ export default function ResultsPanel({
           />
           <ConsCategory
             emoji="🏗️"
-            label="Toplam Ekipman Gideri"
+            label={t("consResult.equipment")}
             sub={
               consEquipment > 0
                 ? (result.equipmentBreakdown || [])
                     .map((e) => e.key)
-                    .join(" + ") || "Vinç / İskele"
-                : "Vinç ve iskele eklenmedi"
+                    .join(" + ") || t("consResult.equipment.combo")
+                : t("consResult.equipment.empty")
             }
             value={consEquipment}
             currency={currency}
@@ -151,11 +151,11 @@ export default function ResultsPanel({
           />
           <ConsCategory
             emoji="🚚"
-            label="Lojistik & Nakliye Gideri"
+            label={t("consResult.logistics")}
             sub={
               consLog > 0
-                ? result.consLogisticsDetails || "Sefer × birim"
-                : "Nakliye eklenmedi"
+                ? result.consLogisticsDetails || t("consResult.logistics.combo")
+                : t("consResult.logistics.empty")
             }
             value={consLog}
             currency={currency}

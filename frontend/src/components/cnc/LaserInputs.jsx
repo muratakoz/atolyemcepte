@@ -11,6 +11,7 @@ import {
   Hammer,
   Wrench,
 } from "lucide-react";
+import { useI18n } from "../../lib/i18n";
 import {
   Select,
   SelectContent,
@@ -79,6 +80,7 @@ export default function LaserInputs({
   const updateWelding = (patch) =>
     setSecondaryOps((p) => ({ ...p, welding: { ...p.welding, ...patch } }));
   const mat = LASER_MATERIALS[laserState.materialKey];
+  const { t } = useI18n();
 
   return (
     <div className="space-y-6">
@@ -94,26 +96,26 @@ export default function LaserInputs({
             </div>
             <div>
               <h2 className="text-lg font-bold text-slate-50">
-                Müşteri Bilgileri
+                {t("input.customer")}
               </h2>
               <p className="text-xs text-slate-500">
-                PDF ve WhatsApp teklifinde görünür (opsiyonel)
+                {t("input.customer.sub")}
               </p>
             </div>
           </div>
-          <span className="label-tech hidden sm:inline">00 · Teklif</span>
+          <span className="label-tech hidden sm:inline">00 · {t("tag.quote")}</span>
         </header>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-2">
             <div className="flex items-center gap-2">
               <User className="h-3.5 w-3.5 text-sky-400" />
-              <label className="label-tech">Müşteri Adı</label>
+              <label className="label-tech">{t("input.customer.name")}</label>
             </div>
             <Input
               type="text"
               value={customerName}
               onChange={(e) => setCustomerName(e.target.value)}
-              placeholder="Örn. Atlas Metal Ltd."
+              placeholder="Atlas Metal Ltd."
               className="h-12 border-slate-800 bg-slate-950/90 font-semibold text-slate-100 placeholder:text-slate-600 focus-visible:border-sky-500 focus-visible:ring-sky-500/30"
               data-testid="customer-name-input"
             />
@@ -121,13 +123,13 @@ export default function LaserInputs({
           <div className="space-y-2">
             <div className="flex items-center gap-2">
               <Briefcase className="h-3.5 w-3.5 text-sky-400" />
-              <label className="label-tech">Proje / Parça</label>
+              <label className="label-tech">{t("input.customer.project")}</label>
             </div>
             <Input
               type="text"
               value={projectName}
               onChange={(e) => setProjectName(e.target.value)}
-              placeholder="Örn. Pano-A4"
+              placeholder="Pano-A4"
               className="h-12 border-slate-800 bg-slate-950/90 font-semibold text-slate-100 placeholder:text-slate-600 focus-visible:border-sky-500 focus-visible:ring-sky-500/30"
               data-testid="project-name-input"
             />
@@ -146,13 +148,13 @@ export default function LaserInputs({
               <Layers3 className="h-4 w-4 text-sky-400" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-slate-50">Sac / Levha</h2>
+              <h2 className="text-lg font-bold text-slate-50">{t("laser.material")}</h2>
               <p className="text-xs text-slate-500">
-                Hammadde tipi · Yoğunluk ile brüt ağırlık hesaplanır
+                {t("laser.material.sub")}
               </p>
             </div>
           </div>
-          <span className="label-tech hidden sm:inline">01 · Malzeme</span>
+          <span className="label-tech hidden sm:inline">01 · {t("tag.material")}</span>
         </header>
 
         <Select
@@ -163,12 +165,12 @@ export default function LaserInputs({
             className="h-14 w-full border-slate-800 bg-slate-950/90 text-base font-semibold text-slate-100 focus:border-sky-500 focus:ring-sky-500/30"
             data-testid="laser-material-select-trigger"
           >
-            <SelectValue placeholder="Malzeme seçiniz" />
+            <SelectValue placeholder={t("laser.material.select")} />
           </SelectTrigger>
           <SelectContent className="border-slate-800 bg-slate-950/95 backdrop-blur-xl">
             <SelectGroup>
               <SelectLabel className="sticky top-0 z-10 bg-slate-950/95 px-2 py-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-sky-400/80">
-                Lazer Kesim Malzemeleri
+                {t("laser.material.group")}
               </SelectLabel>
               {LASER_MATERIAL_KEYS.map((k) => {
                 const m = LASER_MATERIALS[k];
@@ -197,7 +199,7 @@ export default function LaserInputs({
             className="mt-3 rounded-lg border border-sky-500/20 bg-sky-500/5 px-3 py-2 font-mono text-[11px] text-sky-300/90"
             data-testid="laser-usd-hint"
           >
-            USD → TL dönüşümü uygulandı: <b>{result.materialCurrencyHint}</b> ={" "}
+            {t("laser.usdHint")} <b>{result.materialCurrencyHint}</b> ={" "}
             <b>{formatNumber(result.pricePerKg, 2)} ₺/kg</b>
           </p>
         )}
@@ -215,38 +217,38 @@ export default function LaserInputs({
             </div>
             <div>
               <h2 className="text-lg font-bold text-slate-50">
-                Geometri & Kesim
+                {t("laser.geometry")}
               </h2>
               <p className="text-xs text-slate-500">
-                Brüt plaka (X×Y×t) + Toplam kesim yolu (L) + Patlatma (P)
+                {t("laser.geometry.sub")}
               </p>
             </div>
           </div>
-          <span className="label-tech hidden sm:inline">02 · Geometri</span>
+          <span className="label-tech hidden sm:inline">02 · {t("tag.geometry")}</span>
         </header>
 
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
           <DimField
             id="laser-X"
-            label="Parça Dış X"
+            label={t("laser.pieceX")}
             value={laserState.pieceX}
             onChange={(v) => update({ pieceX: v })}
             suffix="mm"
             testId="laser-X-input"
-            hint="En küçük çevreleyici dikdörtgen"
+            hint={t("laser.pieceX.hint")}
           />
           <DimField
             id="laser-Y"
-            label="Parça Dış Y"
+            label={t("laser.pieceY")}
             value={laserState.pieceY}
             onChange={(v) => update({ pieceY: v })}
             suffix="mm"
             testId="laser-Y-input"
-            hint="Fire dahil"
+            hint={t("laser.pieceY.hint")}
           />
           <DimField
             id="laser-t"
-            label="Sac Kalınlığı (t)"
+            label={t("laser.thickness")}
             value={laserState.thicknessMm}
             onChange={(v) => update({ thicknessMm: v })}
             suffix="mm"
@@ -254,30 +256,30 @@ export default function LaserInputs({
           />
           <DimField
             id="laser-L"
-            label="Toplam Kesim Yolu (L)"
+            label={t("laser.cutLength")}
             value={laserState.cutLengthMm}
             onChange={(v) => update({ cutLengthMm: v })}
             suffix="mm"
             testId="laser-L-input"
-            hint="Lazer kafasının gideceği toplam yol"
+            hint={t("laser.cutLength.hint")}
           />
           <DimField
             id="laser-P"
-            label="Patlatma / Delme (P)"
+            label={t("laser.piercings")}
             value={laserState.piercings}
             onChange={(v) => update({ piercings: v })}
-            suffix="adet"
+            suffix={t("laser.piercings.unit")}
             testId="laser-P-input"
-            hint="Her delme = lens sarfı"
+            hint={t("laser.piercings.hint")}
           />
           <DimField
             id="laser-speed"
-            label="Kesim Hızı"
+            label={t("laser.speed")}
             value={laserState.cuttingSpeedMmPerMin}
             onChange={(v) => update({ cuttingSpeedMmPerMin: v })}
             suffix="mm/dk"
             testId="laser-speed-input"
-            hint="Makineye / kalınlığa göre"
+            hint={t("laser.speed.hint")}
           />
         </div>
       </section>
@@ -293,13 +295,13 @@ export default function LaserInputs({
               <Factory className="h-4 w-4 text-orange-400" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-slate-50">Tezgah & Adet</h2>
+              <h2 className="text-lg font-bold text-slate-50">{t("laser.machine")}</h2>
               <p className="text-xs text-slate-500">
-                Lazer tezgahı + seri üretim adedi
+                {t("laser.machine.sub")}
               </p>
             </div>
           </div>
-          <span className="label-tech hidden sm:inline">03 · Üretim</span>
+          <span className="label-tech hidden sm:inline">03 · {t("tag.production")}</span>
         </header>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <MachineSelector
@@ -316,22 +318,22 @@ export default function LaserInputs({
           >
             <Stat
               icon={Zap}
-              label="Kesim Süresi"
+              label={t("laser.stat.cuttingTime")}
               value={`${formatNumber(result.machiningTimeMin, 2)} dk`}
             />
             <Stat
               icon={Flame}
-              label="Patlatma Maliyeti"
+              label={t("laser.stat.piercingCost")}
               value={`${formatNumber(result.laserPiercingCostTotal, 2)} ₺`}
             />
             <Stat
               icon={Gauge}
-              label="Hız"
+              label={t("laser.stat.speed")}
               value={`${formatNumber(result.laserCuttingSpeed, 0)} mm/dk`}
             />
             <Stat
               icon={Factory}
-              label="Saatlik"
+              label={t("laser.stat.hourly")}
               value={`${formatNumber(result.hourlyRate, 0)} ₺/sa`}
             />
           </div>
@@ -350,14 +352,14 @@ export default function LaserInputs({
             </div>
             <div>
               <h2 className="text-lg font-bold text-slate-50">
-                Ardıl İşlemler
+                {t("laser.secondary")}
               </h2>
               <p className="text-xs text-slate-500">
-                Abkant büküm + kaynak işçiliği · Toplam İşçilik'e dahildir
+                {t("laser.secondary.sub")}
               </p>
             </div>
           </div>
-          <span className="label-tech hidden sm:inline">04 · Post-Process</span>
+          <span className="label-tech hidden sm:inline">04 · {t("tag.postprocess")}</span>
         </header>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -365,37 +367,39 @@ export default function LaserInputs({
           <SecondaryOpCard
             testId="secop-bending"
             icon={Hammer}
-            title="Abkant Büküm"
-            sub={`${formatNumber(Number(settings.laserBendingCostPerHit) || 0, 2)} ₺ / vuruş`}
+            title={t("laser.bending")}
+            sub={`${formatNumber(Number(settings.laserBendingCostPerHit) || 0, 2)} ${t("laser.bending.persuffix")}`}
             active={!!secondaryOps?.bending?.active}
             onToggle={(v) => updateBending({ active: v })}
             input={{
-              label: "Büküm Sayısı",
-              suffix: "vuruş",
+              label: t("laser.bending.input"),
+              suffix: t("laser.bending.unit"),
               value: secondaryOps?.bending?.count ?? "",
               onChange: (v) => updateBending({ count: v }),
               step: "1",
               testId: "secop-bending-count",
             }}
             cost={result?.laserBendingCost || 0}
+            costLabel={t("laser.cost")}
           />
           {/* Kaynak İşçiliği */}
           <SecondaryOpCard
             testId="secop-welding"
             icon={Wrench}
-            title="Kaynak İşçiliği"
-            sub={`${formatNumber(Number(settings.laserWelderHourlyRate) || 0, 0)} ₺ / sa`}
+            title={t("laser.welding")}
+            sub={`${formatNumber(Number(settings.laserWelderHourlyRate) || 0, 0)} ${t("laser.welding.persuffix")}`}
             active={!!secondaryOps?.welding?.active}
             onToggle={(v) => updateWelding({ active: v })}
             input={{
-              label: "Kaynak Süresi",
-              suffix: "dk",
+              label: t("laser.welding.input"),
+              suffix: t("laser.welding.unit"),
               value: secondaryOps?.welding?.minutes ?? "",
               onChange: (v) => updateWelding({ minutes: v }),
               step: "1",
               testId: "secop-welding-minutes",
             }}
             cost={result?.laserWeldingCost || 0}
+            costLabel={t("laser.cost")}
           />
         </div>
 
@@ -405,7 +409,7 @@ export default function LaserInputs({
             data-testid="secondary-labor-total"
           >
             <span className="uppercase tracking-widest">
-              Ardıl İşçilik Toplamı (parça başı)
+              {t("laser.secondaryTotal")}
             </span>
             <b className="text-orange-200">
               + {formatNumber(result.laserSecondaryLaborCost, 2)} ₺
@@ -436,6 +440,7 @@ const SecondaryOpCard = ({
   onToggle,
   input,
   cost,
+  costLabel = "Maliyet",
 }) => (
   <div
     className={`rounded-xl border p-4 transition-all ${
@@ -494,7 +499,7 @@ const SecondaryOpCard = ({
         </div>
         <div className="flex items-center justify-between rounded-md bg-slate-950/60 px-2.5 py-1.5 font-mono text-[11px]">
           <span className="uppercase tracking-widest text-slate-500">
-            Maliyet
+            {costLabel}
           </span>
           <b className="text-orange-300">+ {formatNumber(cost, 2)} ₺</b>
         </div>

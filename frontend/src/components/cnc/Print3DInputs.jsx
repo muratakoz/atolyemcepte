@@ -31,6 +31,7 @@ import {
   PRINT3D_POST_KEYS,
   formatNumber,
 } from "../../lib/cnc";
+import { useI18n } from "../../lib/i18n";
 
 const POST_ICONS = {
   wireCut: Scissors,
@@ -82,6 +83,7 @@ export default function Print3DInputs({
   const updateOp = (key, patch) =>
     setPostOps((p) => ({ ...p, [key]: { ...p[key], ...patch } }));
   const mat = PRINT3D_MATERIALS[print3dState.materialKey];
+  const { t } = useI18n();
 
   return (
     <div className="space-y-6">
@@ -97,26 +99,26 @@ export default function Print3DInputs({
             </div>
             <div>
               <h2 className="text-lg font-bold text-slate-50">
-                Müşteri Bilgileri
+                {t("input.customer")}
               </h2>
               <p className="text-xs text-slate-500">
-                PDF ve WhatsApp teklifinde görünür (opsiyonel)
+                {t("input.customer.sub")}
               </p>
             </div>
           </div>
-          <span className="label-tech hidden sm:inline">00 · Teklif</span>
+          <span className="label-tech hidden sm:inline">00 · {t("tag.quote")}</span>
         </header>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-2">
             <div className="flex items-center gap-2">
               <User className="h-3.5 w-3.5 text-sky-400" />
-              <label className="label-tech">Müşteri Adı</label>
+              <label className="label-tech">{t("input.customer.name")}</label>
             </div>
             <Input
               type="text"
               value={customerName}
               onChange={(e) => setCustomerName(e.target.value)}
-              placeholder="Örn. Beta Prototip Ltd."
+              placeholder="Beta Prototip Ltd."
               className="h-12 border-slate-800 bg-slate-950/90 font-semibold text-slate-100 placeholder:text-slate-600 focus-visible:border-sky-500 focus-visible:ring-sky-500/30"
               data-testid="customer-name-input"
             />
@@ -124,13 +126,13 @@ export default function Print3DInputs({
           <div className="space-y-2">
             <div className="flex items-center gap-2">
               <Briefcase className="h-3.5 w-3.5 text-sky-400" />
-              <label className="label-tech">Proje / Parça</label>
+              <label className="label-tech">{t("input.customer.project")}</label>
             </div>
             <Input
               type="text"
               value={projectName}
               onChange={(e) => setProjectName(e.target.value)}
-              placeholder="Örn. Drone Gövdesi V3"
+              placeholder="Drone Gövdesi V3"
               className="h-12 border-slate-800 bg-slate-950/90 font-semibold text-slate-100 placeholder:text-slate-600 focus-visible:border-sky-500 focus-visible:ring-sky-500/30"
               data-testid="project-name-input"
             />
@@ -150,14 +152,14 @@ export default function Print3DInputs({
             </div>
             <div>
               <h2 className="text-lg font-bold text-slate-50">
-                Baskı Teknolojisi & Malzeme
+                {t("p3d.material")}
               </h2>
               <p className="text-xs text-slate-500">
-                FDM · SLA · Metal Toz · 5 birim (TL/USD/EUR kg/L/g)
+                {t("p3d.material.sub")}
               </p>
             </div>
           </div>
-          <span className="label-tech hidden sm:inline">01 · Malzeme</span>
+          <span className="label-tech hidden sm:inline">01 · {t("tag.material")}</span>
         </header>
 
         <Select
@@ -168,12 +170,12 @@ export default function Print3DInputs({
             className="h-14 w-full border-slate-800 bg-slate-950/90 text-base font-semibold text-slate-100 focus:border-sky-500 focus:ring-sky-500/30"
             data-testid="print3d-material-select-trigger"
           >
-            <SelectValue placeholder="Malzeme seçiniz" />
+            <SelectValue placeholder={t("p3d.material.select")} />
           </SelectTrigger>
           <SelectContent className="border-slate-800 bg-slate-950/95 backdrop-blur-xl">
             <SelectGroup>
               <SelectLabel className="sticky top-0 z-10 bg-slate-950/95 px-2 py-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-sky-400/80">
-                3D Baskı Malzemeleri
+                {t("p3d.material.group")}
               </SelectLabel>
               {PRINT3D_MATERIAL_KEYS.map((k) => {
                 const m = PRINT3D_MATERIALS[k];
@@ -202,7 +204,7 @@ export default function Print3DInputs({
             className="mt-3 rounded-lg border border-sky-500/20 bg-sky-500/5 px-3 py-2 font-mono text-[11px] text-sky-300/90"
             data-testid="print3d-currency-hint"
           >
-            Döviz Çevrimi: <b>{result.materialCurrencyHint}</b>
+            {t("p3d.fxHint")} <b>{result.materialCurrencyHint}</b>
           </p>
         )}
       </section>
@@ -219,43 +221,43 @@ export default function Print3DInputs({
             </div>
             <div>
               <h2 className="text-lg font-bold text-slate-50">
-                Hacim & Baskı Süresi
+                {t("p3d.geometry")}
               </h2>
               <p className="text-xs text-slate-500">
-                Net hacim + destek hacmi (cm³) + toplam baskı süresi (saat)
+                {t("p3d.geometry.sub")}
               </p>
             </div>
           </div>
-          <span className="label-tech hidden sm:inline">02 · Geometri</span>
+          <span className="label-tech hidden sm:inline">02 · {t("tag.geometry")}</span>
         </header>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <NumField
             id="p3d-net"
-            label="Net Parça Hacmi"
+            label={t("p3d.netVolume")}
             value={print3dState.netVolumeCm3}
             onChange={(v) => update({ netVolumeCm3: v })}
             suffix="cm³"
             testId="print3d-net-volume-input"
-            hint="Slicer çıktısı — net parça"
+            hint={t("p3d.netVolume.hint")}
           />
           <NumField
             id="p3d-sup"
-            label="Destek Hacmi"
+            label={t("p3d.supportVolume")}
             value={print3dState.supportVolumeCm3}
             onChange={(v) => update({ supportVolumeCm3: v })}
             suffix="cm³"
             testId="print3d-support-volume-input"
-            hint="Fire — destekler/raft"
+            hint={t("p3d.supportVolume.hint")}
           />
           <NumField
             id="p3d-hours"
-            label="Toplam Baskı Süresi"
+            label={t("p3d.printHours")}
             value={print3dState.printTimeHours}
             onChange={(v) => update({ printTimeHours: v })}
-            suffix="saat"
+            suffix={t("p3d.printHours.unit")}
             testId="print3d-print-hours-input"
-            hint="Slicer tahmini"
+            hint={t("p3d.printHours.hint")}
           />
         </div>
 
@@ -266,22 +268,22 @@ export default function Print3DInputs({
           >
             <Stat
               icon={Box}
-              label="Toplam Hacim"
+              label={t("p3d.stat.totalVolume")}
               value={`${formatNumber(result.volumeCm3, 2)} cm³`}
             />
             <Stat
               icon={Sparkles}
-              label="Toplam Tüketim"
+              label={t("p3d.stat.totalConsumption")}
               value={`${formatNumber(result.print3dTotalGrams, 2)} g`}
             />
             <Stat
               icon={Timer}
-              label="Baskı Süresi"
+              label={t("p3d.stat.printTime")}
               value={`${formatNumber(result.print3dPrintHours, 2)} sa`}
             />
             <Stat
               icon={Factory}
-              label="Makine Maliyeti"
+              label={t("p3d.stat.machineCost")}
               value={`${formatNumber(result.print3dMachineCost, 2)} ₺`}
             />
           </div>
@@ -300,14 +302,14 @@ export default function Print3DInputs({
             </div>
             <div>
               <h2 className="text-lg font-bold text-slate-50">
-                Yazıcı & Adet
+                {t("p3d.machine")}
               </h2>
               <p className="text-xs text-slate-500">
-                Saatlik elektrik/yıpranma + üretim adedi
+                {t("p3d.machine.sub")}
               </p>
             </div>
           </div>
-          <span className="label-tech hidden sm:inline">03 · Üretim</span>
+          <span className="label-tech hidden sm:inline">03 · {t("tag.production")}</span>
         </header>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <MachineSelector
@@ -331,14 +333,14 @@ export default function Print3DInputs({
             </div>
             <div>
               <h2 className="text-lg font-bold text-slate-50">
-                Post-Processing
+                {t("p3d.postops")}
               </h2>
               <p className="text-xs text-slate-500">
-                Adet bazlı sabit fiyat eklentileri
+                {t("p3d.postops.sub")}
               </p>
             </div>
           </div>
-          <span className="label-tech hidden sm:inline">04 · Bitirme</span>
+          <span className="label-tech hidden sm:inline">04 · {t("tag.finish")}</span>
         </header>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -350,6 +352,7 @@ export default function Print3DInputs({
             const count = postOps?.[k]?.count ?? "";
             const cost = result?.print3dPostBreakdown?.[k]?.cost || 0;
             const Icon = POST_ICONS[k] || Sparkles;
+            const postLabel = t(`p3d.post.${k}`, def.label);
             return (
               <div
                 key={k}
@@ -377,10 +380,10 @@ export default function Print3DInputs({
                           active ? "text-orange-200" : "text-slate-200"
                         }`}
                       >
-                        {def.label}
+                        {postLabel}
                       </p>
                       <p className="mt-0.5 font-mono text-[10px] uppercase tracking-widest text-slate-500">
-                        {formatNumber(Number(unitPrice), 2)} ₺ / parça
+                        {formatNumber(Number(unitPrice), 2)} {t("p3d.postops.persuffix")}
                       </p>
                     </div>
                   </div>
@@ -393,7 +396,7 @@ export default function Print3DInputs({
                 </label>
                 {active && (
                   <div className="mt-3 space-y-2">
-                    <label className="label-tech text-[10px]">Adet</label>
+                    <label className="label-tech text-[10px]">{t("p3d.postops.count")}</label>
                     <Input
                       type="number"
                       min="0"
@@ -408,7 +411,7 @@ export default function Print3DInputs({
                     />
                     <div className="flex items-center justify-between rounded-md bg-slate-950/60 px-2.5 py-1.5 font-mono text-[11px]">
                       <span className="uppercase tracking-widest text-slate-500">
-                        Maliyet
+                        {t("p3d.postops.cost")}
                       </span>
                       <b className="text-orange-300">
                         + {formatNumber(cost, 2)} ₺
@@ -427,7 +430,7 @@ export default function Print3DInputs({
             data-testid="print3d-postops-total"
           >
             <span className="uppercase tracking-widest">
-              Post-Processing Toplamı (parça başı)
+              {t("p3d.postops.total")}
             </span>
             <b className="text-orange-200">
               + {formatNumber(result.print3dPostOpsCost, 2)} ₺

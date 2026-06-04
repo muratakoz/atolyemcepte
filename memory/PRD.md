@@ -196,3 +196,21 @@ Admin modal: Per-material price, Machine Hourly Rate, Base Machining Speed.
 - P2: Tolerans & Yüzey Kalitesi çarpanları, çoklu para birimi UI seçici.
 - P2: Lazer kalınlığa-göre kesim hızı **tablosu** (malzeme × kalınlık → mm/dk) — şu an tek input.
 - P3: Bulut backend (MongoDB) + auth + çok-cihaz teklif senkronu (SaaS dönüşüm).
+
+
+## Implemented (2026-02-04 — v2.1 — Tam i18n Kapsamı)
+**4 dilde tam çeviri (TR/EN/DE/RU):**
+- **LaserInputs / Print3DInputs / ConstructionInputs**: Tüm bölüm başlıkları, alt başlıklar, alan etiketleri, ipuçları, istatistik etiketleri, post-process etiketleri (Wire EDM / Sandblast / Stress Relief), CrewField etiketleri, ekipman/lojistik araç tipleri → `useI18n` ile bağlandı.
+- **AdminSettings**: Diyalog başlık/açıklama, 8 bölüm başlığı (Material/Machine/Commercial/Machine Park/Setup&Fason/Laser/3D/Construction/Tools), tüm form alanları + ipuçları, "Tezgah Ekle"/"Lazer Ekle"/"Yazıcı Ekle" butonları, toast bildirimleri, takım kütüphanesi başlıkları, İnşaat fiyat grup başlıkları (CONS_PRICE_GROUPS `titleKey` ile yeniden modellendi).
+- **ResultsPanel ConsCategory**: Toplam Malzeme/İşçilik/Ekipman/Lojistik kategori başlıkları + alt başlıkları çevrildi.
+- **PDF (`pdf.js`)**: Yeniden yazıldı — `getTranslator()` ile aktif dile göre üretilir. Başlıklar, müşteri/proje etiketleri, spec tabloları, satır etiketleri (Hammadde/İşçilik/Ekipman/Nakliye/Setup/Fason/KDV/Profit), fiyat kutuları (UnitQuote/AdvCustomer/Sale/TotalOrder), footer hepsi i18n'den.
+- **WhatsApp (`whatsapp.js`)**: Yeniden yazıldı — Title bloğu, advancedTag, customer/project/date, partSpecs, costItems, rawList, tüm satır etiketleri, BIRIM FIYAT/TOPLAM SIPARIS i18n'den.
+- **i18n.jsx**: Yeni `getTranslator()` yardımcısı non-React contextler için (PDF/WhatsApp). 4 dilde ~150+ yeni anahtar (laser.*, p3d.*, cons.*, admin.*, pdf.*, wa.*, tag.*, consGroup.*, consResult.*).
+- **Bug fix**: AdminSettings.jsx içinde `const t = FASON_TYPES[k]` ve `const t = TOOL_TYPES[k]` shadowing i18n `t()` fonksiyonunu üzerine yazıyordu → `ft` / `tt` olarak yeniden adlandırıldı (uygulama EN/DE/RU'ya geçildiğinde "t is not a function" crash veriyordu).
+- Doğrulama: TR/EN/DE/RU dört dilde de CNC, Lazer, 3D Print, İnşaat tabları + AdminSettings + ConsCategory paneli sorunsuz render ediyor.
+
+## Backlog (P2/P3)
+- P2: cnc.js içindeki MATERIAL_CATEGORIES, FASON_TYPES, TOOL_TYPES, PRINT3D_MATERIALS, LASER_MATERIALS label'ları (statik veri tabanı — şu an TR) için optional i18n çevrim katmanı.
+- P2: ResultsPanel CNC tarafındaki bazı statik metinler (BasitMod sub vb.) için anahtar denetimi.
+- P3: Bulut backend (MongoDB) + auth + çok-cihaz teklif senkronu (SaaS dönüşüm).
+- P3: AdminSettings.jsx 1200+ satır — sözlük config'leri ayrı dosyalara böl.
