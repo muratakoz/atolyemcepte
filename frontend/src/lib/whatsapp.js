@@ -24,8 +24,15 @@ export function buildWhatsAppMessage({
   const isBatch = qty > 1;
   const isLaser = moduleId === "laser" || result.moduleId === "laser";
   const isPrint3D = moduleId === "print3d" || result.moduleId === "print3d";
+  const isCons = moduleId === "construction" || result.moduleId === "construction";
 
-  const specLines = isLaser
+  const specLines = isCons
+    ? [
+        `- Modul: ${material.label}`,
+        `- Alt Sektor: ${complexity.label}`,
+        `- Adet (Tekrar): ${qty}`,
+      ]
+    : isLaser
     ? [
         `- Malzeme: ${material.label}`,
         `- Kalinlik: ${result.laserThickness} mm · Olcu: ${result.laserPieceX} x ${result.laserPieceY} mm`,
@@ -66,7 +73,9 @@ export function buildWhatsAppMessage({
       ? "*ATOLYEMCEPTE - LAZER KESIM TEKLIFI*"
       : isPrint3D
         ? "*ATOLYEMCEPTE - 3D BASKI TEKLIFI*"
-        : "*ATOLYEMCEPTE - CNC TEKLIF OZETI*",
+        : isCons
+          ? "*ATOLYEMCEPTE - INSAAT TEKLIFI*"
+          : "*ATOLYEMCEPTE - CNC TEKLIF OZETI*",
     advancedMode ? "(Gelismis Mod - KDV Dahil)" : null,
     "",
     customerName ? `Musteri: ${customerName}` : null,
@@ -77,11 +86,30 @@ export function buildWhatsAppMessage({
     ...specLines,
     "",
     "*Maliyet Kalemleri (parca basi)*",
-    `- Malzeme (hurda dahil): ${formatNumber(result.materialCost, 2)} ${c}`,
+    isCons
+      ? null
+      : `- Malzeme (hurda dahil): ${formatNumber(result.materialCost, 2)} ${c}`,
     isPrint3D
       ? `- Yazici Amortismani: ${formatNumber(result.print3dMachineCost, 2)} ${c}`
-      : `- Iscilik: ${formatNumber(result.machiningCost, 2)} ${c}`,
+      : isCons
+        ? null
+        : `- Iscilik: ${formatNumber(result.machiningCost, 2)} ${c}`,
   ];
+
+  if (isCons) {
+    lines.push("*Ham Malzeme Listesi*");
+    (result.constructionMaterials || []).forEach((m) => {
+      lines.push(
+        `- ${m.label}: ${formatNumber(m.qty, 2)} ${m.unit} × ${formatNumber(m.unitPrice, 2)} = ${formatNumber(m.cost, 2)} ${c}`,
+      );
+    });
+    lines.push("");
+    lines.push(`- Hammadde Toplam: ${formatNumber(result.rawMaterialCost, 2)} ${c}`);
+    lines.push(`- Fire/Hurda Payi (%${result.scrapPct}): ${formatNumber(result.scrapCost, 2)} ${c}`);
+    lines.push(
+      `- Isçilik (${result.constructionLaborDetails || "Usta"}): ${formatNumber(result.machiningCost, 2)} ${c}`,
+    );
+  }
 
   if (isPrint3D && result.print3dPostOpsCost > 0) {
     lines.push(

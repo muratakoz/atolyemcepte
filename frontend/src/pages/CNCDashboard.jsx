@@ -13,6 +13,9 @@ import QuoteHistory from "../components/cnc/QuoteHistory";
 import ModuleTabs from "../components/cnc/ModuleTabs";
 import LaserInputs from "../components/cnc/LaserInputs";
 import Print3DInputs from "../components/cnc/Print3DInputs";
+import ConstructionInputs, {
+  buildDefaults as buildConstructionDefaults,
+} from "../components/cnc/ConstructionInputs";
 import { Factory, Boxes } from "lucide-react";
 import {
   calculateQuote,
@@ -29,6 +32,11 @@ import {
   PRINT3D_MATERIALS,
   PRINT3D_POST_KEYS,
 } from "../lib/cnc";
+import {
+  calculateConstructionQuote,
+  CONSTRUCTION_SUBMODULES,
+  subsByFolder,
+} from "../lib/constructionModules";
 import { generateQuotePDF } from "../lib/pdf";
 import { buildWhatsAppMessage } from "../lib/whatsapp";
 import { saveQuote } from "../lib/quoteHistory";
@@ -113,6 +121,16 @@ export default function CNCDashboard() {
   const [print3dPostOps, setPrint3dPostOps] = useState(
     Object.fromEntries(PRINT3D_POST_KEYS.map((k) => [k, { active: false, count: "" }])),
   );
+
+  // İnşaat modülü state
+  const [constructionState, setConstructionState] = useState(() => {
+    const subId = "steel";
+    return {
+      folderId: "kaba",
+      subId,
+      values: buildConstructionDefaults(subId),
+    };
+  });
 
   // Advanced mode state
   const [advancedMode, setAdvancedMode] = useState(false);
@@ -218,12 +236,25 @@ export default function CNCDashboard() {
     ],
   );
 
+  const constructionResult = useMemo(
+    () =>
+      calculateConstructionQuote({
+        subId: constructionState.subId,
+        values: constructionState.values,
+        quantity,
+        settings,
+      }),
+    [constructionState, quantity, settings],
+  );
+
   const result =
     activeModule === "laser"
       ? laserResult
       : activeModule === "print3d"
         ? print3dResult
-        : cncResult;
+        : activeModule === "construction"
+          ? constructionResult
+          : cncResult;
 
   const isValid =
     activeModule === "laser"
@@ -235,10 +266,12 @@ export default function CNCDashboard() {
         ? Number(print3dState.netVolumeCm3) > 0 &&
           Number(print3dState.printTimeHours) > 0 &&
           result.totalQuote > 0
-        : Number(length) > 0 &&
-          Number(width) > 0 &&
-          Number(height) > 0 &&
-          result.totalQuote > 0;
+        : activeModule === "construction"
+          ? result.totalQuote > 0
+          : Number(length) > 0 &&
+            Number(width) > 0 &&
+            Number(height) > 0 &&
+            result.totalQuote > 0;
 
   const quotePayload = () => {
     if (activeModule === "laser") {
@@ -280,6 +313,26 @@ export default function CNCDashboard() {
         postProcesses,
         print3dState,
         print3dPostOps,
+      };
+    }
+    if (activeModule === "construction") {
+      const sub = CONSTRUCTION_SUBMODULES[constructionState.subId];
+      return {
+        moduleId: "construction",
+        customerName,
+        projectName,
+        length: "",
+        width: "",
+        height: "",
+        material: { label: sub.label },
+        complexity: { label: sub.sub },
+        result,
+        settings,
+        advancedMode: false,
+        selectedTools: {},
+        quantity,
+        postProcesses,
+        constructionState,
       };
     }
     return {
@@ -335,6 +388,13 @@ export default function CNCDashboard() {
         length: print3dState.netVolumeCm3,
         width: print3dState.supportVolumeCm3,
         height: print3dState.printTimeHours,
+      };
+    } else if (activeModule === "construction") {
+      const sub = CONSTRUCTION_SUBMODULES[constructionState.subId];
+      snap = {
+        ...baseSnap,
+        constructionState,
+        materialLabel: sub.label,
       };
     } else {
       snap = {
@@ -424,6 +484,14 @@ export default function CNCDashboard() {
             };
           });
           return next;
+        });
+    } else if (q.moduleId === "construction") {
+      setActiveModule("construction");
+      if (q.constructionState)
+        setConstructionState({
+          ...constructionState,
+          ...q.constructionState,
+          values: { ...constructionState.values, ...(q.constructionState.values || {}) },
         });
     } else {
       setActiveModule("cnc");
@@ -618,7 +686,7 @@ export default function CNCDashboard() {
                 secondaryOps={secondaryOps}
                 setSecondaryOps={setSecondaryOps}
               />
-            ) : (
+            ) : activeModule === "print3d" ? (
               <Print3DInputs
                 customerName={customerName}
                 setCustomerName={setCustomerName}
@@ -635,14 +703,28 @@ export default function CNCDashboard() {
                 settings={settings}
                 result={result}
               />
+            ) : (
+              <ConstructionInputs
+                customerName={customerName}
+                setCustomerName={setCustomerName}
+                projectName={projectName}
+                setProjectName={setProjectName}
+                constructionState={constructionState}
+                setConstructionState={setConstructionState}
+                quantity={quantity}
+                setQuantity={setQuantity}
+                result={result}
+              />
             )}
 
-            {/* Fason / Post-processing — both modules */}
-            <PostProcessing
-              postProcesses={postProcesses}
-              setPostProcesses={setPostProcesses}
-              weightKg={result.weightKg}
-            />
+            {/* Fason / Post-processing — CNC + Lazer + 3D (construction'da gizli) */}
+            {activeModule !== "construction" && (
+              <PostProcessing
+                postProcesses={postProcesses}
+                setPostProcesses={setPostProcesses}
+                weightKg={result.weightKg}
+              />
+            )}
 
             {activeModule === "cnc" && advancedMode && (
               <AdvancedInputs

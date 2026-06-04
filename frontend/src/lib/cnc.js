@@ -1,4 +1,5 @@
 // CNC Quoting calculation logic + material/tool catalog + localStorage persistence
+import { CONSTRUCTION_DEFAULT_PRICES } from "./constructionModules";
 
 export const MATERIAL_CATEGORIES = {
   metals: "Metaller",
@@ -292,6 +293,7 @@ export const DEFAULT_SETTINGS = {
   print3dPostPrices: Object.fromEntries(
     PRINT3D_POST_KEYS.map((k) => [k, PRINT3D_POST_OPS[k].defaultPrice]),
   ),
+  construction: { ...CONSTRUCTION_DEFAULT_PRICES },
   currency: "₺",
 };
 
@@ -338,6 +340,10 @@ export function loadSettings() {
       print3dPostPrices: {
         ...DEFAULT_SETTINGS.print3dPostPrices,
         ...(parsed.print3dPostPrices || {}),
+      },
+      construction: {
+        ...DEFAULT_SETTINGS.construction,
+        ...(parsed.construction || {}),
       },
       fasonDefaults: {
         ...DEFAULT_SETTINGS.fasonDefaults,

@@ -817,6 +817,22 @@ export default function AdminSettings({ open, onOpenChange, settings, onSave }) 
 
           <Separator className="bg-slate-800" />
 
+          {/* Construction module settings — flat list, grouped by section */}
+          <section data-testid="construction-settings-section">
+            <div className="mb-3 flex items-center gap-2">
+              <FlaskConical className="h-4 w-4 text-orange-400" />
+              <h3 className="text-sm font-bold uppercase tracking-wider text-slate-200">
+                İnşaat Modülü · Birim Fiyatlar
+              </h3>
+            </div>
+            <p className="mb-3 font-mono text-[10px] text-slate-500">
+              Her alt modül bu birim fiyatlarla çarpılarak ham maliyet üretir.
+            </p>
+            <ConstructionPrices local={local} setLocal={setLocal} />
+          </section>
+
+          <Separator className="bg-slate-800" />
+
           {/* Tool library */}
           <section>
             <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -1010,3 +1026,153 @@ const NumberField = ({
     </div>
   );
 };
+
+// ===== Construction module prices grid =====
+const CONS_PRICE_GROUPS = [
+  {
+    title: "Çelik Yapı",
+    items: [
+      { key: "steelPerKg", label: "Çelik KG Fiyatı", suffix: "₺/kg" },
+      { key: "steelLaborPerM", label: "Kesim/Kaynak İşçilik", suffix: "₺/m" },
+    ],
+  },
+  {
+    title: "Beton & Demir",
+    items: [
+      { key: "concretePerM3", label: "Beton (C25/30)", suffix: "₺/m³" },
+      { key: "rebarPerTon", label: "İnşaat Demiri", suffix: "₺/ton" },
+      { key: "formworkPerM2", label: "Kalıp Alanı", suffix: "₺/m²" },
+      { key: "concreteLaborPerM3", label: "Döküm İşçiliği", suffix: "₺/m³" },
+    ],
+  },
+  {
+    title: "Duvar Örme",
+    items: [
+      { key: "tuglaPiece", label: "Tuğla", suffix: "₺/adet" },
+      { key: "ytongPiece", label: "Ytong/Gazbeton", suffix: "₺/adet" },
+      { key: "masonryLaborPerM2", label: "Duvar Ustası", suffix: "₺/m²" },
+    ],
+  },
+  {
+    title: "Çatı & İzolasyon",
+    items: [
+      { key: "kiremitPiece", label: "Kiremit", suffix: "₺/adet" },
+      { key: "membranRolu", label: "Membran Rulo (9 m²)", suffix: "₺/rulo" },
+      { key: "mantolamaPerM2", label: "Strafor Mantolama", suffix: "₺/m²" },
+      { key: "roofLaborPerM2", label: "Çatı Ustası", suffix: "₺/m²" },
+    ],
+  },
+  {
+    title: "Alçıpan & Tavan (Knauf)",
+    items: [
+      { key: "alcipanFXPerM2", label: "FX Beyaz", suffix: "₺/m²" },
+      { key: "alcipanWRPerM2", label: "WR Yeşil", suffix: "₺/m²" },
+      { key: "alcipanGKFPerM2", label: "GKF Kırmızı", suffix: "₺/m²" },
+      { key: "knaufProfilePerM", label: "Knauf Profil", suffix: "₺/m" },
+      { key: "knaufScrewEach", label: "Vida", suffix: "₺/ad", step: "0.05" },
+      { key: "alcipanLaborPerM2", label: "Alçıpan Ustası", suffix: "₺/m²" },
+    ],
+  },
+  {
+    title: "Zemin Kaplama",
+    items: [
+      { key: "kalekimTorba25kg", label: "Kalekim (25 kg)", suffix: "₺/torba" },
+      { key: "flooringLaborPerM2", label: "Zemin Ustası", suffix: "₺/m²" },
+    ],
+  },
+  {
+    title: "Sıva & Boya",
+    items: [
+      { key: "paintBucket15L", label: "Boya Kova (15 L)", suffix: "₺/kova" },
+      { key: "sivaTorba", label: "Sıva Çimentosu", suffix: "₺/torba" },
+      { key: "paintLaborPerM2", label: "Boya/Sıva Ustası", suffix: "₺/m²" },
+    ],
+  },
+  {
+    title: "Kapı & Pencere",
+    items: [
+      { key: "pvcPerM", label: "PVC Profil", suffix: "₺/m" },
+      { key: "glassPerM2", label: "Cam", suffix: "₺/m²" },
+      { key: "doorPriceIc", label: "İç Oda Kapısı", suffix: "₺/adet" },
+      { key: "doorPriceSteel", label: "Çelik Kapı", suffix: "₺/adet" },
+    ],
+  },
+  {
+    title: "Elektrik Tesisatı",
+    items: [
+      { key: "spiralBoruPerM", label: "Spiral Boru", suffix: "₺/m" },
+      { key: "kablo15PerM", label: "1.5 mm Kablo", suffix: "₺/m" },
+      { key: "kablo25PerM", label: "2.5 mm Kablo", suffix: "₺/m" },
+      { key: "prizEach", label: "Priz", suffix: "₺/adet" },
+      { key: "anahtarEach", label: "Anahtar", suffix: "₺/adet" },
+      { key: "elektrikLaborPerM2", label: "Elektrikçi", suffix: "₺/m²" },
+    ],
+  },
+  {
+    title: "Sıhhi Tesisat",
+    items: [
+      { key: "pprPerM", label: "PPRC Temiz Su", suffix: "₺/m" },
+      { key: "pvcSuPerM", label: "PVC Pis Su", suffix: "₺/m" },
+      { key: "dirsekVanaPaket", label: "Dirsek/Vana Paketi", suffix: "₺/paket" },
+      { key: "bataryaEach", label: "Batarya/Musluk", suffix: "₺/adet" },
+      { key: "sihhiLaborPerBanyo", label: "Tesisatçı", suffix: "₺/banyo" },
+    ],
+  },
+  {
+    title: "Isıtma & İklimlendirme",
+    items: [
+      { key: "kombiPerKcal", label: "Kombi Birim", suffix: "₺/kcal·h", step: "0.05" },
+      { key: "petekPerM", label: "Petek", suffix: "₺/m" },
+      { key: "ybrBoruPerM", label: "OBR Boru", suffix: "₺/m" },
+      { key: "isitmaLaborPerM2", label: "Isıtma Ustası", suffix: "₺/m²" },
+    ],
+  },
+];
+
+function ConstructionPrices({ local, setLocal }) {
+  const cons = local.construction || {};
+  const setVal = (k, v) =>
+    setLocal((s) => ({
+      ...s,
+      construction: { ...(s.construction || {}), [k]: Number(v) || 0 },
+    }));
+  return (
+    <div className="space-y-4">
+      {CONS_PRICE_GROUPS.map((g) => (
+        <div
+          key={g.title}
+          className="rounded-lg border border-slate-800 bg-slate-900/60 p-3"
+          data-testid={`cons-group-${g.title}`}
+        >
+          <h4 className="mb-2 font-mono text-[10px] uppercase tracking-widest text-orange-300/80">
+            {g.title}
+          </h4>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+            {g.items.map((f) => (
+              <div key={f.key} className="space-y-1">
+                <label className="block text-[10px] font-semibold text-slate-400">
+                  {f.label}
+                </label>
+                <div className="relative">
+                  <Input
+                    type="number"
+                    min="0"
+                    step={f.step || "1"}
+                    value={cons[f.key] ?? 0}
+                    onChange={(e) => setVal(f.key, e.target.value)}
+                    className="h-9 border-slate-800 bg-slate-950 pr-14 text-right font-mono text-xs font-bold text-slate-100 focus-visible:ring-orange-500/40"
+                    data-testid={`cons-${f.key}`}
+                  />
+                  <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 font-mono text-[9px] text-slate-500">
+                    {f.suffix}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+

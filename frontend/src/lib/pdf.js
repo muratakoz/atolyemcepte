@@ -29,6 +29,7 @@ export function generateQuotePDF({
 }) {
   const isLaser = moduleId === "laser" || result.moduleId === "laser";
   const isPrint3D = moduleId === "print3d" || result.moduleId === "print3d";
+  const isCons = moduleId === "construction" || result.moduleId === "construction";
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   const pageW = doc.internal.pageSize.getWidth();
   const now = new Date();
@@ -53,7 +54,9 @@ export function generateQuotePDF({
       ? "ATOLYEMCEPTE  ·  LAZER KESIM TEKLIFI"
       : isPrint3D
         ? "ATOLYEMCEPTE  ·  3D BASKI TEKLIFI"
-        : "ATOLYEMCEPTE  ·  CNC TEKLIF FORMU",
+        : isCons
+          ? "ATOLYEMCEPTE  ·  INSAAT TEKLIFI"
+          : "ATOLYEMCEPTE  ·  CNC TEKLIF FORMU",
     15,
     18,
   );
@@ -106,7 +109,14 @@ export function generateQuotePDF({
   y += 8;
   doc.setFont("helvetica", "normal");
   doc.setFontSize(10);
-  const specs = isLaser
+  // For construction, render material breakdown as separate table later
+  const specs = isCons
+    ? [
+        ["Modul", tr(material.label)],
+        ["Alt Sektor", tr(complexity.label)],
+        ["Adet (Tekrar)", `${qty}`],
+      ]
+    : isLaser
     ? [
         ["Malzeme", tr(material.label)],
         ["Sac Kalinligi (t)", `${formatNumber(Number(result.laserThickness), 2)} mm`],
@@ -188,18 +198,43 @@ export function generateQuotePDF({
     y += 6;
   };
 
-  line("Hammadde", `${formatNumber(result.rawMaterialCost, 2)} ${c}`);
-  line(`Hurda Payi (%${result.scrapPct})`, `${formatNumber(result.scrapCost, 2)} ${c}`);
-  line(
-    advancedMode
-      ? `Iscilik (${formatNumber(result.minuteRate, 2)} ${c}/dk)`
-      : isLaser
-        ? `Iscilik (kesim ${formatNumber(result.machiningTimeMin, 2)} dk @ ${formatNumber(result.hourlyRate, 0)} ${c}/sa)`
-        : isPrint3D
-          ? `Yazici Amortismani (${formatNumber(result.print3dPrintHours, 2)} sa @ ${formatNumber(result.hourlyRate, 0)} ${c}/sa)`
-          : "Iscilik",
-    `${formatNumber(isPrint3D ? result.print3dMachineCost : result.machiningCost, 2)} ${c}`,
-  );
+  if (!isCons) {
+    line("Hammadde", `${formatNumber(result.rawMaterialCost, 2)} ${c}`);
+    line(`Hurda Payi (%${result.scrapPct})`, `${formatNumber(result.scrapCost, 2)} ${c}`);
+  }
+  if (isCons) {
+    // Construction: list each material row separately
+    line("HAM MALZEME LISTESI", "", true);
+    const mats = result.constructionMaterials || [];
+    mats.forEach((m) => {
+      line(
+        `  - ${tr(m.label)} (${formatNumber(m.qty, 2)} ${m.unit})`,
+        `${formatNumber(m.cost, 2)} ${c}`,
+      );
+    });
+    if (result.rawMaterialCost > 0) {
+      line("Hammadde Toplam", `${formatNumber(result.rawMaterialCost, 2)} ${c}`);
+    }
+    line(
+      `Hurda/Fire Payi (%${result.scrapPct})`,
+      `${formatNumber(result.scrapCost, 2)} ${c}`,
+    );
+    line(
+      `Isçilik (${tr(result.constructionLaborDetails || "Usta")})`,
+      `${formatNumber(result.machiningCost, 2)} ${c}`,
+    );
+  } else {
+    line(
+      advancedMode
+        ? `Iscilik (${formatNumber(result.minuteRate, 2)} ${c}/dk)`
+        : isLaser
+          ? `Iscilik (kesim ${formatNumber(result.machiningTimeMin, 2)} dk @ ${formatNumber(result.hourlyRate, 0)} ${c}/sa)`
+          : isPrint3D
+            ? `Yazici Amortismani (${formatNumber(result.print3dPrintHours, 2)} sa @ ${formatNumber(result.hourlyRate, 0)} ${c}/sa)`
+            : "Iscilik",
+      `${formatNumber(isPrint3D ? result.print3dMachineCost : result.machiningCost, 2)} ${c}`,
+    );
+  }
   if (isPrint3D && result.print3dPostOpsCost > 0) {
     line(
       "Post-Processing (adet bazli)",

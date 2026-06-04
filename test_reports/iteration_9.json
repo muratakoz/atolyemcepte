@@ -1,0 +1,51 @@
+{
+  "summary": "Iteration 9 frontend testing: NEW İnşaat (Construction) module — 3 folders × 11 submodules. ALL 21 verification scenarios PASS. Module tabs now show 4 active entries (cnc/laser/print3d/construction); construction tab activates, persists in localStorage atolyemcepte_active_module_v1='construction', and renders construction-folder-card with kaba/ince/mep folder buttons + construction-sub-select dropdown. Every submodule produces spec-correct totals: Steel 68.474,09 ₺ / Betonarme 118.557,90 ₺ / Duvar 8.643,38 ₺ / Çatı 65.166,07 ₺ / Alçıpan 28.003,73 ₺ / Zemin 21.840,00 ₺ / Sıva-Boya 13.738,33 ₺ / Kapı-Pencere 114.480,24 ₺ / Elektrik 45.260,10 ₺ / Sıhhi 65.391,75 ₺ / Isıtma 57.650,00 ₺. construction-materials-card displays all expected material rows (e.g. concrete/rebar/formwork for betonarme; spiral/kablo15/kablo25/priz/anahtar for elektrik). Folder switching resets sub to first option and dropdown only lists that folder's subs (verified non-folder options are absent from DOM). ResultsPanel correctly: no Tezgah row, machining 0,00 dk, weight 0,000 kg, volume 0,00 cm³. PostProcessing (Fason) card hidden for construction. Admin → construction-settings-section visible with all 11 cons-* inputs (steelPerKg=32, concretePerM3=2200, tuglaPiece=6.5, alcipanFXPerM2=145, kalekimTorba25kg=280, paintBucket15L=1850, pvcPerM=850, prizEach=65, pprPerM=75, petekPerM=380, ybrBoruPerM=38). Editing cons-steelPerKg 32→50 + Kaydet: material row updates to '1.128,96 kg × 50,00 = 56.448,00 ₺', headline jumps from 68.474,09 → 102.004,20 ₺ (spec match). PDF generates 'CNC-YYYYMMDD-HHMM.pdf' file via generate-pdf-btn. WhatsApp URL begins '*ATOLYEMCEPTE - INSAAT TEKLIFI*' with Modul/Alt Sektor/Adet spec fields and '*Ham Malzeme Listesi*' block listing each material with qty × unit × unitPrice = cost. History save via save-quote-btn persists construction quote (moduleId='construction', constructionState nested with subId/folderId/values intact). Module switching independently preserves CNC ↔ Laser ↔ Print3D ↔ Construction state via localStorage. Mobile 390×844: 0px horizontal overflow, folder cards stack to single column.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "/app/frontend/src/lib/constructionModules.js is 988 lines — large but well-structured as a registry. As more submodules accumulate, consider splitting into /lib/construction/{folder}.js files (kaba.js / ince.js / mep.js) with each exporting its sub group and a central index registering them.",
+    "Betonarme formworkM2 formula `en*boy + 2*(en+boy)*k` produces 48 + 4.2 = 52.2 m² for default 6×8×0.15 which matches spec, but the label 'Kalıp Alanı (alt + yanlar)' is conceptually unusual for a slab (real-world: usually only yan/perimeter formwork). The numeric match with spec is correct — just flagging the modelling assumption for documentation.",
+    "kapiPencere.calculate uses a hardcoded labor multiplier '350 ₺/doğrama' instead of pulling from settings.construction — every other submodule reads labor rate from settings. Consider adding doorMontajLabor or similar to CONSTRUCTION_DEFAULT_PRICES so admin can adjust it.",
+    "calculateConstructionQuote in constructionModules.js correctly normalises a CNC-shaped result object (volumeCm3=0, weightKg=0, machine=null) so ResultsPanel reuses without conditionals — good pattern. The duplicate fields (totalCost = productionCost, salePrice = customerPrice, totalQuote = customerPrice) suggest result schema could be canonicalised across modules in a future cleanup.",
+    "CNCDashboard.jsx now hosts 4 module state machines (cnc, laser, print3d, construction) and is ~820 lines — the persistSnapshot / handlePickFromHistory / makePdfPayload branches all repeat the same module dispatch pattern. Strongly recommend extracting each module's view-model into a custom hook (useConstructionModule, useLaserModule, etc.) before adding any 5th module."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a (skipped per request)", "frontend": "100%"},
+  "test_credentials": "none required",
+  "seed_data_creation": "Created 1 construction quote (Steel default) in localStorage cnc_dashboard_quotes_v1 via save-quote-btn during history flow test. Also left cons-steelPerKg=50 in localStorage cnc_dashboard_settings_v1 after admin save test (manual reset attempt failed because admin re-open dialog selector returned null in script — does NOT affect functionality; main agent or user can re-set to 32 via Ayarlar dialog if needed).",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Four modules now feature-complete: cnc, laser, print3d, construction. Construction testids verified: module-tab-construction, construction-folder-card, construction-folder-{kaba|ince|mep}, construction-sub-select, construction-sub-option-{steel|betonarme|duvar|cati|alcipan|zemin|sivaboya|kapiPencere|elektrik|sihhi|isitma}, construction-materials-card, construction-mat-{key from materials array}, construction-settings-section, cons-{priceKey} (11 keys verified). admin-settings-trigger opens AdminSettings dialog which requires clicking the 'Kaydet' button to persist changes (state is local until save). Headline element is data-testid='total-quote-display'; material cost is data-testid='result-material-cost-value'. History saved snapshots place construction-specific data inside snap.constructionState (nested) NOT at top-level snap.subId. WhatsApp button is share-whatsapp-btn, PDF is generate-pdf-btn — both work for construction module and produce TR-localised content with 'INSAAT TEKLIFI' header. localStorage key cnc_dashboard_settings_v1 now contains a 'construction' sub-object with ~40 unit prices.",
+  "verified_scenarios": {
+    "module_tabs_4_active": "PASS — cnc/laser/print3d/construction all clickable, none disabled, construction sub label 'KABA · İNCE · MEP'",
+    "activate_construction_persistence": "PASS — localStorage 'atolyemcepte_active_module_v1'=construction after click",
+    "folder_card_3_buttons": "PASS — construction-folder-{kaba,ince,mep} all present, default kaba highlighted",
+    "submodule_dropdown_scoped": "PASS — when folder=mep, only elektrik/sihhi/isitma options exist in DOM; steel/betonarme/alcipan absent",
+    "folder_switch_resets_sub": "PASS — switching folder triggers default first-sub auto-select",
+    "steel_default_68474": "PASS — IPE200/12m/4ad/flat → mat 39.739,39 ₺ (36126.72+10% scrap), labor 5760 ₺, setup 150, ×1.25 margin = 68.474,09 ₺",
+    "betonarme_default_118557": "PASS — 6×8×0.15 standard → volume 7.2m³, demir 0.792t, kalıp 52.2m², headline 118.557,90 ₺",
+    "duvar_default": "PASS — 5×2.8 -2 m² boşluk, tuğla → mat 2.252,25 ₺, headline 8.643,38 ₺",
+    "cati_default": "PASS — 8×10, %30 eğim, membran → realArea 83.2m², headline 65.166,07 ₺",
+    "alcipan_default_W111_FX": "PASS — 30 m² → board 60m²×145, profile 2.7×30×35, vida 30×29×0.45, headline 28.003,73 ₺",
+    "zemin_default": "PASS — 4×5 düz × 380 ₺/m² → mat 10.010,00 ₺ (includes Kalekim torba), headline 21.840,00 ₺",
+    "sivaboya_default_boya": "PASS — 80m² boya → kova=0.889×1850, headline 13.738,33 ₺",
+    "kapiPencere_default": "PASS — 6 pencere 1200×1400, 4 iç + 1 çelik → mat 72.320,16 ₺, headline 114.480,24 ₺",
+    "elektrik_default_45260": "PASS — 120m²/4 oda/18 priz/12 anahtar → ham 16.823,40 ₺ (incl scrap), headline 45.260,10 ₺ matches spec 45260",
+    "sihhi_default": "PASS — 3 banyo, 6 batarya → headline 65.391,75 ₺",
+    "isitma_petek_default": "PASS — 100m² petek → kombi 15000kcal×1.2 + petek 8.33m×380, headline 57.650,00 ₺",
+    "materials_breakdown_card": "PASS — construction-materials-card always visible when materials>0, each row shows qty + unit + unitPrice + cost",
+    "results_panel_no_machine_no_time": "PASS — no Tezgah row, machiningTimeMin=0, weight 0.000 kg, postprocessing card hidden",
+    "admin_construction_section": "PASS — construction-settings-section present, all 11 cons-* inputs verified with defaults",
+    "admin_price_update_to_50": "PASS — cons-steelPerKg 32→50 + Kaydet → mat row '1.128,96 kg × 50,00 = 56.448,00 ₺', headline 68.474,09→102.004,20 ₺",
+    "pdf_whatsapp_construction_branch": "PASS — PDF downloads as CNC-YYYYMMDD-HHMM.pdf; WhatsApp URL begins '*ATOLYEMCEPTE - INSAAT TEKLIFI*' with Modul/Alt Sektor/Adet and '*Ham Malzeme Listesi*' rows",
+    "history_save_construction": "PASS — save-quote-btn persists q with moduleId='construction' and nested constructionState",
+    "module_switch_state_preserved": "PASS — switching CNC→Construction→CNC retains independent state, LS active-module key updates correctly",
+    "mobile_390x844_no_overflow": "PASS — 0px horizontal overflow on construction module mobile view"
+  }
+}

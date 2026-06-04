@@ -26,9 +26,9 @@ export const MODULES = [
   {
     id: "construction",
     label: "İnşaat",
-    sub: "Yakında",
+    sub: "Kaba · İnce · MEP",
     icon: HardHat,
-    active: false,
+    active: true,
   },
 ];
 
