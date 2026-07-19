@@ -44,7 +44,7 @@ export default function PostProcessing({ postProcesses, setPostProcesses, weight
             </p>
           </div>
         </div>
-        <span className="label-tech hidden sm:inline">06 · Fason</span>
+        <span className="label-tech hidden sm:inline">06 · {t("row.fason", "Fason")}</span>
       </header>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

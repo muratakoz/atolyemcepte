@@ -58,7 +58,8 @@ const defaultPostProcesses = Object.fromEntries(
 const ACTIVE_MODULE_KEY = "atolyemcepte_active_module_v1";
 
 export default function CNCDashboard() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const locale = { tr: "tr-TR", en: "en-US", de: "de-DE", ru: "ru-RU" }[lang] || "tr-TR";
   const [customerName, setCustomerName] = useState("");
   const [projectName, setProjectName] = useState("");
   const [length, setLength] = useState("100");
@@ -547,15 +548,15 @@ export default function CNCDashboard() {
                       </div>
                       <div>
                         <h2 className="text-lg font-bold text-slate-50">
-                          Tezgah & Adet
+                          {t("laser.machine")}
                         </h2>
                         <p className="text-xs text-slate-500">
-                          Makine saatlik ücreti ve seri üretim adedi
+                          {t("laser.machine.sub")}
                         </p>
                       </div>
                     </div>
                     <span className="label-tech hidden sm:inline">
-                      <Boxes className="mr-1 inline h-3 w-3" /> 04 · Üretim
+                      <Boxes className="mr-1 inline h-3 w-3" /> 04 · {t("tag.production")}
                     </span>
                   </header>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -571,10 +572,9 @@ export default function CNCDashboard() {
                       className="mt-4 rounded-lg border border-sky-500/20 bg-sky-500/5 px-3 py-2 font-mono text-[11px] text-sky-300/90"
                       data-testid="setup-per-unit-hint"
                     >
-                      Setup/programlama:{" "}
-                      <b>{result.setupCostTotal.toLocaleString("tr-TR")} ₺</b> /
-                      {result.quantity} adet ={" "}
-                      <b>{result.setupCostPerUnit.toFixed(2)} ₺/parça</b>
+                      {t("row.setup")}:{" "}
+                      <b>{result.setupCostTotal.toLocaleString(locale)} {settings.currency}</b> / {result.quantity} ={" "}
+                      <b>{result.setupCostPerUnit.toFixed(2)} {settings.currency}</b>
                     </p>
                   )}
                 </section>

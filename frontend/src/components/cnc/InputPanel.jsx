@@ -96,7 +96,7 @@ export default function InputPanel({
               </p>
             </div>
           </div>
-          <span className="label-tech hidden sm:inline">00 · Teklif</span>
+          <span className="label-tech hidden sm:inline">00 · {t("tag.quote")}</span>
         </header>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-2">
@@ -151,7 +151,7 @@ export default function InputPanel({
               <p className="text-xs text-slate-500">{t("input.dim.sub")}</p>
             </div>
           </div>
-          <span className="label-tech hidden sm:inline">01 · Geometri</span>
+          <span className="label-tech hidden sm:inline">01 · {t("tag.geometry")}</span>
         </header>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -199,7 +199,7 @@ export default function InputPanel({
               </p>
             </div>
           </div>
-          <span className="label-tech hidden sm:inline">02 · Hammadde</span>
+          <span className="label-tech hidden sm:inline">02 · {t("tag.material")}</span>
         </header>
 
         <Select value={materialKey} onValueChange={setMaterialKey}>
@@ -258,7 +258,7 @@ export default function InputPanel({
               </p>
             </div>
           </div>
-          <span className="label-tech hidden sm:inline">03 · Zorluk</span>
+          <span className="label-tech hidden sm:inline">03 · {t("input.complexity")}</span>
         </header>
 
         <div className="segmented grid-cols-3">
