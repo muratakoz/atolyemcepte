@@ -2,14 +2,20 @@ import React from "react";
 import { Minus, Plus, Boxes } from "lucide-react";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
+import { useI18n } from "../../lib/i18n";
 
-export default function QuantityInput({ value, onChange, testId = "quantity-input" }) {
+export default function QuantityInput({
+  value,
+  onChange,
+  testId = "quantity-input",
+}) {
   const n = Math.max(parseInt(value, 10) || 1, 1);
+  const { t } = useI18n();
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2">
         <Boxes className="h-3.5 w-3.5 text-orange-400" />
-        <label className="label-tech">Üretim Adedi</label>
+        <label className="label-tech">{t("quantity.label")}</label>
       </div>
       <div className="flex items-center gap-2">
         <Button

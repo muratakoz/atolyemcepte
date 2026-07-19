@@ -4,6 +4,7 @@ import { Switch } from "../ui/switch";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { TOOL_TYPES, TOOL_KEYS, formatNumber } from "../../lib/cnc";
+import { useI18n } from "../../lib/i18n";
 
 // Advanced-mode-only input cluster:
 //  - Tool library picker (roughing / finishing / drillTap / customForm)
@@ -23,6 +24,7 @@ export default function AdvancedInputs({
   };
   const wearModel =
     settings.toolWearModel === "perTime" ? "perTime" : "perPart";
+  const { t } = useI18n();
 
   return (
     <div className="space-y-6">
@@ -37,9 +39,8 @@ export default function AdvancedInputs({
               <Wrench className="h-4 w-4 text-orange-400" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-slate-50">Takım & Uç</h2>
+              <h2 className="text-lg font-bold text-slate-50">{t("admin.section.tools")}</h2>
               <p className="text-xs text-slate-500">
-                Bu iş için kullanılan takımları seçin —{" "}
                 <span
                   className={
                     wearModel === "perTime"
@@ -49,8 +50,8 @@ export default function AdvancedInputs({
                   data-testid="wear-model-badge"
                 >
                   {wearModel === "perTime"
-                    ? "süre bazlı aşınma"
-                    : "parça bazlı aşınma"}
+                    ? t("tool.wear.perTime")
+                    : t("tool.wear.perPart")}
                 </span>
               </p>
             </div>
@@ -60,11 +61,11 @@ export default function AdvancedInputs({
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {TOOL_KEYS.map((k) => {
-            const t = TOOL_TYPES[k];
+            const tt = TOOL_TYPES[k];
             const cfg = settings.toolLibrary?.[k] || {
-              unitPrice: t.defaultUnitPrice,
-              partsPerLife: t.defaultPartsPerLife,
-              lifeMinutes: t.defaultLifeMinutes,
+              unitPrice: tt.defaultUnitPrice,
+              partsPerLife: tt.defaultPartsPerLife,
+              lifeMinutes: tt.defaultLifeMinutes,
             };
             const unitPrice = Number(cfg.unitPrice) || 0;
             const perPart =
@@ -90,14 +91,13 @@ export default function AdvancedInputs({
                     <span
                       className={`text-sm font-semibold ${active ? "text-orange-300" : "text-slate-200"}`}
                     >
-                      {t.label}
+                      {t(tt.labelKey, tt.label)}
                     </span>
                   </div>
                   <p className="mt-0.5 truncate font-mono text-[10px] text-slate-500">
-                    {t.description}
+                    {t(tt.descKey, tt.description)}
                   </p>
                   <p className="mt-1 font-mono text-[11px] text-slate-400">
-                    <span className="text-slate-500">Parça başı:</span>{" "}
                     <span
                       className={active ? "text-orange-300" : "text-slate-300"}
                       data-testid={`tool-per-part-${k}`}
@@ -130,9 +130,9 @@ export default function AdvancedInputs({
               <Package className="h-4 w-4 text-sky-400" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-slate-50">Ek İşlemler</h2>
+              <h2 className="text-lg font-bold text-slate-50">{t("pdf.row.extras")}</h2>
               <p className="text-xs text-slate-500">
-                Kaplama, boya ve lojistik masrafları (opsiyonel, sabit ₺)
+                {t("row.postProc")}
               </p>
             </div>
           </div>
@@ -142,7 +142,7 @@ export default function AdvancedInputs({
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <MoneyField
             id="coating-cost"
-            label="Kaplama / Boya"
+            label={t("advanced.coating")}
             icon={Sparkles}
             value={coatingCost}
             onChange={setCoatingCost}
@@ -150,7 +150,7 @@ export default function AdvancedInputs({
           />
           <MoneyField
             id="logistics-cost"
-            label="Lojistik / Paketleme"
+            label={t("advanced.logistics")}
             icon={Truck}
             value={logisticsCost}
             onChange={setLogisticsCost}

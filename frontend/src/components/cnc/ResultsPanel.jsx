@@ -473,7 +473,7 @@ export default function ResultsPanel({
           disabled={!isValid}
           variant="outline"
           data-testid="save-quote-btn"
-          title="Teklifi Geçmişe Kaydet"
+          title={t("results.save.title")}
           className="h-14 w-full rounded-xl border-sky-500/40 bg-sky-500/10 font-bold uppercase tracking-widest text-sky-400 transition-all hover:-translate-y-0.5 hover:border-sky-400 hover:bg-sky-500/20 hover:text-sky-300 disabled:cursor-not-allowed disabled:opacity-40 sm:col-span-1"
         >
           <Save className="h-5 w-5" />

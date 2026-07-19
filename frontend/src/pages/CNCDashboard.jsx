@@ -342,45 +342,45 @@ export default function CNCDashboard() {
 
   const handleGeneratePDF = async () => {
     if (!isValid) {
-      toast.error("Geçersiz veri", {
-        description: "Lütfen geçerli boyutlar ve ayarlar girin.",
+      toast.error(t("toast.invalid"), {
+        description: t("toast.invalid.pdf"),
       });
       return;
     }
     try {
       const id = await generateQuotePDF(quotePayload());
       persistSnapshot();
-      toast.success("PDF oluşturuldu & geçmişe kaydedildi", {
-        description: `Dosya indirildi: ${id}.pdf`,
+      toast.success(t("toast.saved"), {
+        description: `${id}.pdf`,
       });
     } catch (e) {
-      toast.error("PDF oluşturulamadı", { description: String(e?.message || e) });
+      toast.error("PDF error", { description: String(e?.message || e) });
     }
   };
 
   const handleShareWhatsApp = () => {
     if (!isValid) {
-      toast.error("Geçersiz veri", {
-        description: "Paylaşmadan önce geçerli boyutlar girin.",
+      toast.error(t("toast.invalid"), {
+        description: t("toast.invalid.share"),
       });
       return;
     }
     const { url } = buildWhatsAppMessage(quotePayload());
     window.open(url, "_blank", "noopener,noreferrer");
-    toast.success("WhatsApp açılıyor", {
-      description: "Teklif mesajı hazır; sohbeti seçip gönderebilirsiniz.",
+    toast.success(t("toast.whatsapp"), {
+      description: t("toast.whatsapp.desc"),
     });
   };
 
   const handleSaveQuote = () => {
     if (!isValid) {
-      toast.error("Geçersiz veri", {
-        description: "Kaydetmek için geçerli boyutlar girin.",
+      toast.error(t("toast.invalid"), {
+        description: t("toast.invalid.save"),
       });
       return;
     }
     persistSnapshot();
-    toast.success("Teklif geçmişe kaydedildi");
+    toast.success(t("toast.saved"));
   };
 
   const handlePickFromHistory = (q) =>
@@ -662,14 +662,14 @@ export default function CNCDashboard() {
                 data-testid="info-strip"
               >
                 <InfoTile
-                  label="Yoğunluk"
+                  label={t("tile.density")}
                   value={`${MATERIALS[materialKey].density}`}
                   unit="g/cm³"
                 />
                 <InfoTile
-                  label="İşlenebilirlik"
+                  label={t("tile.machinability")}
                   value={`×${MATERIALS[materialKey].machinability}`}
-                  unit="katsayı"
+                  unit="×"
                 />
                 <InfoTile
                   label={t("input.complexity")}

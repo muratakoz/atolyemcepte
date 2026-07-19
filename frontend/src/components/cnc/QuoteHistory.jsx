@@ -10,26 +10,29 @@ import { Button } from "../ui/button";
 import { History, Trash2, FileText } from "lucide-react";
 import { loadQuotes, deleteQuote, clearQuotes } from "../../lib/quoteHistory";
 import { formatCurrency } from "../../lib/cnc";
+import { useI18n } from "../../lib/i18n";
 import { toast } from "sonner";
 
 export default function QuoteHistory({ open, onOpenChange, onPick }) {
-  // Force re-read on each open + after mutations
   const [tick, setTick] = useState(0);
   const items = useMemo(
     () => (open ? loadQuotes() : []),
     [open, tick],
   );
+  const { t, lang } = useI18n();
+  const localeMap = { tr: "tr-TR", en: "en-US", de: "de-DE", ru: "ru-RU" };
+  const locale = localeMap[lang] || "tr-TR";
 
   const handleDelete = (id) => {
     deleteQuote(id);
     setTick((t) => t + 1);
-    toast.info("Teklif silindi");
+    toast.info(t("history.toast.deleted"));
   };
 
   const handleClear = () => {
     clearQuotes();
     setTick((t) => t + 1);
-    toast.info("Tüm geçmiş temizlendi");
+    toast.info(t("history.toast.cleared"));
   };
 
   return (
@@ -45,10 +48,10 @@ export default function QuoteHistory({ open, onOpenChange, onPick }) {
             </div>
             <div className="flex-1">
               <DialogTitle className="text-xl font-bold text-slate-50">
-                Geçmiş Teklifler
+                {t("header.history")}
               </DialogTitle>
               <DialogDescription className="text-xs text-slate-500">
-                {items.length} kayıt — tarayıcı belleğinde saklı
+                {items.length}
               </DialogDescription>
             </div>
             {items.length > 0 && (
@@ -59,7 +62,7 @@ export default function QuoteHistory({ open, onOpenChange, onPick }) {
                 data-testid="clear-history-btn"
               >
                 <Trash2 className="mr-1.5 h-3.5 w-3.5" />
-                Tümünü Sil
+                {t("tile.delete")}
               </Button>
             )}
           </div>
@@ -69,17 +72,15 @@ export default function QuoteHistory({ open, onOpenChange, onPick }) {
           {items.length === 0 ? (
             <div className="rounded-lg border border-dashed border-slate-800 p-8 text-center">
               <FileText className="mx-auto mb-3 h-10 w-10 text-slate-700" />
-              <p className="font-mono text-sm text-slate-500">
-                Henüz kayıtlı teklif yok.
-              </p>
+              <p className="font-mono text-sm text-slate-500">·</p>
               <p className="mt-1 text-xs text-slate-600">
-                Sağ taraftaki "Teklifi Kaydet" butonuyla teklif ekleyin.
+                {t("history.empty")}
               </p>
             </div>
           ) : (
             items.map((q) => {
               const dt = new Date(q.createdAt);
-              const dateStr = `${dt.toLocaleDateString("tr-TR")} ${dt.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })}`;
+              const dateStr = `${dt.toLocaleDateString(locale)} ${dt.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })}`;
               return (
                 <div
                   key={q.id}
@@ -91,7 +92,7 @@ export default function QuoteHistory({ open, onOpenChange, onPick }) {
                     onClick={() => {
                       onPick(q);
                       onOpenChange(false);
-                      toast.success("Teklif yüklendi");
+                      toast.success(t("history.toast.loaded"));
                     }}
                     className="flex-1 text-left"
                     data-testid={`history-load-${q.id}`}
@@ -99,7 +100,7 @@ export default function QuoteHistory({ open, onOpenChange, onPick }) {
                     <div className="flex items-center justify-between gap-3">
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-semibold text-slate-100">
-                          {q.customerName || "Anonim Müşteri"}
+                          {q.customerName || t("history.anon")}
                           {q.projectName ? ` · ${q.projectName}` : ""}
                         </p>
                         <p className="mt-0.5 truncate font-mono text-[11px] text-slate-500">
@@ -114,7 +115,7 @@ export default function QuoteHistory({ open, onOpenChange, onPick }) {
                           {formatCurrency(q.customerPrice, q.currency)}
                         </p>
                         <p className="font-mono text-[10px] text-slate-500">
-                          Toplam: {formatCurrency(q.totalOrderPrice, q.currency)}
+                          {t("results.totalOrder")}: {formatCurrency(q.totalOrderPrice, q.currency)}
                         </p>
                       </div>
                     </div>

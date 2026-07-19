@@ -8,21 +8,23 @@ import {
   SelectValue,
 } from "../ui/select";
 import { formatNumber } from "../../lib/cnc";
+import { useI18n } from "../../lib/i18n";
 
 export default function MachineSelector({ machines, value, onChange }) {
   const list = Array.isArray(machines) && machines.length > 0 ? machines : [];
+  const { t } = useI18n();
   return (
     <div className="space-y-2" data-testid="machine-selector-wrap">
       <div className="flex items-center gap-2">
         <Factory className="h-3.5 w-3.5 text-orange-400" />
-        <label className="label-tech">Tezgah</label>
+        <label className="label-tech">{t("machine.label")}</label>
       </div>
       <Select value={value || list[0]?.id} onValueChange={onChange}>
         <SelectTrigger
           className="h-12 w-full border-slate-800 bg-slate-950/90 text-sm font-semibold text-slate-100 focus:border-orange-500 focus:ring-orange-500/30"
           data-testid="machine-select-trigger"
         >
-          <SelectValue placeholder="Tezgah seçiniz" />
+          <SelectValue placeholder={t("machine.select.placeholder")} />
         </SelectTrigger>
         <SelectContent className="border-slate-800 bg-slate-950/95 backdrop-blur-xl">
           {list.map((m) => (

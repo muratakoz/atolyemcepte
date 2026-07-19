@@ -1,0 +1,34 @@
+{
+  "summary": "Frontend i18n coverage tested across TR/EN/DE/RU on CNC, Laser, 3D Print, Construction modules. Most fixes verified working (MachineSelector, QuantityInput, tool cards, QuoteHistory dialog + toasts, advanced coating/logistics labels). HOWEVER, the ORIGINAL bug the user reported — 'Tezgah & Adet' Turkish heading on the CNC module — is still NOT fixed. The inner labels translate but the outer <section data-testid='machine-quantity-card'> header title/subtitle in CNCDashboard.jsx remain HARDCODED in Turkish.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "CNCDashboard.jsx machine-quantity-card header (lines 549-554)", "issue": "Heading 'Tezgah & Adet' and subtitle 'Makine saatlik ücreti ve seri üretim adedi' are hardcoded Turkish strings, NOT using t(). In RU/DE/EN modes these remain in Turkish. This is EXACTLY the bug the user reported.", "selector": "[data-testid=\"machine-quantity-card\"] header h2 / header p", "priority": "HIGH"},
+      {"component": "CNCDashboard.jsx setup-per-unit-hint (lines 574-577)", "issue": "Text 'Setup/programlama:', 'adet =', '₺/parça' are hardcoded Turkish. Shows in Turkish when quantity>1 in any language.", "selector": "[data-testid=\"setup-per-unit-hint\"]", "priority": "MEDIUM"},
+      {"component": "CNCDashboard.jsx line 558 label-tech tag", "issue": "'04 · Üretim' hardcoded Turkish (though only the '04 · Üretim' word). Same pattern likely across other stylised section step tags (00·TEKLIF, 01·GEOMETRI, 02·HAMMADDE, 03·ZORLUK, 06·FASON — visible in RU screenshot still uppercase Turkish).", "selector": ".label-tech", "priority": "LOW-MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "All modules", "issues": ["Currency/unit abbreviations ₺/sa, dk, adet, kg, g/cm³ remain in Turkish across all languages — may be intentional if TL currency is selected, but 'dk' (minute), 'kg' abbreviations might need i18n consideration"]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "PRIMARY FIX: In /app/frontend/src/pages/CNCDashboard.jsx replace hardcoded 'Tezgah & Adet' (line 550) with {t('laser.machine')} or a new key like 'cnc.machineCard.title'; replace 'Makine saatlik ücreti ve seri üretim adedi' (line 553) with a translated key. i18n key 'laser.machine' already exists in all 4 langs and equals 'Machine & Quantity'/'Maschine & Menge'/'Станок и количество'/'Tezgah & Adet' — reusable, or add dedicated cnc.machineCard.* keys.",
+    "Replace hardcoded 'Setup/programlama:', 'adet =', '₺/parça' in setup-per-unit-hint block (lines 574-577) with translated keys.",
+    "Consider translating the label-tech step tags (00·TEKLIF, 04·ÜRETIM etc.) — currently hardcoded Turkish across all languages.",
+    "Retest RU mode CNC module after fix — user will re-check exactly this."
+  ],
+  "critical_code_review_comments": [
+    "The i18n dictionary already has appropriate keys (laser.machine, laser.machine.sub) that could have been reused for the CNC card header. Fix was applied to Laser module but the CNC-specific card block in CNCDashboard.jsx was overlooked.",
+    "Reused key 'laser.machine' vs a new dedicated 'cnc.machine' key — recommend dedicated keys or a shared 'section.machineAndQty.*' namespace for cleaner semantics."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a", "frontend": "~85% (core i18n works, but user's reported hotspot still broken)"},
+  "test_credentials": "n/a",
+  "seed_data_creation": "None. Language set via localStorage key 'atolyemcepte_lang_v1' + page reload.",
+  "retest_needed": true,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Test flow: page.evaluate(\"localStorage.setItem('atolyemcepte_lang_v1', 'ru')\") + page.reload(). Then click [data-testid=\"module-tab-cnc\"] and inspect [data-testid=\"machine-quantity-card\"] header — must NOT contain 'Tezgah & Adet' after fix. Laser module already works correctly.",
+  "rca of the issue": "In CNCDashboard.jsx the CNC module's Machine+Quantity section (lines 538-580) is rendered inline with hardcoded Turkish strings for the <h2> title and subtitle <p>. The Laser module uses LaserInputs component (which uses t('laser.machine')) so it translates correctly. E1 fixed MachineSelector/QuantityInput inner labels but missed the outer <section header> block for the CNC module. Fix: wrap those two strings with t() using existing or new i18n keys, and also localize the setup-per-unit-hint block below."
+}
