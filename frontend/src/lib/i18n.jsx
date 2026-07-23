@@ -13,7 +13,7 @@ export const LANGUAGES = [
 
 const DICT = {
   tr: {
-    "app.subtitle": "Cepteki Atölyen · Çok modüllü maliyet & teklif platformu",
+    "app.subtitle": "Cepteki Atölyen · Profesyonel Maliyet ve Teklif Yönetimi",
     "header.history": "Geçmiş",
     "header.settings": "Ayarlar",
     "header.advanced": "Gelişmiş Mod",
@@ -503,7 +503,7 @@ const DICT = {
     "wa.totalOrder": "TOPLAM SİPARİŞ",
   },
   en: {
-    "app.subtitle": "Your Workshop in Your Pocket · Multi-module cost & quote platform",
+    "app.subtitle": "Your Workshop in Your Pocket · Professional Cost & Quote Management",
     "header.history": "History",
     "header.settings": "Settings",
     "header.advanced": "Advanced Mode",
@@ -979,7 +979,7 @@ const DICT = {
     "wa.totalOrder": "TOTAL ORDER",
   },
   de: {
-    "app.subtitle": "Deine Werkstatt in der Tasche · Modulare Kalkulationsplattform",
+    "app.subtitle": "Deine Werkstatt in der Tasche · Professionelle Kosten- und Angebotsverwaltung",
     "header.history": "Verlauf",
     "header.settings": "Einstellungen",
     "header.advanced": "Erweiterter Modus",
@@ -1455,7 +1455,7 @@ const DICT = {
     "wa.totalOrder": "GESAMTAUFTRAG",
   },
   ru: {
-    "app.subtitle": "Мастерская в кармане · Многомодульная платформа расчёта и КП",
+    "app.subtitle": "Мастерская в кармане · Профессиональное управление себестоимостью и коммерческими предложениями",
     "header.history": "История",
     "header.settings": "Настройки",
     "header.advanced": "Расширенный режим",
