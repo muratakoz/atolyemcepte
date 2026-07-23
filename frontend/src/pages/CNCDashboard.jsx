@@ -453,36 +453,34 @@ export default function CNCDashboard() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* Advanced Mode toggle — only for CNC module */}
-            {activeModule === "cnc" && (
-              <label
-                htmlFor="advanced-mode-toggle"
-                className={`flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 transition-all ${
-                  advancedMode
-                    ? "border-orange-500/50 bg-orange-500/10 shadow-[0_0_12px_rgba(249,115,22,0.15)]"
-                    : "border-slate-800 bg-slate-900/60 hover:border-slate-700"
+            {/* Advanced Mode toggle — all modules */}
+            <label
+              htmlFor="advanced-mode-toggle"
+              className={`flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 transition-all ${
+                advancedMode
+                  ? "border-orange-500/50 bg-orange-500/10 shadow-[0_0_12px_rgba(249,115,22,0.15)]"
+                  : "border-slate-800 bg-slate-900/60 hover:border-slate-700"
+              }`}
+              data-testid="advanced-mode-container"
+            >
+              <Sliders
+                className={`h-4 w-4 ${advancedMode ? "text-orange-400" : "text-slate-400"}`}
+              />
+              <span
+                className={`font-mono text-[11px] font-semibold uppercase tracking-widest ${
+                  advancedMode ? "text-orange-300" : "text-slate-300"
                 }`}
-                data-testid="advanced-mode-container"
               >
-                <Sliders
-                  className={`h-4 w-4 ${advancedMode ? "text-orange-400" : "text-slate-400"}`}
-                />
-                <span
-                  className={`font-mono text-[11px] font-semibold uppercase tracking-widest ${
-                    advancedMode ? "text-orange-300" : "text-slate-300"
-                  }`}
-                >
-                  {t("header.advanced")}
-                </span>
-                <Switch
-                  id="advanced-mode-toggle"
-                  checked={advancedMode}
-                  onCheckedChange={setAdvancedMode}
-                  className="data-[state=checked]:bg-orange-500"
-                  data-testid="advanced-mode-toggle"
-                />
-              </label>
-            )}
+                {t("header.advanced")}
+              </span>
+              <Switch
+                id="advanced-mode-toggle"
+                checked={advancedMode}
+                onCheckedChange={setAdvancedMode}
+                className="data-[state=checked]:bg-orange-500"
+                data-testid="advanced-mode-toggle"
+              />
+            </label>
             <LanguageSwitcher />
             <CurrencySwitcher
               value={settings.currency}
@@ -689,7 +687,7 @@ export default function CNCDashboard() {
             <ResultsPanel
               result={result}
               settings={settings}
-              advancedMode={activeModule === "cnc" ? advancedMode : false}
+              advancedMode={advancedMode}
               onGeneratePDF={handleGeneratePDF}
               onShareWhatsApp={handleShareWhatsApp}
               onSaveQuote={handleSaveQuote}
