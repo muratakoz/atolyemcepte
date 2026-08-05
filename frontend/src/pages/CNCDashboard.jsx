@@ -702,7 +702,7 @@ export default function CNCDashboard() {
             data-testid="footer-copyright"
           >
             {t("footer.copyright")}
-            <span className="ml-2 font-bold normal-case tracking-normal text-slate-50">
+            <span className="ml-2 normal-case tracking-normal text-slate-600/70">
               · Founder · Developer · UI/UX Designer Murat Ziya Aköz
             </span>
           </span>
