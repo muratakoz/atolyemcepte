@@ -697,8 +697,14 @@ export default function CNCDashboard() {
         </div>
 
         <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-white/5 pt-6 text-[11px] text-slate-500">
-          <span className="font-mono uppercase tracking-widest">
+          <span
+            className="font-mono uppercase tracking-widest"
+            data-testid="footer-copyright"
+          >
             {t("footer.copyright")}
+            <span className="ml-2 text-orange-400/80 normal-case tracking-normal">
+              · Geliştirici ve tasarımcı Murat Ziya Aköz
+            </span>
           </span>
           <span className="font-mono">{t("footer.disclaimer")}</span>
         </footer>
