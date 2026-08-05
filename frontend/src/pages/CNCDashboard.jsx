@@ -703,7 +703,7 @@ export default function CNCDashboard() {
           >
             {t("footer.copyright")}
             <span className="ml-2 normal-case tracking-normal">
-              · Founder · Developer · UI/UX Designer Murat Aköz
+              · Founder · Developer · UI/UX Designer MURAT AKÖZ
             </span>
           </span>
           <span className="font-mono">{t("footer.disclaimer")}</span>
