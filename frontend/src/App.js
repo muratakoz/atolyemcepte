@@ -1,6 +1,7 @@
 import "@/App.css";
 import { Toaster } from "sonner";
 import CNCDashboard from "@/pages/CNCDashboard";
+import InstallPrompt from "@/components/cnc/InstallPrompt";
 import { I18nProvider } from "@/lib/i18n";
 
 function App() {
@@ -8,6 +9,7 @@ function App() {
     <I18nProvider>
       <div className="App dark">
         <CNCDashboard />
+        <InstallPrompt />
         <Toaster
           theme="dark"
           position="top-right"

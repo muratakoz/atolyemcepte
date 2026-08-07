@@ -1,5 +1,17 @@
 # PRD — CNC Teklif & Tahmin Panosu
 
+## Implemented (2026-08 — v2.7 — Uygulama (PWA) Sürümü)
+**"Webe uyumlu olanı app haline getir" — mevcut tam özellikli web app kurulabilir uygulamaya dönüştürüldü:**
+- **`/components/cnc/InstallPrompt.jsx`**: Uygulama içi kurulum deneyimi.
+  - Android/Chrome/Edge: `beforeinstallprompt` yakalanır → alt banner + "Uygulamayı Yükle" butonu → native install dialog.
+  - iOS Safari (beforeinstallprompt yok): "Paylaş → Ana Ekrana Ekle" talimat kartı gösterilir.
+  - Standalone modda (zaten kurulu) ve `appinstalled` sonrası gizlenir; "Daha Sonra"/X ile kapatılıp 7 gün hatırlanır (`atolyemcepte_install_dismissed_v1`).
+  - 4 dilde i18n (`install.*` anahtarları TR/EN/DE/RU).
+- **Standalone polish** (`index.css`): `@media (display-mode: standalone)` safe-area insets (notch/status bar) + dokunmatik cihazlarda min 44px tap hedefleri.
+- Mevcut PWA altyapısı korunuyor: `manifest.json` (4 modül shortcut), 10 ikon + maskable, `service-worker.js` (prod'da register), TWA `assetlinks.json`, privacy/terms — Play Store'a AAB için hazır (bkz. PLAY_STORE_GUIDE.md).
+- Not: Native Expo klasörü (`/app/mobile`) eski v1.2.1'de kaldı; app yolu olarak web PWA tercih edildi.
+
+
 ## Original Problem Statement
 High-end, professional CNC Quoting and Estimation Dashboard. Dark industrial/futuristic theme, Slate-950 base + Electric Blue (Sky-500) + Neon Orange (Orange-500) accents. Glassmorphic cards, Lucide icons, fully mobile-responsive for workshop floor use. Turkish UI.
 
