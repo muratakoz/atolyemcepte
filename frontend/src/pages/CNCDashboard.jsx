@@ -18,6 +18,13 @@ import ConstructionInputs, {
 } from "../components/cnc/ConstructionInputs";
 import LanguageSwitcher from "../components/cnc/LanguageSwitcher";
 import CurrencySwitcher from "../components/cnc/CurrencySwitcher";
+import BottomNav from "../components/cnc/BottomNav";
+import {
+  HomeView,
+  QuotesView,
+  ReportsView,
+  ProfileView,
+} from "../components/cnc/mobileViews";
 import { useI18n } from "../lib/i18n";
 import { Factory, Boxes } from "lucide-react";
 import {
@@ -70,6 +77,8 @@ export default function CNCDashboard() {
   const [settings, setSettings] = useState(() => loadSettings());
   const [adminOpen, setAdminOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  // Mobile app bottom-nav active view: home | calc | quotes | reports | profile
+  const [activeTab, setActiveTab] = useState("home");
 
   // Machine / Quantity / Fason state
   const [selectedMachineId, setSelectedMachineId] = useState(
@@ -421,9 +430,14 @@ export default function CNCDashboard() {
       },
     );
 
+  const openModule = (id) => {
+    setActiveModule(id);
+    setActiveTab("calc");
+  };
+
   return (
     <div className="cnc-bg min-h-screen">
-      <div className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6 sm:py-8 lg:px-10">
+      <div className="mx-auto max-w-[1600px] px-4 py-6 pb-28 sm:px-6 sm:py-8 lg:px-10 lg:pb-28">
         {/* Header */}
         <header
           className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-white/5 pb-6"
@@ -507,6 +521,39 @@ export default function CNCDashboard() {
           </div>
         </header>
 
+        {/* ── Mobile app views (bottom-nav driven) ── */}
+        {activeTab === "home" && (
+          <HomeView
+            currency={settings.currency}
+            locale={locale}
+            onOpenModule={openModule}
+          />
+        )}
+        {activeTab === "quotes" && (
+          <QuotesView
+            currency={settings.currency}
+            locale={locale}
+            onPick={(q) => {
+              handlePickFromHistory(q);
+              setActiveTab("calc");
+            }}
+          />
+        )}
+        {activeTab === "reports" && (
+          <ReportsView currency={settings.currency} locale={locale} />
+        )}
+        {activeTab === "profile" && (
+          <ProfileView
+            settings={settings}
+            onChangeCurrency={(v) =>
+              setSettings((s) => ({ ...s, currency: v }))
+            }
+            onOpenAdmin={() => setAdminOpen(true)}
+          />
+        )}
+
+        {/* Calculator view (Hesaplamalar) */}
+        <div className={activeTab === "calc" ? "" : "hidden"}>
         {/* Module Tabs */}
         <div className="mb-6">
           <ModuleTabs value={activeModule} onChange={setActiveModule} />
@@ -695,6 +742,7 @@ export default function CNCDashboard() {
             />
           </div>
         </div>
+        </div>
 
         <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-white/5 pt-6 text-[11px] text-slate-500">
           <span
@@ -738,6 +786,9 @@ export default function CNCDashboard() {
         onOpenChange={setHistoryOpen}
         onPick={handlePickFromHistory}
       />
+
+      {/* Mobile app bottom navigation (icons only) */}
+      <BottomNav activeTab={activeTab} onChange={setActiveTab} />
     </div>
   );
 }
