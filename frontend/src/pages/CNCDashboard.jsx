@@ -79,6 +79,25 @@ export default function CNCDashboard() {
   const [historyOpen, setHistoryOpen] = useState(false);
   // Mobile app bottom-nav active view: home | calc | quotes | reports | profile
   const [activeTab, setActiveTab] = useState("home");
+  // Freemium: premium hides ads + unlocks premium features. Persisted locally.
+  // NOTE: real payment (Stripe / Play Billing) not integrated yet — local flag only.
+  const [isPremium, setIsPremium] = useState(() => {
+    try {
+      return localStorage.getItem("atolyemcepte_premium_v1") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const togglePremium = () =>
+    setIsPremium((v) => {
+      const next = !v;
+      try {
+        localStorage.setItem("atolyemcepte_premium_v1", next ? "1" : "0");
+      } catch {
+        /* noop */
+      }
+      return next;
+    });
 
   // Machine / Quantity / Fason state
   const [selectedMachineId, setSelectedMachineId] = useState(
@@ -549,6 +568,8 @@ export default function CNCDashboard() {
               setSettings((s) => ({ ...s, currency: v }))
             }
             onOpenAdmin={() => setAdminOpen(true)}
+            isPremium={isPremium}
+            onTogglePremium={togglePremium}
           />
         )}
 
@@ -787,8 +808,12 @@ export default function CNCDashboard() {
         onPick={handlePickFromHistory}
       />
 
-      {/* Mobile app bottom navigation (icons only) */}
-      <BottomNav activeTab={activeTab} onChange={setActiveTab} />
+      {/* Mobile app bottom navigation (icons only) + reserved ad slot */}
+      <BottomNav
+        activeTab={activeTab}
+        onChange={setActiveTab}
+        showAd={!isPremium}
+      />
     </div>
   );
 }

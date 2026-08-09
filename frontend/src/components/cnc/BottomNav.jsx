@@ -1,6 +1,7 @@
 import React from "react";
 import { Home, Calculator, FileText, BarChart3, User } from "lucide-react";
 import { useI18n } from "../../lib/i18n";
+import AdBanner from "./AdBanner";
 
 const ITEMS = [
   { key: "home", Icon: Home, label: "m.nav.home" },
@@ -10,15 +11,17 @@ const ITEMS = [
   { key: "profile", Icon: User, label: "m.nav.profile" },
 ];
 
-export default function BottomNav({ activeTab, onChange }) {
+export default function BottomNav({ activeTab, onChange, showAd = false }) {
   const { t } = useI18n();
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-50 flex justify-center"
+      className="fixed inset-x-0 bottom-0 z-50 flex flex-col"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       data-testid="bottom-nav"
     >
-      <ul className="flex w-full max-w-lg items-stretch justify-between border-t border-white/10 bg-slate-950/90 px-2 backdrop-blur-xl lg:mb-4 lg:rounded-2xl lg:border lg:shadow-[0_10px_40px_rgba(0,0,0,0.5)]">
+      {showAd && <AdBanner />}
+      <div className="flex justify-center">
+        <ul className="flex w-full max-w-lg items-stretch justify-between border-t border-white/10 bg-slate-950/90 px-2 backdrop-blur-xl lg:mb-4 lg:rounded-2xl lg:border lg:shadow-[0_10px_40px_rgba(0,0,0,0.5)]">
         {ITEMS.map(({ key, Icon, label }) => {
           const active = activeTab === key;
           return (
@@ -52,6 +55,7 @@ export default function BottomNav({ activeTab, onChange }) {
           );
         })}
       </ul>
+      </div>
     </nav>
   );
 }

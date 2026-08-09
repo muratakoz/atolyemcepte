@@ -13,6 +13,8 @@ import {
   ChevronRight,
   ShieldCheck,
   ScrollText,
+  Crown,
+  Check,
 } from "lucide-react";
 import { useI18n } from "../../lib/i18n";
 import { loadQuotes, deleteQuote, clearQuotes } from "../../lib/quoteHistory";
@@ -265,11 +267,71 @@ export function ReportsView({ currency, locale }) {
 }
 
 /* ─────────── PROFILE ─────────── */
-export function ProfileView({ settings, onChangeCurrency, onOpenAdmin }) {
+export function ProfileView({
+  settings,
+  onChangeCurrency,
+  onOpenAdmin,
+  isPremium = false,
+  onTogglePremium = () => {},
+}) {
   const { t } = useI18n();
   return (
     <div className="space-y-5" data-testid="view-profile">
       <h2 className="text-lg font-black text-slate-50">{t("m.profile.title")}</h2>
+
+      {/* Subscription card */}
+      <div
+        className={`rounded-2xl p-5 ring-1 ${
+          isPremium
+            ? "bg-gradient-to-br from-orange-500/15 to-sky-500/10 ring-orange-500/40"
+            : "glass-card ring-white/10"
+        }`}
+        data-testid="subscription-card"
+      >
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Crown
+              className={`h-5 w-5 ${isPremium ? "text-orange-400" : "text-slate-500"}`}
+            />
+            <span className="label-tech text-[0.65rem]">{t("m.sub.title")}</span>
+          </div>
+          <span
+            className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest ${
+              isPremium
+                ? "bg-orange-500/20 text-orange-300"
+                : "bg-slate-800 text-slate-400"
+            }`}
+            data-testid="subscription-status"
+          >
+            {isPremium ? t("m.sub.premium") : t("m.sub.free")}
+          </span>
+        </div>
+
+        <ul className="mt-4 space-y-2">
+          {[t("m.sub.perk1"), t("m.sub.perk2")].map((perk) => (
+            <li key={perk} className="flex items-center gap-2 text-sm text-slate-300">
+              <Check className="h-4 w-4 shrink-0 text-emerald-400" />
+              {perk}
+            </li>
+          ))}
+        </ul>
+
+        <button
+          onClick={onTogglePremium}
+          data-testid="subscription-toggle"
+          className={`mt-4 w-full rounded-xl px-4 py-3 text-sm font-bold transition-transform active:scale-[0.98] ${
+            isPremium
+              ? "border border-slate-700 bg-slate-800/60 text-slate-300 hover:text-rose-300"
+              : "bg-gradient-to-r from-orange-500 to-orange-600 text-white shadow-[0_0_20px_rgba(249,115,22,0.35)]"
+          }`}
+        >
+          {isPremium ? t("m.sub.cancel") : t("m.sub.go")}
+        </button>
+
+        <p className="mt-2 text-center text-[10px] text-slate-500">
+          {isPremium ? t("m.sub.active") : t("m.sub.note")}
+        </p>
+      </div>
 
       <div className="glass-card rounded-2xl p-5">
         <h3 className="label-tech mb-4 text-[0.65rem]">{t("m.profile.prefs")}</h3>

@@ -231,3 +231,10 @@ Admin modal: Per-material price, Machine Hourly Rate, Base Machining Speed.
 - P2: ResultsPanel CNC tarafındaki bazı statik metinler (BasitMod sub vb.) için anahtar denetimi.
 - P3: Bulut backend (MongoDB) + auth + çok-cihaz teklif senkronu (SaaS dönüşüm).
 - P3: AdminSettings.jsx 1200+ satır — sözlük config'leri ayrı dosyalara böl.
+
+## Implemented (2026-08 — v2.8 — Reklam-Hazır Layout + Freemium İskeleti)
+- `AdBanner.jsx` — sabit yükseklikli (h-14 ~ 320x50) yer tutucu reklam slotu; ileride gerçek AdMob (native/Capacitor) veya AdSense (web) ile değiştirilecek.
+- `BottomNav.jsx` — flex-col; reklam banner'ı nav bar'ın TAM ÜSTÜne stack'lenir → menü/içerik ile asla çakışmaz. `showAd` prop'u ile kontrol.
+- İçerik alt boşluğu dinamik: reklam varken pb-44, premium'da pb-28.
+- Freemium: `isPremium` (localStorage `atolyemcepte_premium_v1`). Premium → reklam gizlenir. Profil'de Abonelik kartı (perkler + Premium'a Geç / İptal). **MOCKED: gerçek ödeme (Stripe/Play Billing) yok, yalnızca yerel demo toggle.**
+- i18n: m.ad.*, m.sub.* 4 dilde.
