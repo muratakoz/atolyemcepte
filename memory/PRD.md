@@ -1,6 +1,11 @@
 # PRD — CNC Teklif & Tahmin Panosu
 
 ## Implemented (2026-08 — v2.7 — Uygulama (PWA) Sürümü)
+**Alt Menü (Mobil App Shell):**
+- `BottomNav.jsx` — ikon-only, 5 sekme (Home/Calculator/FileText/BarChart3/User), aktif turuncu, safe-area; her boyutta görünür (lg'de ortalı floating pill).
+- `mobileViews.jsx` — 4 görünüm: Ana Sayfa (hızlı başlat + özet), Teklifler (liste/geri yükle/sil), Raporlar (toplam/ciro/ortalama + modüle göre bar), Profil (dil/para birimi + Admin + geliştiriciler Murat Aköz & Sevde Nur Korkmaz + Gizlilik/Şartlar). Hesaplamalar sekmesi mevcut hesaplayıcı (mount korunur, `hidden` ile gizlenir). Default sekme: Ana Sayfa. İçerik pb-28 ile alt menünün altında kalmaz.
+- Footer'a Gizlilik Politikası (/privacy.html) + Kullanım Şartları (/terms.html) linkleri; privacy.html geliştirici isimleri + "Anonim Kullanım İstatistikleri" bölümü ile güncellendi.
+- Frontend testing agent ile tam doğrulandı (nav, tüm sekmeler, quick-launch, admin modal, hesaplama regresyonu, teklif akışı — hepsi PASS).
 **"Webe uyumlu olanı app haline getir" — mevcut tam özellikli web app kurulabilir uygulamaya dönüştürüldü:**
 - **`/components/cnc/InstallPrompt.jsx`**: Uygulama içi kurulum deneyimi.
   - Android/Chrome/Edge: `beforeinstallprompt` yakalanır → alt banner + "Uygulamayı Yükle" butonu → native install dialog.
