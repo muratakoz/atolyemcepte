@@ -101,3 +101,50 @@
 #====================================================================================================
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
+user_problem_statement: "Web app'i kurulabilir uygulama (PWA) haline getir; footer'a gizlilik/kullanım şartları linkleri ekle (Play Store için erişilebilir gizlilik politikası)."
+
+frontend:
+  - task: "Footer legal links (Privacy Policy + Terms)"
+    implemented: true
+    working: true
+    file: "frontend/src/pages/CNCDashboard.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "Footer'a data-testid='footer-privacy-link' (/privacy.html) ve data-testid='footer-terms-link' (/terms.html) linkleri eklendi. i18n anahtarları footer.privacy/footer.terms 4 dilde (TR/EN/DE/RU). Kullanıcı 'iletişim/gizlilik linki gözükmüyor' dedi; bu linkler eksikti, eklendi."
+        - working: true
+          agent: "testing"
+          comment: "✅ ALL TESTS PASSED. Footer links görünür ve çalışıyor. TR: 'Gizlilik Politikası' ve 'Kullanım Şartları' linkleri mevcut, doğru href'ler (/privacy.html, /terms.html). Privacy sayfası HTTP 200 ile yükleniyor, başlık 'Gizlilik Politikası' içeriyor, sayfa içinde 'Murat Aköz' ve 'Sevde Nur Korkmaz' isimleri mevcut. Terms sayfası HTTP 200 ile yükleniyor. Dil değiştirme (EN) çalışıyor: 'Privacy Policy' ve 'Terms of Use' olarak değişiyor. Regresyon testi: Ana hesap makinesi çalışıyor, fiyat gösterimi aktif (6.901,34 ₺), JavaScript console hatası yok."
+  - task: "PWA Install Prompt"
+    implemented: true
+    working: "NA"
+    file: "frontend/src/components/cnc/InstallPrompt.jsx"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "beforeinstallprompt yakalama + iOS talimat + standalone gizleme. data-testid='install-prompt','install-button'."
+
+metadata:
+  created_by: "main_agent"
+  version: "2.7"
+  test_sequence: 2
+  run_ui: true
+
+test_plan:
+  current_focus:
+    - "PWA Install Prompt"
+  stuck_tasks: []
+  test_all: false
+  test_priority: "high_first"
+
+agent_communication:
+    - agent: "main"
+      message: "Footer'daki Gizlilik Politikası (/privacy.html) ve Kullanım Şartları (/terms.html) linklerini test et. Linkler görünür olmalı, tıklandığında ilgili statik sayfayı açmalı (sayfa 200 dönmeli, başlıkta 'Gizlilik Politikası' / 'Kullanım Şartları' geçmeli). Ayrıca /privacy.html sayfasında 'Murat Aköz' ve 'Sevde Nur Korkmaz' metinleri görünmeli. Dil değiştirilince (EN/DE/RU) link metinleri de çevrilmeli. Ana uygulama regresyonsuz çalışmalı (hesaplama sonucu görünür)."
+    - agent: "testing"
+      message: "✅ Footer legal links testi TAMAMLANDI - TÜM TESTLER BAŞARILI. Detaylar: (1) Footer linkleri görünür, doğru data-testid ve href değerleri mevcut. (2) Privacy sayfası yükleniyor, 'Murat Aköz' ve 'Sevde Nur Korkmaz' isimleri sayfa içinde bulunuyor. (3) Terms sayfası yükleniyor. (4) Dil değiştirme (TR→EN) çalışıyor, link metinleri doğru çevriliyor. (5) Ana hesap makinesi çalışıyor, console hatası yok. Kullanıcının bildirdiği 'gizlilik/iletişim linki gözükmüyor' sorunu çözülmüş. Bu task için başka test gerekmez."

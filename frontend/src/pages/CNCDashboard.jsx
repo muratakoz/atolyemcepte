@@ -707,6 +707,23 @@ export default function CNCDashboard() {
             </span>
           </span>
           <span className="font-mono">{t("footer.disclaimer")}</span>
+          <span className="flex items-center gap-3">
+            <a
+              href="/privacy.html"
+              className="font-mono uppercase tracking-widest text-slate-400 underline-offset-4 transition-colors hover:text-sky-400 hover:underline"
+              data-testid="footer-privacy-link"
+            >
+              {t("footer.privacy")}
+            </a>
+            <span className="text-slate-700">·</span>
+            <a
+              href="/terms.html"
+              className="font-mono uppercase tracking-widest text-slate-400 underline-offset-4 transition-colors hover:text-sky-400 hover:underline"
+              data-testid="footer-terms-link"
+            >
+              {t("footer.terms")}
+            </a>
+          </span>
         </footer>
       </div>
 
