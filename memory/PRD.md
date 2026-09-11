@@ -238,3 +238,10 @@ Admin modal: Per-material price, Machine Hourly Rate, Base Machining Speed.
 - İçerik alt boşluğu dinamik: reklam varken pb-44, premium'da pb-28.
 - Freemium: `isPremium` (localStorage `atolyemcepte_premium_v1`). Premium → reklam gizlenir. Profil'de Abonelik kartı (perkler + Premium'a Geç / İptal). **MOCKED: gerçek ödeme (Stripe/Play Billing) yok, yalnızca yerel demo toggle.**
 - i18n: m.ad.*, m.sub.* 4 dilde.
+
+## Implemented (2026-09 — v2.9 — AdMob-Ready (Native/Capacitor), web bozulmadı)
+- Paketler: `@capacitor/core@6`, `@capacitor-community/admob@6`. `capacitor.config.json` (appId com.atolyemcepte.app, webDir build).
+- `AdMobBanner.jsx` — YALNIZCA native Android'de çalışır (Capacitor.isNativePlatform + platform==='android'); AdMob plugin DİNAMİK import ile yüklenir → web bundle etkilenmez. Adaptive banner, BOTTOM_CENTER + margin (menü üstünde). Prod'da REACT_APP_ADMOB_BANNER_AD_UNIT_ID, yoksa Google TEST id fallback. Hata durumunda uygulama çökmüyor.
+- `AdSlot.jsx` — native → AdMobBanner, web → yer tutucu AdBanner. BottomNav artık AdSlot render ediyor.
+- `ADMOB_SETUP.md` — native build + AndroidManifest App ID + env banner ID + release adımları. NOT: AdMob için Play'e Capacitor AAB yüklenir (PWABuilder TWA yolunun yerine).
+- Web derleme doğrulandı (hata yok); web'de yer tutucu banner görünür, menü çakışması yok.

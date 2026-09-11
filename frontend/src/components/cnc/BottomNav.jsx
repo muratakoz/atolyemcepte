@@ -1,7 +1,7 @@
 import React from "react";
 import { Home, Calculator, FileText, BarChart3, User } from "lucide-react";
 import { useI18n } from "../../lib/i18n";
-import AdBanner from "./AdBanner";
+import AdSlot from "./AdSlot";
 
 const ITEMS = [
   { key: "home", Icon: Home, label: "m.nav.home" },
@@ -19,7 +19,7 @@ export default function BottomNav({ activeTab, onChange, showAd = false }) {
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       data-testid="bottom-nav"
     >
-      {showAd && <AdBanner />}
+      {showAd && <AdSlot />}
       <div className="flex justify-center">
         <ul className="flex w-full max-w-lg items-stretch justify-between border-t border-white/10 bg-slate-950/90 px-2 backdrop-blur-xl lg:mb-4 lg:rounded-2xl lg:border lg:shadow-[0_10px_40px_rgba(0,0,0,0.5)]">
         {ITEMS.map(({ key, Icon, label }) => {

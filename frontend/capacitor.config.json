@@ -1,0 +1,8 @@
+{
+  "appId": "com.atolyemcepte.app",
+  "appName": "AtölyemCepte",
+  "webDir": "build",
+  "server": {
+    "androidScheme": "https"
+  }
+}
