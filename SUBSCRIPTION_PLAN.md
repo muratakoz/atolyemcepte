@@ -63,3 +63,19 @@ com.atolyemcepte.pro_yearly
 1. Önce **FREE + PREMIUM** (2 kademe) ile çık → daha basit, hızlı.
 2. Satış/geri bildirim gelince **PRO** ekle.
 3. Reklamı sonradan aç (FREE için banner) — kod hazır.
+
+---
+
+## ✅ KESİNLEŞEN PAKET (kullanıcı onaylı tasarım)
+
+### Ücretsiz
+- CNC temel hesaplama, günde 3 teklif, filigranlı PDF, reklamlı, ₺/$/€ + 4 dil, geçmiş kayıt
+
+### Premium (kilitli özelliklerin tamamı)
+- Reklamsız, sınırsız teklif, tüm 4 modül, filigransız kurumsal PDF,
+  Gelişmiş mod (takım/vergi/kâr), WhatsApp paylaşım
+
+### Dönemler (Google Play base plans)
+- Haftalık: ₺39 (tek işi olan usta)
+- Aylık: ₺99 (düzenli)
+- Yıllık: ₺799 (sürekli, ~%33 indirim)
