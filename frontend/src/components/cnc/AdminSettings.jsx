@@ -60,18 +60,35 @@ export default function AdminSettings({
   const [local, setLocal] = useState(settings);
   const { t } = useI18n();
 
-  // FREE users may edit only the first material; the rest are Premium.
-  const firstMaterialKey = Object.values(materialsByCategory()).flat()[0];
+  // FREE tier: all materials look editable, but once the user edits ONE, that
+  // material becomes their single free slot and the rest lock. Premium = all.
+  const FREE_MATERIAL_KEY = "atolyemcepte_free_material_v1";
+  const [claimedMaterial, setClaimedMaterial] = useState(() => {
+    try {
+      return localStorage.getItem(FREE_MATERIAL_KEY) || "";
+    } catch {
+      return "";
+    }
+  });
 
   useEffect(() => {
     if (open) setLocal(settings);
   }, [open, settings]);
 
-  const updatePrice = (key, value) =>
+  const updatePrice = (key, value) => {
+    if (!isPremium && !claimedMaterial) {
+      setClaimedMaterial(key);
+      try {
+        localStorage.setItem(FREE_MATERIAL_KEY, key);
+      } catch {
+        /* ignore */
+      }
+    }
     setLocal((s) => ({
       ...s,
       prices: { ...s.prices, [key]: Number(value) || 0 },
     }));
+  };
 
   const updateTool = (key, field, value) =>
     setLocal((s) => ({
@@ -146,7 +163,8 @@ export default function AdminSettings({
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       {keys.map((k) => {
                         const m = MATERIALS[k];
-                        const locked = !isPremium && k !== firstMaterialKey;
+                        const locked =
+                          !isPremium && claimedMaterial && k !== claimedMaterial;
                         return (
                           <div
                             key={k}
