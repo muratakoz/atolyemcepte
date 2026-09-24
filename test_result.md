@@ -132,13 +132,12 @@ frontend:
 
 metadata:
   created_by: "main_agent"
-  version: "2.7"
-  test_sequence: 2
+  version: "3.1"
+  test_sequence: 3
   run_ui: true
 
 test_plan:
-  current_focus:
-    - "PWA Install Prompt"
+  current_focus: []
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
@@ -240,3 +239,26 @@ agent_communication:
       message: "RETEST the free-material click bug at PREVIEW https://atolye-mobile.preview.emergentagent.com. SETUP: localStorage.setItem('atolyemcepte_premium_v1','0'); localStorage.removeItem('atolyemcepte_free_material_v1'); reload. Open Ayarlar. TESTS: (1) 18 inputs all enabled, no reset-free-material button. (2) CRITICAL: Click/focus a material input and click away WITHOUT typing — the browser may auto-round the value (180 -> 179.99). Verify this does NOT lock the other materials (disabled must stay 0) and NO reset button appears. Try this on 2-3 different inputs (aluminum 180, steel 60, brass 450). (3) Then REALLY change a value by typing a clearly different number (e.g. set steel to 999) -> that material stays enabled, the other 17 disable, reset-free-material appears. (4) Click reset-free-material -> all 18 enabled, button gone. (5) No console errors. Report PASS/FAIL each."
     - agent: "testing"
       message: "✅ BUG FIX VERIFIED AND WORKING. Retested at https://atolye-mobile.preview.emergentagant.com with comprehensive test suite. All 5 test requirements PASSED: (1) Initial state correct, (2) CRITICAL test PASSED - clicked aluminum/steel/brass without typing, auto-rounding occurred (180→179.99, 60→59.99, 450→449.99) but NO materials locked, (3) Real edit correctly triggered claim and lock, (4) Reset button correctly unlocked all materials, (5) No console errors. The tolerance-based comparison successfully distinguishes browser auto-rounding from real user edits. User's original complaint is fully resolved."
+
+## ── Bug fix round 3 (anti-cheat): free material choice must be permanent after Save ──
+frontend:
+  - task: "Free material: reset only before Save; after Save the pick is permanent (no cheat)"
+    implemented: true
+    working: true
+    file: "frontend/src/components/cnc/AdminSettings.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "USER CONCERN: reset button let a free user pick A, save, reset, pick B -> cheat (edit all materials free). FIX: two-stage model. draftMaterial = in-memory, undoable via 'reset-free-material' ONLY before saving (not persisted). committedMaterial persisted to localStorage 'atolyemcepte_free_material_perm_v1' ONLY on KAYDET (save-settings-btn). After Save the pick is permanent and the reset button disappears. Locked = !isPremium && (committed||draft) && k!==lockKey. Stray-click auto-round still ignored (tolerance)."
+        - working: true
+          agent: "testing"
+          comment: "✅ ALL 8 ANTI-CHEAT TESTS PASSED. COMPREHENSIVE TEST RESULTS: (1) ✅ Initial state: 18 inputs enabled, 0 disabled, no reset button, localStorage perm key null. (2) ✅ Stray click (focus+blur without typing): Steel value auto-rounded (59.99) but NO materials locked, disabled count stayed 0, no reset button appeared - tolerance-based fix working correctly. (3) ✅ Draft before save: Typed real change (999) into steel, 17 other materials disabled, steel stayed enabled, reset button appeared, localStorage perm key STILL null (not committed yet). (4) ✅ Reset before save: Clicked reset button, all 18 inputs re-enabled, reset button disappeared, perm key still null - undo works correctly. (5) ✅ Commit on save: Typed real change (999) into steel again, clicked KAYDET (save-settings-btn), settings dialog closed, localStorage perm key now equals 'steel' (committed permanently). (6) ✅ CRITICAL - Permanent state (NO CHEAT): Reopened Ayarlar, ONLY steel enabled, 17 others disabled, reset button ABSENT (cheat impossible - user cannot reset after saving), perm key still 'steel'. (7) ✅ Premium mode: Set premium=1, all 18 inputs enabled, no locks, no reset button. (8) ✅ No JavaScript console errors (only Cloudflare RUM analytics, not app-related). THE ANTI-CHEAT FIX IS FULLY WORKING - free users can only permanently customize ONE material, and after saving there is NO way to reset/change it. The cheat is completely closed."
+
+agent_communication:
+    - agent: "main"
+      message: "Test anti-cheat free-material flow at PREVIEW https://atolye-mobile.preview.emergentagent.com. SETUP: localStorage.setItem('atolyemcepte_premium_v1','0'); localStorage.removeItem('atolyemcepte_free_material_perm_v1'); reload. Open Ayarlar. TESTS: (1) all 18 price-input-* enabled, no reset-free-material. (2) Stray click (no typing) -> still 0 locked (auto-round ignored). (3) Type a real change in steel (e.g. 999) WITHOUT saving -> other 17 disable + reset button appears AND localStorage 'atolyemcepte_free_material_perm_v1' is still null (not yet committed). (4) Click reset-free-material (before saving) -> all 18 enabled again, button gone, perm key still null (undo works pre-save). (5) Now type a real change in steel again (999) then click data-testid='save-settings-btn' (KAYDET) -> settings saves, dialog closes, perm key now equals 'steel'. (6) Reopen Ayarlar -> ONLY steel enabled, other 17 disabled, and reset-free-material button is ABSENT (permanent, cheat impossible). (7) Try to find/click any reset -> confirm none exists. (8) localStorage perm stays 'steel'. (9) Premium: set premium=1 reload -> all 18 enabled, no locks. Report PASS/FAIL each; no console errors."
+    - agent: "testing"
+      message: "✅ ANTI-CHEAT TESTING COMPLETE - ALL 8 TESTS PASSED. Tested at https://atolye-mobile.preview.emergentagent.com on mobile viewport (430x900). CRITICAL VERIFICATION: The cheat is IMPOSSIBLE - after a free user saves their material choice, the reset button disappears and there is NO way to change it. The two-stage model (draftMaterial + committedMaterial) works perfectly: draft is undoable before save, but once saved it becomes permanent. All test requirements verified: (1) Initial state correct ✓, (2) Stray click tolerance working ✓, (3) Draft state correct (reset button visible, perm key null) ✓, (4) Reset before save works ✓, (5) Save commits permanently (perm key='steel') ✓, (6) CRITICAL - Permanent state with NO reset button (cheat closed) ✓, (7) Premium mode unaffected ✓, (8) No console errors ✓. The user's concern is FULLY RESOLVED. Main agent can summarize and finish."

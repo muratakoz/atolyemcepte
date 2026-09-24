@@ -60,16 +60,24 @@ export default function AdminSettings({
   const [local, setLocal] = useState(settings);
   const { t } = useI18n();
 
-  // FREE tier: all materials look editable, but once the user edits ONE, that
-  // material becomes their single free slot and the rest lock. Premium = all.
-  const FREE_MATERIAL_KEY = "atolyemcepte_free_material_v1";
-  const [claimedMaterial, setClaimedMaterial] = useState(() => {
+  // FREE tier anti-cheat model:
+  //  - draftMaterial: in-memory pick during THIS editing session (undoable via reset
+  //    BEFORE saving). Never persisted.
+  //  - committedMaterial: persisted ONLY when the user presses "KAYDET". Once saved it
+  //    is permanent and can NOT be reset — so a free user can ever only permanently
+  //    customize ONE material. Premium = all unlocked.
+  const PERM_MATERIAL_KEY = "atolyemcepte_free_material_perm_v1";
+  const [committedMaterial, setCommittedMaterial] = useState(() => {
     try {
-      return localStorage.getItem(FREE_MATERIAL_KEY) || "";
+      return localStorage.getItem(PERM_MATERIAL_KEY) || "";
     } catch {
       return "";
     }
   });
+  const [draftMaterial, setDraftMaterial] = useState("");
+
+  // The key that currently defines the single editable material (committed wins).
+  const freeLockKey = committedMaterial || draftMaterial;
 
   useEffect(() => {
     if (open) setLocal(settings);
@@ -79,16 +87,11 @@ export default function AdminSettings({
     const next = Number(value) || 0;
     // Compare against the COMMITTED settings price, with a tolerance so the
     // browser's auto-rounding (step=0.01, e.g. 180 -> 179.99 on click) does NOT
-    // count as a real edit. Only a meaningful change claims the free slot.
+    // count as a real edit. Only a meaningful change drafts the free slot.
     const baseline = Number(settings?.prices?.[key]) || 0;
     const changed = Math.abs(next - baseline) > 0.05;
-    if (!isPremium && !claimedMaterial && changed) {
-      setClaimedMaterial(key);
-      try {
-        localStorage.setItem(FREE_MATERIAL_KEY, key);
-      } catch {
-        /* ignore */
-      }
+    if (!isPremium && !committedMaterial && !draftMaterial && changed) {
+      setDraftMaterial(key); // NOT saved yet — undoable until KAYDET.
     }
     setLocal((s) => ({
       ...s,
@@ -96,13 +99,9 @@ export default function AdminSettings({
     }));
   };
 
+  // Only usable BEFORE saving (draft). Once committed, the choice is permanent.
   const resetFreeMaterial = () => {
-    setClaimedMaterial("");
-    try {
-      localStorage.removeItem(FREE_MATERIAL_KEY);
-    } catch {
-      /* ignore */
-    }
+    setDraftMaterial("");
   };
 
   const updateTool = (key, field, value) =>
@@ -118,6 +117,16 @@ export default function AdminSettings({
     }));
 
   const handleSave = () => {
+    // Commit the free-tier material choice permanently on Save (no undo after this).
+    if (!isPremium && !committedMaterial && draftMaterial) {
+      try {
+        localStorage.setItem(PERM_MATERIAL_KEY, draftMaterial);
+      } catch {
+        /* ignore */
+      }
+      setCommittedMaterial(draftMaterial);
+      setDraftMaterial("");
+    }
     onSave(local);
     toast.success(t("admin.toast.saved"), {
       description: t("admin.toast.savedDesc"),
@@ -162,7 +171,7 @@ export default function AdminSettings({
               <h3 className="text-sm font-bold uppercase tracking-wider text-slate-200">
                 {t("admin.section.material")}
               </h3>
-              {!isPremium && claimedMaterial && (
+              {!isPremium && !committedMaterial && draftMaterial && (
                 <button
                   type="button"
                   onClick={resetFreeMaterial}
@@ -173,7 +182,7 @@ export default function AdminSettings({
                   {t("admin.material.reset", "Sıfırla")}
                 </button>
               )}
-              <span className={`${!isPremium && claimedMaterial ? "" : "ml-auto"} label-tech text-[0.6rem]`}>₺ / kg</span>
+              <span className={`${!isPremium && !committedMaterial && draftMaterial ? "" : "ml-auto"} label-tech text-[0.6rem]`}>₺ / kg</span>
             </div>
             <div className="space-y-4">
               {Object.entries(materialsByCategory()).map(([cat, keys]) =>
@@ -190,7 +199,7 @@ export default function AdminSettings({
                       {keys.map((k) => {
                         const m = MATERIALS[k];
                         const locked =
-                          !isPremium && claimedMaterial && k !== claimedMaterial;
+                          !isPremium && freeLockKey && k !== freeLockKey;
                         return (
                           <div
                             key={k}

@@ -256,3 +256,8 @@ Admin modal: Per-material price, Machine Hourly Rate, Base Machining Speed.
 - AdminSettings: isPremium + onOpenPaywall props; ücretsizde ilk malzeme dışındaki price-input'lar disabled + 🔒, tıklayınca paywall. (doğrulandı: 1 enabled / 17 disabled)
 - Paywall: Ruble kaldırıldı → ₺149,99 · $4.99 · €4.99. Tek plan.
 - pw.feat*/m.sub.perk* TR+EN güncellendi. Doğrulandı (otomasyon: modüller açık, admin 1/17, paywall ruble yok).
+
+## Fixed (2026-09 — v3.1 Malzeme anti-cheat + tıklama yuvarlama hatası)
+- Stray-click bug: number input step=0.01 otomatik yuvarlaması (180->179.99) claim'i tetikliyordu → tolerans (|diff|>0.05) ile sadece gerçek değişiklik claim ediyor.
+- Anti-cheat: 2 aşamalı model. draftMaterial (bellekte, KAYDET'ten önce 'Seçimi sıfırla' ile geri alınabilir, kalıcı DEĞİL) → KAYDET'te committedMaterial localStorage 'atolyemcepte_free_material_perm_v1' (KALICI, reset YOK). Kaydettikten sonra ücretsiz kullanıcı seçtiği tek malzemeyi asla değiştiremez → hile kapandı.
+- Test agent doğruladı: 8/8 PASS (tıklama yuvarlaması kilitlenmez, kaydet öncesi reset çalışır, kaydet sonrası reset YOK/kalıcı, premium tümü açık).
