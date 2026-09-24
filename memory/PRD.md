@@ -261,3 +261,7 @@ Admin modal: Per-material price, Machine Hourly Rate, Base Machining Speed.
 - Stray-click bug: number input step=0.01 otomatik yuvarlaması (180->179.99) claim'i tetikliyordu → tolerans (|diff|>0.05) ile sadece gerçek değişiklik claim ediyor.
 - Anti-cheat: 2 aşamalı model. draftMaterial (bellekte, KAYDET'ten önce 'Seçimi sıfırla' ile geri alınabilir, kalıcı DEĞİL) → KAYDET'te committedMaterial localStorage 'atolyemcepte_free_material_perm_v1' (KALICI, reset YOK). Kaydettikten sonra ücretsiz kullanıcı seçtiği tek malzemeyi asla değiştiremez → hile kapandı.
 - Test agent doğruladı: 8/8 PASS (tıklama yuvarlaması kilitlenmez, kaydet öncesi reset çalışır, kaydet sonrası reset YOK/kalıcı, premium tümü açık).
+
+## Implemented (2026-09 — v3.2 Ek premium bölümler + Play Store kontrol)
+- Takım Kütüphanesi (tools-section) ve Setup+Fason (batch-fason-section) bölümleri PREMIUM: ücretsizde PremiumLock overlay (data-testid=section-premium-lock) + paywall; premiumda açık. Doğrulandı (free=2 lock, premium=0).
+- Paket bilgileri tutarlı: manifest.id / capacitor appId / assetlinks package_name = com.atolyemcepte.app. assetlinks SHA256 hala placeholder (AAB imzasından gelecek).

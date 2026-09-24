@@ -445,8 +445,11 @@ export default function AdminSettings({
 
           <Separator className="bg-slate-800" />
 
-          {/* Setup Cost + Fason defaults */}
-          <section data-testid="batch-fason-section">
+          {/* Setup Cost + Fason defaults — PREMIUM */}
+          <section data-testid="batch-fason-section" className="relative">
+            {!isPremium && (
+              <PremiumLock onOpen={onOpenPaywall} label={t("m.sub.premium")} />
+            )}
             <div className="mb-3 flex items-center gap-2">
               <Boxes className="h-4 w-4 text-orange-400" />
               <h3 className="text-sm font-bold uppercase tracking-wider text-slate-200">
@@ -909,8 +912,11 @@ export default function AdminSettings({
 
           <Separator className="bg-slate-800" />
 
-          {/* Tool library */}
-          <section>
+          {/* Tool library — PREMIUM */}
+          <section className="relative" data-testid="tools-section">
+            {!isPremium && (
+              <PremiumLock onOpen={onOpenPaywall} label={t("m.sub.premium")} />
+            )}
             <div className="mb-3 flex flex-wrap items-center gap-2">
               <Wrench className="h-4 w-4 text-sky-400" />
               <h3 className="text-sm font-bold uppercase tracking-wider text-slate-200">
@@ -1055,6 +1061,19 @@ export default function AdminSettings({
     </Dialog>
   );
 }
+
+const PremiumLock = ({ onOpen, label }) => (
+  <button
+    type="button"
+    onClick={onOpen}
+    data-testid="section-premium-lock"
+    className="absolute inset-0 z-20 flex items-center justify-center rounded-xl bg-slate-950/55 backdrop-blur-[1px]"
+  >
+    <span className="flex items-center gap-2 rounded-full bg-slate-900/90 px-4 py-2 text-xs font-bold text-orange-300 shadow-lg ring-1 ring-orange-500/40">
+      <Lock className="h-4 w-4" /> {label}
+    </span>
+  </button>
+);
 
 const NumberField = ({
   id,
