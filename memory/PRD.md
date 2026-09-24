@@ -245,3 +245,7 @@ Admin modal: Per-material price, Machine Hourly Rate, Base Machining Speed.
 - `AdSlot.jsx` — native → AdMobBanner, web → yer tutucu AdBanner. BottomNav artık AdSlot render ediyor.
 - `ADMOB_SETUP.md` — native build + AndroidManifest App ID + env banner ID + release adımları. NOT: AdMob için Play'e Capacitor AAB yüklenir (PWABuilder TWA yolunun yerine).
 - Web derleme doğrulandı (hata yok); web'de yer tutucu banner görünür, menü çakışması yok.
+
+## Implemented (2026-09 — Reklam gizlendi + Abonelik Planı)
+- Reklam alanı KAPANDI: `ADS_ENABLED=false` (CNCDashboard). Banner slotu/çerçevesi artık görünmüyor; içerik pb-28'e döndü. Kod (AdSlot/AdMobBanner) dosyada duruyor; geri açmak = ADS_ENABLED=true. Web doğrulandı (adVisible=false, nav sağlam, bozulma yok).
+- `SUBSCRIPTION_PLAN.md` — 3 kademe (Free/Premium/Pro-İşletme), fiyat önerileri, Play Console ürün ID'leri, gereken gerçek entegrasyon adımları (hesap+backend+Play Billing+paywall). Play için Play Billing zorunlu notu.

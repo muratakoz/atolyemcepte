@@ -63,6 +63,9 @@ const defaultPostProcesses = Object.fromEntries(
   ]),
 );
 const ACTIVE_MODULE_KEY = "atolyemcepte_active_module_v1";
+// Ads master switch. Kapalıyken reklam slotu/çerçevesi hiç görünmez (kod hazır durur,
+// sadece gizlenir). Geri açmak için true yap.
+const ADS_ENABLED = false;
 
 export default function CNCDashboard() {
   const { t, lang } = useI18n();
@@ -449,6 +452,8 @@ export default function CNCDashboard() {
       },
     );
 
+  const showAds = ADS_ENABLED && !isPremium;
+
   const openModule = (id) => {
     setActiveModule(id);
     setActiveTab("calc");
@@ -456,7 +461,7 @@ export default function CNCDashboard() {
 
   return (
     <div className="cnc-bg min-h-screen">
-      <div className="mx-auto max-w-[1600px] px-4 py-6 pb-28 sm:px-6 sm:py-8 lg:px-10 lg:pb-28">
+      <div className={`mx-auto max-w-[1600px] px-4 py-6 sm:px-6 sm:py-8 lg:px-10 ${showAds ? "pb-44 lg:pb-44" : "pb-28 lg:pb-28"}`}>
         {/* Header */}
         <header
           className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-white/5 pb-6"
@@ -808,11 +813,11 @@ export default function CNCDashboard() {
         onPick={handlePickFromHistory}
       />
 
-      {/* Mobile app bottom navigation (icons only) + reserved ad slot */}
+      {/* Mobile app bottom navigation (icons only) + reserved ad slot (currently off) */}
       <BottomNav
         activeTab={activeTab}
         onChange={setActiveTab}
-        showAd={!isPremium}
+        showAd={showAds}
       />
     </div>
   );
