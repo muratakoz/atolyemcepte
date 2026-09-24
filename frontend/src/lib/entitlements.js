@@ -12,8 +12,8 @@ export const PREMIUM_MODULES = [];
 // Single subscription plan. Prices are DISPLAY values; the real charged price is
 // whatever you set per-country in Google Play Console for this product id.
 export const PLAN = {
-  productId: "com.atolyemcepte.premium_monthly",
-  period: "month",
+  productId: "com.atolyemcepte.premium_weekly",
+  period: "week",
   prices: [
     { code: "TRY", symbol: "\u20ba", amount: "149,99" },
     { code: "USD", symbol: "$", amount: "4.99" },
