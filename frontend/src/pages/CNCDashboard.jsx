@@ -11,6 +11,13 @@ import QuantityInput from "../components/cnc/QuantityInput";
 import PostProcessing from "../components/cnc/PostProcessing";
 import QuoteHistory from "../components/cnc/QuoteHistory";
 import ModuleTabs from "../components/cnc/ModuleTabs";
+import Paywall from "../components/cnc/Paywall";
+import {
+  canCreateQuote,
+  consumeQuote,
+  isModuleLocked,
+} from "../lib/entitlements";
+import { purchasePremium } from "../lib/billing";
 import LaserInputs from "../components/cnc/LaserInputs";
 import Print3DInputs from "../components/cnc/Print3DInputs";
 import ConstructionInputs, {
@@ -91,16 +98,29 @@ export default function CNCDashboard() {
       return false;
     }
   });
-  const togglePremium = () =>
-    setIsPremium((v) => {
-      const next = !v;
-      try {
-        localStorage.setItem("atolyemcepte_premium_v1", next ? "1" : "0");
-      } catch {
-        /* noop */
+  const setPremiumFlag = (next) => {
+    try {
+      localStorage.setItem("atolyemcepte_premium_v1", next ? "1" : "0");
+    } catch {
+      /* noop */
+    }
+    setIsPremium(next);
+  };
+  const togglePremium = () => setPremiumFlag(!isPremium);
+  const [paywallOpen, setPaywallOpen] = useState(false);
+  const openPaywall = () => setPaywallOpen(true);
+  const goPremium = async () => {
+    try {
+      const ok = await purchasePremium();
+      if (ok) {
+        setPremiumFlag(true);
+        setPaywallOpen(false);
+        toast.success(t("m.sub.active"));
       }
-      return next;
-    });
+    } catch (e) {
+      toast.error("Billing", { description: String(e?.message || e) });
+    }
+  };
 
   // Machine / Quantity / Fason state
   const [selectedMachineId, setSelectedMachineId] = useState(
@@ -379,8 +399,17 @@ export default function CNCDashboard() {
       });
       return;
     }
+    if (!canCreateQuote(isPremium)) {
+      toast.error(t("pw.limitReached"), { description: t("pw.limitDesc") });
+      openPaywall();
+      return;
+    }
     try {
-      const id = await generateQuotePDF(quotePayload());
+      const id = await generateQuotePDF({
+        ...quotePayload(),
+        watermark: !isPremium,
+      });
+      consumeQuote();
       persistSnapshot();
       toast.success(t("toast.saved"), {
         description: `${id}.pdf`,
@@ -391,6 +420,11 @@ export default function CNCDashboard() {
   };
 
   const handleShareWhatsApp = () => {
+    if (!isPremium) {
+      toast.error(t("pw.lockedFeature"));
+      openPaywall();
+      return;
+    }
     if (!isValid) {
       toast.error(t("toast.invalid"), {
         description: t("toast.invalid.share"),
@@ -411,6 +445,12 @@ export default function CNCDashboard() {
       });
       return;
     }
+    if (!canCreateQuote(isPremium)) {
+      toast.error(t("pw.limitReached"), { description: t("pw.limitDesc") });
+      openPaywall();
+      return;
+    }
+    consumeQuote();
     persistSnapshot();
     toast.success(t("toast.saved"));
   };
@@ -455,6 +495,11 @@ export default function CNCDashboard() {
   const showAds = ADS_ENABLED && !isPremium;
 
   const openModule = (id) => {
+    if (isModuleLocked(id, isPremium)) {
+      toast.error(t("pw.lockedModule"));
+      openPaywall();
+      return;
+    }
     setActiveModule(id);
     setActiveTab("calc");
   };
@@ -514,7 +559,14 @@ export default function CNCDashboard() {
               <Switch
                 id="advanced-mode-toggle"
                 checked={advancedMode}
-                onCheckedChange={setAdvancedMode}
+                onCheckedChange={(v) => {
+                  if (v && !isPremium) {
+                    toast.error(t("pw.lockedFeature"));
+                    openPaywall();
+                    return;
+                  }
+                  setAdvancedMode(v);
+                }}
                 className="data-[state=checked]:bg-orange-500"
                 data-testid="advanced-mode-toggle"
               />
@@ -575,6 +627,7 @@ export default function CNCDashboard() {
             onOpenAdmin={() => setAdminOpen(true)}
             isPremium={isPremium}
             onTogglePremium={togglePremium}
+            onOpenPaywall={openPaywall}
           />
         )}
 
@@ -582,7 +635,11 @@ export default function CNCDashboard() {
         <div className={activeTab === "calc" ? "" : "hidden"}>
         {/* Module Tabs */}
         <div className="mb-6">
-          <ModuleTabs value={activeModule} onChange={setActiveModule} />
+          <ModuleTabs
+            value={activeModule}
+            isPremium={isPremium}
+            onChange={openModule}
+          />
         </div>
 
         {/* Main grid */}
@@ -806,6 +863,8 @@ export default function CNCDashboard() {
         onOpenChange={setAdminOpen}
         settings={settings}
         onSave={setSettings}
+        isPremium={isPremium}
+        onOpenPaywall={openPaywall}
       />
       <QuoteHistory
         open={historyOpen}
@@ -818,6 +877,13 @@ export default function CNCDashboard() {
         activeTab={activeTab}
         onChange={setActiveTab}
         showAd={showAds}
+      />
+
+      <Paywall
+        open={paywallOpen}
+        onClose={() => setPaywallOpen(false)}
+        onSubscribe={goPremium}
+        currencySymbol={settings.currency}
       />
     </div>
   );

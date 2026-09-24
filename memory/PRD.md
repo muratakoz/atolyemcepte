@@ -249,3 +249,10 @@ Admin modal: Per-material price, Machine Hourly Rate, Base Machining Speed.
 ## Implemented (2026-09 — Reklam gizlendi + Abonelik Planı)
 - Reklam alanı KAPANDI: `ADS_ENABLED=false` (CNCDashboard). Banner slotu/çerçevesi artık görünmüyor; içerik pb-28'e döndü. Kod (AdSlot/AdMobBanner) dosyada duruyor; geri açmak = ADS_ENABLED=true. Web doğrulandı (adVisible=false, nav sağlam, bozulma yok).
 - `SUBSCRIPTION_PLAN.md` — 3 kademe (Free/Premium/Pro-İşletme), fiyat önerileri, Play Console ürün ID'leri, gereken gerçek entegrasyon adımları (hesap+backend+Play Billing+paywall). Play için Play Billing zorunlu notu.
+
+## Implemented (2026-09 — v3.0 Freemium güncelleme)
+- Modüller (CNC/Lazer/3D/İnşaat) ÜCRETSİZ (PREMIUM_MODULES=[], ModuleTabs PREMIUM_ONLY=[]). Kilit kaldırıldı.
+- Premium perkleri: Gelişmiş Mod (tüm modüllerde), filigransız PDF, WhatsApp, günde 5 teklif (ücretsiz 1), Ayarlar'da TÜM malzeme fiyatları (ücretsiz sadece ilk malzeme).
+- AdminSettings: isPremium + onOpenPaywall props; ücretsizde ilk malzeme dışındaki price-input'lar disabled + 🔒, tıklayınca paywall. (doğrulandı: 1 enabled / 17 disabled)
+- Paywall: Ruble kaldırıldı → ₺149,99 · $4.99 · €4.99. Tek plan.
+- pw.feat*/m.sub.perk* TR+EN güncellendi. Doğrulandı (otomasyon: modüller açık, admin 1/17, paywall ruble yok).

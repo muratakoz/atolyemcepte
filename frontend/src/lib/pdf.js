@@ -39,6 +39,7 @@ export async function generateQuotePDF({
   settings,
   advancedMode = false,
   moduleId = "cnc",
+  watermark = false,
 }) {
   const { t, lang } = getTranslator();
   const isLaser = moduleId === "laser" || result.moduleId === "laser";
@@ -428,6 +429,34 @@ export async function generateQuotePDF({
     285,
     { align: "center", maxWidth: pageW - 30 },
   );
+
+  // Free-tier diagonal watermark across every page
+  if (watermark) {
+    const pageH = doc.internal.pageSize.getHeight();
+    const total = doc.internal.getNumberOfPages();
+    for (let p = 1; p <= total; p += 1) {
+      doc.setPage(p);
+      doc.setFont(FONT, "bold");
+      doc.setFontSize(46);
+      doc.setTextColor(226, 232, 240);
+      if (typeof doc.setGState === "function") {
+        doc.setGState(new doc.GState({ opacity: 0.14 }));
+      }
+      doc.text(tr("AtölyemCepte"), pageW / 2, pageH / 2, {
+        align: "center",
+        angle: 38,
+      });
+      doc.setFontSize(11);
+      doc.text(tr(t("pw.watermark")), pageW / 2, pageH / 2 + 16, {
+        align: "center",
+        angle: 38,
+      });
+      if (typeof doc.setGState === "function") {
+        doc.setGState(new doc.GState({ opacity: 1 }));
+      }
+    }
+    doc.setTextColor(148, 163, 184);
+  }
 
   doc.save(`${quoteId}.pdf`);
   return quoteId;

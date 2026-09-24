@@ -16,6 +16,7 @@ import {
   RotateCcw,
   Wrench,
   Coins,
+  Lock,
   Gauge,
   TrendingUp,
   Timer,
@@ -48,9 +49,19 @@ import {
 import { useI18n } from "../../lib/i18n";
 import { toast } from "sonner";
 
-export default function AdminSettings({ open, onOpenChange, settings, onSave }) {
+export default function AdminSettings({
+  open,
+  onOpenChange,
+  settings,
+  onSave,
+  isPremium = false,
+  onOpenPaywall = () => {},
+}) {
   const [local, setLocal] = useState(settings);
   const { t } = useI18n();
+
+  // FREE users may edit only the first material; the rest are Premium.
+  const firstMaterialKey = Object.values(materialsByCategory()).flat()[0];
 
   useEffect(() => {
     if (open) setLocal(settings);
@@ -135,10 +146,16 @@ export default function AdminSettings({ open, onOpenChange, settings, onSave }) 
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       {keys.map((k) => {
                         const m = MATERIALS[k];
+                        const locked = !isPremium && k !== firstMaterialKey;
                         return (
                           <div
                             key={k}
-                            className="flex items-center gap-3 rounded-lg border border-slate-800 bg-slate-900/60 p-3"
+                            onClick={locked ? onOpenPaywall : undefined}
+                            className={`flex items-center gap-3 rounded-lg border p-3 ${
+                              locked
+                                ? "cursor-pointer border-slate-800/60 bg-slate-900/30 opacity-60"
+                                : "border-slate-800 bg-slate-900/60"
+                            }`}
                           >
                             <div className="flex-1 min-w-0">
                               <Label
@@ -157,13 +174,18 @@ export default function AdminSettings({ open, onOpenChange, settings, onSave }) 
                                 type="number"
                                 min="0"
                                 step="0.01"
+                                disabled={locked}
                                 value={local.prices[k]}
                                 onChange={(e) => updatePrice(k, e.target.value)}
-                                className="h-10 border-slate-800 bg-slate-950 pr-10 text-right font-mono font-semibold text-slate-100 focus-visible:ring-sky-500/40"
+                                className="h-10 border-slate-800 bg-slate-950 pr-10 text-right font-mono font-semibold text-slate-100 focus-visible:ring-sky-500/40 disabled:cursor-pointer"
                                 data-testid={`price-input-${k}`}
                               />
                               <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-mono text-[10px] text-slate-500">
-                                ₺
+                                {locked ? (
+                                  <Lock className="h-3 w-3 text-orange-400" />
+                                ) : (
+                                  "₺"
+                                )}
                               </span>
                             </div>
                           </div>

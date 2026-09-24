@@ -273,6 +273,7 @@ export function ProfileView({
   onOpenAdmin,
   isPremium = false,
   onTogglePremium = () => {},
+  onOpenPaywall = () => {},
 }) {
   const { t } = useI18n();
   return (
@@ -317,7 +318,7 @@ export function ProfileView({
         </ul>
 
         <button
-          onClick={onTogglePremium}
+          onClick={isPremium ? onTogglePremium : onOpenPaywall}
           data-testid="subscription-toggle"
           className={`mt-4 w-full rounded-xl px-4 py-3 text-sm font-bold transition-transform active:scale-[0.98] ${
             isPremium

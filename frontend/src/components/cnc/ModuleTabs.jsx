@@ -1,5 +1,5 @@
 import React from "react";
-import { Cpu, Zap, Box, HardHat } from "lucide-react";
+import { Cpu, Zap, Box, HardHat, Lock } from "lucide-react";
 import { useI18n } from "../../lib/i18n";
 
 export const MODULES = [
@@ -9,7 +9,9 @@ export const MODULES = [
   { id: "construction", icon: HardHat, active: true },
 ];
 
-export default function ModuleTabs({ value, onChange }) {
+const PREMIUM_ONLY = [];
+
+export default function ModuleTabs({ value, onChange, isPremium = false }) {
   const { t } = useI18n();
   return (
     <nav
@@ -20,6 +22,7 @@ export default function ModuleTabs({ value, onChange }) {
       {MODULES.map((m) => {
         const Icon = m.icon;
         const isActive = value === m.id;
+        const locked = !isPremium && PREMIUM_ONLY.includes(m.id);
         const disabled = !m.active;
         return (
           <button
@@ -29,6 +32,7 @@ export default function ModuleTabs({ value, onChange }) {
             disabled={disabled}
             data-testid={`module-tab-${m.id}`}
             data-active={isActive}
+            data-locked={locked}
             className={`group relative flex min-w-[140px] flex-1 items-center gap-3 rounded-xl px-3.5 py-3 text-left transition-all ${
               isActive
                 ? "bg-gradient-to-br from-orange-500/20 via-orange-500/10 to-transparent ring-1 ring-orange-500/40 shadow-[0_0_20px_rgba(249,115,22,0.18)]"
@@ -64,6 +68,15 @@ export default function ModuleTabs({ value, onChange }) {
             </div>
             {isActive && (
               <span className="absolute inset-x-3 -bottom-px h-px bg-gradient-to-r from-transparent via-orange-400/60 to-transparent" />
+            )}
+            {locked && (
+              <span
+                className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-slate-950/80 ring-1 ring-orange-500/40"
+                data-testid={`module-lock-${m.id}`}
+                title="Premium"
+              >
+                <Lock className="h-3 w-3 text-orange-400" />
+              </span>
             )}
           </button>
         );
