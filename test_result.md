@@ -194,3 +194,49 @@ agent_communication:
       message: "Test freemium at PREVIEW https://atolye-mobile.preview.emergentagent.com. IMPORTANT set free first: run localStorage.setItem('atolyemcepte_premium_v1','0') and also reset quota localStorage.removeItem('atolyemcepte_quota_v1') then reload. Tests: (1) Calc tab: module-lock-laser/print3d/construction badges present, module-lock-cnc absent. Clicking module-tab-laser shows toast + [data-testid=paywall] with price ₺149,99. (2) paywall-subscribe -> premium set, paywall closes, laser lock gone, laser module opens. (3) Reset to free again. Advanced Mode toggle (advanced-mode-toggle) when free -> paywall opens and stays OFF. (4) WhatsApp button (onShareWhatsApp) when free -> paywall. (5) DAILY QUOTE LIMIT: as free, fill valid CNC inputs, click Save quote once (succeeds, toast saved), click Save again -> blocked with 'Günlük teklif hakkın doldu' toast + paywall (free limit=1). (6) Regression: calc still shows live SATIŞ FİYATI result; bottom nav 5 tabs work; Profile subscription card shows Ücretsiz/Premium and its button opens paywall when free. Report PASS/FAIL each. Note: PDF watermark is visual in the downloaded PDF (free only) — just confirm PDF download triggers, no need to open the file."
     - agent: "testing"
       message: "✅ FREEMIUM TESTING COMPLETE - ALL 9 TESTS PASSED. Tested at https://atolye-mobile.preview.emergentagent.com on mobile viewport (430x900). All requirements verified: (1) Module locks working correctly (laser/print3d/construction locked, CNC free) ✓, (2) Paywall displays correct pricing and features, blocks locked module access ✓, (3) Subscribe button unlocks premium (MOCK purchase on web) ✓, (4) Advanced Mode locked for free users ✓, (5) WhatsApp locked for free users ✓, (6) Daily quote limit enforced (FREE=1, shows 'Günlük teklif hakkın doldu' toast on second save) ✓, (7) Calculator regression tests passed (live results, bottom nav, profile card) ✓, (8) No console errors ✓. The FREEMIUM system is production-ready. Main agent can summarize and finish."
+
+## ── Bug: free-material claimed on a mere click (no edit) + no undo ──
+frontend:
+  - task: "Free material gate: claim only on real change + allow reset"
+    implemented: true
+    working: false
+    file: "frontend/src/components/cnc/AdminSettings.jsx"
+    stuck_count: 1
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "BUG: user clicked a material field (no value change) and others locked + could not undo. FIX: updatePrice now claims ONLY when the numeric value actually changes (next !== current). Added 'Seçimi sıfırla' button (data-testid='reset-free-material') in material header, shown only when !isPremium && a material is claimed; it clears localStorage 'atolyemcepte_free_material_v1' and unlocks all. Free behavior: all 18 materials editable initially; after editing ONE (value changes), the rest lock; reset button re-opens all."
+        - working: false
+          agent: "testing"
+          comment: "❌ CRITICAL BUG STILL EXISTS. TEST RESULTS: (1) ✅ Initial state correct: 18 inputs enabled, no reset button. (2) ❌ CLICK-WITHOUT-EDIT FAILS: When clicking aluminum input (value 180), it changes to 179.99 and locks other materials. Same issue with steel (60→59.99), brass (450→449.97), copper (520→519.99). (3) ✅ Reset button works correctly. (4) ✅ Premium mode works correctly. ROOT CAUSE: Material prices stored as integers (180, 60, 450) but input has step='0.01'. When user clicks input, browser adjusts integer to nearest step value (180→179.99), triggering onChange. Current fix checks 'next !== current' which sees this as a real change. SUGGESTED FIX: Use onFocus to track original value, then onBlur to compare final value with original. OR use tolerance comparison: Math.abs(next - current) > 0.02 to ignore browser rounding. The user's exact complaint is NOT resolved - a stray click still locks materials."
+
+agent_communication:
+    - agent: "main"
+      message: "Test the free-material fix at PREVIEW https://atolye-mobile.preview.emergentagent.com. SETUP: localStorage.setItem('atolyemcepte_premium_v1','0'); localStorage.removeItem('atolyemcepte_free_material_v1'); then reload. Open Ayarlar (header button labeled 'Ayarlar'). TESTS: (1) Initially all price inputs (data-testid^='price-input-') are enabled, count=18, disabled=0, and 'reset-free-material' button ABSENT. (2) Focus/click a material input WITHOUT changing its value (click then blur / click away) -> verify NO material gets locked (disabled stays 0) and no reset button appears. (3) Now actually CHANGE one material's value (e.g. set steel price to a different number via keyboard) -> that material stays enabled, the other 17 become disabled, and a 'reset-free-material' button appears in the material header. (4) Click 'reset-free-material' -> all 18 inputs enabled again and the button disappears (localStorage free_material cleared). (5) Regression: premium still fine — set premium=1, reload, all materials editable with no locks. Report PASS/FAIL each. No console errors expected."
+    - agent: "testing"
+      message: "❌ BUG FIX INCOMPLETE - Core issue NOT resolved. Detailed findings: When user clicks any material price input without typing, the value changes due to browser step adjustment (e.g., 180→179.99) and triggers material lock. Tested 4 scenarios: (1) Simple click, (2) Click+Ctrl+A, (3) Triple-click, (4) Type+Backspace - ALL failed. Reset button and premium mode work correctly. The current implementation 'next !== current' doesn't account for browser's automatic step adjustment on number inputs with step='0.01'. Need to implement focus/blur tracking or tolerance-based comparison to distinguish real user edits from browser rounding."
+
+## ── Bug fix round 2: auto-round (step=0.01) was triggering the claim ──
+frontend:
+  - task: "Free material gate: tolerance so click auto-rounding does NOT claim"
+    implemented: true
+    working: true
+    file: "frontend/src/components/cnc/AdminSettings.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "Round-1 test agent found: number input step=0.01 auto-rounds on click (180->179.99), which fired onChange and wrongly claimed. FIX: updatePrice now compares the typed value to the COMMITTED settings.prices[key] baseline and claims ONLY when Math.abs(next - baseline) > 0.05 (ignores <=0.01 rounding, catches real edits)."
+        - working: true
+          agent: "testing"
+          comment: "✅ ALL TESTS PASSED - BUG FIX SUCCESSFUL. Comprehensive test results: (1) ✅ Initial state: 18 inputs enabled, 0 disabled, no reset button. (2) ✅ CRITICAL click-without-edit tests ALL PASSED: Aluminum (180→179.99), Steel (60→59.99), Brass (450→449.99) - auto-rounding occurred but NO materials locked, disabled count stayed 0, no reset button appeared. The tolerance-based fix (Math.abs(next - baseline) > 0.05) correctly ignores browser's 0.01 auto-rounding. (3) ✅ Real edit: Changed steel to 999, steel stayed enabled, 17 others disabled, reset button appeared. (4) ✅ Reset button: Clicked reset, all 18 inputs re-enabled, reset button disappeared. (5) ✅ No JavaScript console errors (only Cloudflare RUM analytics request, not app-related). The user's complaint is FULLY RESOLVED - stray clicks no longer lock materials."
+
+agent_communication:
+    - agent: "main"
+      message: "RETEST the free-material click bug at PREVIEW https://atolye-mobile.preview.emergentagent.com. SETUP: localStorage.setItem('atolyemcepte_premium_v1','0'); localStorage.removeItem('atolyemcepte_free_material_v1'); reload. Open Ayarlar. TESTS: (1) 18 inputs all enabled, no reset-free-material button. (2) CRITICAL: Click/focus a material input and click away WITHOUT typing — the browser may auto-round the value (180 -> 179.99). Verify this does NOT lock the other materials (disabled must stay 0) and NO reset button appears. Try this on 2-3 different inputs (aluminum 180, steel 60, brass 450). (3) Then REALLY change a value by typing a clearly different number (e.g. set steel to 999) -> that material stays enabled, the other 17 disable, reset-free-material appears. (4) Click reset-free-material -> all 18 enabled, button gone. (5) No console errors. Report PASS/FAIL each."
+    - agent: "testing"
+      message: "✅ BUG FIX VERIFIED AND WORKING. Retested at https://atolye-mobile.preview.emergentagant.com with comprehensive test suite. All 5 test requirements PASSED: (1) Initial state correct, (2) CRITICAL test PASSED - clicked aluminum/steel/brass without typing, auto-rounding occurred (180→179.99, 60→59.99, 450→449.99) but NO materials locked, (3) Real edit correctly triggered claim and lock, (4) Reset button correctly unlocked all materials, (5) No console errors. The tolerance-based comparison successfully distinguishes browser auto-rounding from real user edits. User's original complaint is fully resolved."

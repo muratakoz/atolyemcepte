@@ -76,7 +76,13 @@ export default function AdminSettings({
   }, [open, settings]);
 
   const updatePrice = (key, value) => {
-    if (!isPremium && !claimedMaterial) {
+    const next = Number(value) || 0;
+    // Compare against the COMMITTED settings price, with a tolerance so the
+    // browser's auto-rounding (step=0.01, e.g. 180 -> 179.99 on click) does NOT
+    // count as a real edit. Only a meaningful change claims the free slot.
+    const baseline = Number(settings?.prices?.[key]) || 0;
+    const changed = Math.abs(next - baseline) > 0.05;
+    if (!isPremium && !claimedMaterial && changed) {
       setClaimedMaterial(key);
       try {
         localStorage.setItem(FREE_MATERIAL_KEY, key);
@@ -88,6 +94,15 @@ export default function AdminSettings({
       ...s,
       prices: { ...s.prices, [key]: Number(value) || 0 },
     }));
+  };
+
+  const resetFreeMaterial = () => {
+    setClaimedMaterial("");
+    try {
+      localStorage.removeItem(FREE_MATERIAL_KEY);
+    } catch {
+      /* ignore */
+    }
   };
 
   const updateTool = (key, field, value) =>
@@ -147,7 +162,18 @@ export default function AdminSettings({
               <h3 className="text-sm font-bold uppercase tracking-wider text-slate-200">
                 {t("admin.section.material")}
               </h3>
-              <span className="ml-auto label-tech text-[0.6rem]">₺ / kg</span>
+              {!isPremium && claimedMaterial && (
+                <button
+                  type="button"
+                  onClick={resetFreeMaterial}
+                  data-testid="reset-free-material"
+                  className="ml-auto rounded-md border border-slate-700 px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest text-slate-400 transition-colors hover:border-orange-500/50 hover:text-orange-300"
+                  title={t("admin.material.reset", "Serbest malzemeyi sıfırla")}
+                >
+                  {t("admin.material.reset", "Sıfırla")}
+                </button>
+              )}
+              <span className={`${!isPremium && claimedMaterial ? "" : "ml-auto"} label-tech text-[0.6rem]`}>₺ / kg</span>
             </div>
             <div className="space-y-4">
               {Object.entries(materialsByCategory()).map(([cat, keys]) =>
