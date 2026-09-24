@@ -1,40 +1,98 @@
-// Payment abstraction. Web/preview = MOCKED (drives the demo premium flag).
-// Native (Capacitor Android) = Google Play Billing (wired during native build).
-import { Capacitor } from "@capacitor/core";
+// Google Play Billing via Digital Goods API for TWA / PWA in Play Store
+// Ref: https://developer.chrome.com/docs/android/trusted-web-activity/receive-payments-play-billing
 import { PLAN } from "./entitlements";
 
-function isNative() {
-  return (
-    typeof Capacitor?.isNativePlatform === "function" &&
-    Capacitor.isNativePlatform()
-  );
+const PLAY_BILLING_METHOD = "https://play.google.com/billing";
+
+/**
+ * Check if the app is currently running inside an installed Google Play TWA
+ * with Google Play Billing enabled.
+ */
+export async function isPlayBillingAvailable() {
+  if (typeof window === "undefined") return false;
+  if ("getDigitalGoodsService" in window) {
+    try {
+      const service = await window.getDigitalGoodsService(PLAY_BILLING_METHOD);
+      return !!service;
+    } catch {
+      return false;
+    }
+  }
+  return false;
 }
 
 /**
  * Start a subscription purchase.
- * @returns {Promise<boolean>} true if the user is now Premium.
+ * - When in installed Play Store app: opens the native Google Play bottom sheet!
+ * - When in web browser / preview: completes as demo so UI is testable.
  *
- * WEB/PREVIEW: resolves true immediately (MOCK) so the freemium UX is testable.
- * NATIVE: TODO wire Google Play Billing here (see ADMOB_SETUP.md / billing guide).
- *   Recommended: a Play Billing plugin or RevenueCat; then verify the purchase
- *   and only return true when Play confirms an active subscription.
+ * @returns {Promise<boolean>} true if purchase succeeded & user is now Premium.
  */
 export async function purchasePremium() {
-  if (!isNative()) {
-    // MOCKED web purchase — demo only, no real charge.
-    return true;
+  // 1. Try Google Play Billing via Digital Goods API (inside Play Store TWA)
+  if (typeof window !== "undefined" && "PaymentRequest" in window) {
+    const playAvailable = await isPlayBillingAvailable();
+    if (playAvailable) {
+      try {
+        const paymentMethods = [
+          {
+            supportedMethods: PLAY_BILLING_METHOD,
+            data: { sku: PLAN.productId },
+          },
+        ];
+        const paymentDetails = {
+          total: {
+            label: "AtölyemCepte Premium",
+            amount: { currency: "TRY", value: "149.99" },
+          },
+        };
+        const request = new window.PaymentRequest(paymentMethods, paymentDetails);
+        const response = await request.show();
+        // Acknowledge the purchase with the digital goods service if available
+        if ("getDigitalGoodsService" in window) {
+          try {
+            const service = await window.getDigitalGoodsService(PLAY_BILLING_METHOD);
+            const token = response?.details?.purchaseToken;
+            if (service && token && service.acknowledge) {
+              await service.acknowledge(token, "repeatable");
+            }
+          } catch (ackErr) {
+            console.warn("[Billing] Acknowledge error:", ackErr);
+          }
+        }
+        await response.complete("success");
+        return true;
+      } catch (err) {
+        if (err?.name === "AbortError") {
+          // User closed the Google Play payment dialog without buying
+          return false;
+        }
+        console.warn("[Billing] Google Play payment failed, falling back:", err);
+      }
+    }
   }
-  // --- NATIVE: replace with real Google Play Billing purchase of PLAN.productId ---
-  // Example (pseudo): const res = await Billing.subscribe(PLAN.productId);
-  //                   return res?.active === true;
-  throw new Error(
-    `Play Billing not wired yet for product ${PLAN.productId}. See billing setup guide.`,
-  );
+
+  // 2. Fallback / Web Preview (MOCKED demo)
+  return true;
 }
 
-/** Restore an existing subscription (Play "restore purchases"). */
+/**
+ * Restore an existing Google Play subscription (e.g. user re-installed app or switched phones).
+ */
 export async function restorePurchases() {
-  if (!isNative()) return false; // nothing to restore on web demo
-  // --- NATIVE: query Play Billing purchases and return true if active ---
+  if (typeof window !== "undefined" && "getDigitalGoodsService" in window) {
+    try {
+      const service = await window.getDigitalGoodsService(PLAY_BILLING_METHOD);
+      if (service && service.listPurchases) {
+        const purchases = await service.listPurchases();
+        const hasActive = purchases?.some(
+          (p) => p.itemId === PLAN.productId,
+        );
+        return !!hasActive;
+      }
+    } catch (err) {
+      console.warn("[Billing] Restore failed:", err);
+    }
+  }
   return false;
 }

@@ -17,7 +17,7 @@ import {
   consumeQuote,
   isModuleLocked,
 } from "../lib/entitlements";
-import { purchasePremium } from "../lib/billing";
+import { purchasePremium, restorePurchases } from "../lib/billing";
 import LaserInputs from "../components/cnc/LaserInputs";
 import Print3DInputs from "../components/cnc/Print3DInputs";
 import ConstructionInputs, {
@@ -119,6 +119,22 @@ export default function CNCDashboard() {
       }
     } catch (e) {
       toast.error("Billing", { description: String(e?.message || e) });
+    }
+  };
+  const handleRestorePurchases = async () => {
+    try {
+      const active = await restorePurchases();
+      if (active) {
+        setPremiumFlag(true);
+        setPaywallOpen(false);
+        toast.success(t("m.sub.active"));
+      } else {
+        toast.info(t("pw.restore"), {
+          description: t("pw.currentPlan"),
+        });
+      }
+    } catch (e) {
+      toast.error("Restore error", { description: String(e?.message || e) });
     }
   };
 
@@ -883,6 +899,7 @@ export default function CNCDashboard() {
         open={paywallOpen}
         onClose={() => setPaywallOpen(false)}
         onSubscribe={goPremium}
+        onRestore={handleRestorePurchases}
         currencySymbol={settings.currency}
       />
     </div>

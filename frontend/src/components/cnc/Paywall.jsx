@@ -7,9 +7,16 @@ import { PLAN, priceForCurrency } from "../../lib/entitlements";
  * Paywall — single subscription plan, multi-currency display.
  * Payment happens via Google Play (native) / MOCK (web preview).
  */
-export default function Paywall({ open, onClose, onSubscribe, currencySymbol = "\u20ba" }) {
+export default function Paywall({
+  open,
+  onClose,
+  onSubscribe,
+  onRestore,
+  currencySymbol = "\u20ba",
+}) {
   const { t } = useI18n();
   const [loading, setLoading] = useState(false);
+  const [restoring, setRestoring] = useState(false);
   if (!open) return null;
 
   const primary = priceForCurrency(currencySymbol);
@@ -28,6 +35,16 @@ export default function Paywall({ open, onClose, onSubscribe, currencySymbol = "
       await onSubscribe();
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleRestore = async () => {
+    if (!onRestore) return;
+    setRestoring(true);
+    try {
+      await onRestore();
+    } finally {
+      setRestoring(false);
     }
   };
 
@@ -99,6 +116,19 @@ export default function Paywall({ open, onClose, onSubscribe, currencySymbol = "
         </button>
 
         <p className="mt-3 text-center text-[11px] text-slate-500">{t("pw.note")}</p>
+
+        {onRestore && (
+          <button
+            onClick={handleRestore}
+            disabled={restoring}
+            data-testid="paywall-restore"
+            className="mt-2 flex w-full items-center justify-center gap-1.5 text-center text-xs font-semibold text-slate-400 hover:text-orange-300 disabled:opacity-50"
+          >
+            {restoring && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+            {t("pw.restore")}
+          </button>
+        )}
+
         <button
           onClick={onClose}
           className="mt-2 w-full text-center text-xs font-semibold text-slate-500 hover:text-slate-300"
