@@ -116,6 +116,7 @@ export function HomeView({ currency, locale, onOpenModule }) {
 export function QuotesView({ currency, locale, onPick }) {
   const { t } = useI18n();
   const [tick, setTick] = useState(0);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const quotes = useMemo(() => loadQuotes(), [tick]);
   const money = useMoney(currency, locale);
 

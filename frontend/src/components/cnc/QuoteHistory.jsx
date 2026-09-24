@@ -17,6 +17,7 @@ export default function QuoteHistory({ open, onOpenChange, onPick }) {
   const [tick, setTick] = useState(0);
   const items = useMemo(
     () => (open ? loadQuotes() : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [open, tick],
   );
   const { t, lang } = useI18n();
