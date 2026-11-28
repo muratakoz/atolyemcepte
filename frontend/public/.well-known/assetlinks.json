@@ -1,12 +1,8 @@
-[
-  {
-    "relation": ["delegate_permission/common.handle_all_urls"],
-    "target": {
-      "namespace": "android_app",
-      "package_name": "com.savedelabs.atolyemcepte",
-      "sha256_cert_fingerprints": [
-        "REPLACE_WITH_SHA256_FROM_PLAY_CONSOLE_APP_SIGNING"
-      ]
-    }
-  }
-]
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.savedelabs.atolyemcepte",
+        "sha256_cert_fingerprints": ["5B:DC:33:B7:4C:07:7F:F9:DC:DB:B4:B4:65:A6:80:CE:91:14:2C:0B:B2:D1:94:7E:27:45:D7:BC:D1:89:AE:FF"]
+      }
+    }]
