@@ -301,6 +301,21 @@ html:not(.theme-dark) .text-sky-200,
 html:not(.theme-dark) .text-sky-300 {
     color: #1c3fd6;
 }
+html:not(.theme-dark) .text-emerald-100,
+html:not(.theme-dark) .text-emerald-300,
+html:not(.theme-dark) .text-emerald-400 {
+    color: #047857;
+}
+html:not(.theme-dark) .text-amber-100 {
+    color: #b45309;
+}
+html:not(.theme-dark) .text-rose-100,
+html:not(.theme-dark) .text-rose-300 {
+    color: #be123c;
+}
+.total-card .label-tech {
+    color: rgba(255, 255, 255, 0.78) !important;
+}
 html:not(.theme-dark) .text-white\/90 {
     color: inherit;
 }

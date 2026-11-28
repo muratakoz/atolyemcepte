@@ -130,7 +130,7 @@ export function HomeView({ currency, locale, onOpenModule, onOpenTab }) {
               key={id}
               onClick={() => onOpenModule(id)}
               data-testid={`home-module-${id}`}
-              className="ac-card relative h-[104px] overflow-hidden p-3 text-left transition-transform active:scale-[0.97]"
+              className="ac-card relative flex min-h-[112px] flex-col justify-between gap-3 overflow-hidden p-3 text-left transition-transform active:scale-[0.97]"
             >
               <span
                 className="ac-blob"
@@ -142,7 +142,7 @@ export function HomeView({ currency, locale, onOpenModule, onOpenTab }) {
               >
                 <Icon className="h-[18px] w-[18px]" />
               </span>
-              <span className="absolute bottom-3 left-3 right-3">
+              <span className="relative block min-w-0">
                 <span className="block truncate text-sm font-semibold text-slate-50">
                   {t(MODULE_LABEL[id])}
                 </span>

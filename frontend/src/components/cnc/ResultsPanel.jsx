@@ -483,7 +483,7 @@ export default function ResultsPanel({
       {onGenerateInternalPDF && (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 px-1 text-[11.5px]">
           <span className="opacity-70">
-            PDF teklif müşteriye gider: maliyet ve kâr görünmez.
+            {t("actions.pdfNote")}
           </span>
           <button
             type="button"
@@ -492,7 +492,7 @@ export default function ResultsPanel({
             className="font-semibold underline underline-offset-2 disabled:opacity-40"
             data-testid="generate-internal-pdf-btn"
           >
-            İç maliyet raporu (PDF)
+            {t("actions.pdfInternal")}
           </button>
         </div>
       )}
@@ -530,14 +530,14 @@ const ProfitBadge = ({
     emoji = "🚀";
   }
   const toneCls = {
-    rose: "from-rose-500/20 via-rose-500/5 ring-rose-500/40 text-rose-100",
-    amber: "from-amber-500/20 via-amber-500/5 ring-amber-500/40 text-amber-100",
-    emerald: "from-emerald-500/20 via-emerald-500/5 ring-emerald-500/40 text-emerald-100",
-    sky: "from-sky-500/20 via-sky-500/5 ring-sky-500/40 text-sky-100",
+    rose: "from-rose-500/15 via-rose-500/5 ring-rose-500/40",
+    amber: "from-amber-500/15 via-amber-500/5 ring-amber-500/40",
+    emerald: "from-emerald-500/15 via-emerald-500/5 ring-emerald-500/40",
+    sky: "from-sky-500/15 via-sky-500/5 ring-sky-500/40",
   }[tone];
   return (
     <div
-      className={`rounded-2xl bg-gradient-to-br ${toneCls} p-5 ring-1`}
+      className={`rounded-2xl bg-gradient-to-br ${toneCls} p-5 text-slate-100 ring-1`}
       data-testid="profit-badge"
     >
       <div className="mb-3 flex items-center justify-between">
@@ -579,7 +579,7 @@ const ProfitBadge = ({
 
 const ProfitCell = ({ label, value, sub, testId, highlight = false }) => (
   <div
-    className={`rounded-xl bg-slate-950/40 px-2.5 py-2 ${highlight ? "ring-1 ring-white/20" : ""}`}
+    className={`rounded-xl bg-slate-900/70 px-2.5 py-2 ${highlight ? "ring-1 ring-slate-700" : ""}`}
     data-testid={testId}
   >
     <p className="text-[10.5px] font-medium opacity-70">
