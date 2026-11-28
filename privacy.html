@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#020617" />
+    <title>Gizlilik Politikası — AtölyemCepte</title>
+    <link rel="icon" href="/favicon-32.png" />
+    <style>
+      :root {
+        --bg: #020617;
+        --card: #0f172a;
+        --border: #1e293b;
+        --text: #e2e8f0;
+        --muted: #94a3b8;
+        --accent: #f97316;
+        --accent-2: #38bdf8;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.7;
+      }
+      .container {
+        max-width: 780px;
+        margin: 0 auto;
+        padding: 40px 20px 80px;
+      }
+      header {
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 20px;
+        margin-bottom: 30px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+      .brand img { width: 44px; height: 44px; border-radius: 10px; }
+      .brand h1 { margin: 0; font-size: 1.6rem; color: var(--text); }
+      .brand small { color: var(--accent); font-family: monospace; letter-spacing: 0.15em; font-size: 0.7rem; }
+      .accent-bar { width: 60px; height: 3px; background: var(--accent); margin-bottom: 8px; }
+      h2 {
+        color: var(--accent-2);
+        font-size: 1.15rem;
+        margin: 36px 0 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+      h3 { font-size: 1rem; margin: 20px 0 8px; color: var(--text); }
+      p, li { color: var(--muted); font-size: 0.95rem; }
+      strong { color: var(--text); }
+      a { color: var(--accent-2); text-decoration: none; }
+      a:hover { text-decoration: underline; }
+      ul { padding-left: 20px; }
+      .meta {
+        font-family: monospace;
+        font-size: 0.75rem;
+        color: var(--muted);
+        opacity: 0.7;
+      }
+      .callout {
+        background: rgba(56, 189, 248, 0.05);
+        border-left: 3px solid var(--accent-2);
+        padding: 12px 16px;
+        margin: 20px 0;
+        border-radius: 4px;
+      }
+      footer {
+        margin-top: 60px;
+        padding-top: 20px;
+        border-top: 1px solid var(--border);
+        font-size: 0.8rem;
+        color: var(--muted);
+        text-align: center;
+      }
+      footer a { color: var(--accent); }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <div class="accent-bar"></div>
+        <div class="brand">
+          <img src="/icon-192.png" alt="AtölyemCepte" />
+          <div>
+            <small>CEPTEKİ ATÖLYEN</small>
+            <h1>AtölyemCepte — Gizlilik Politikası</h1>
+          </div>
+        </div>
+        <p class="meta">Son güncelleme: 7 Ağustos 2026 · Sürüm 2.7</p>
+      </header>
+
+      <div class="callout">
+        <strong>Geliştiriciler:</strong> Murat Aköz &amp; Sevde Nur Korkmaz<br />
+        <strong>Kısaca:</strong> AtölyemCepte, girdiğiniz iş verilerini
+        (müşteri, proje, fiyat vb.) sunucuya göndermez; tüm bu veriler yalnızca
+        cihazınızda saklanır.
+      </div>
+
+      <h2>1. Veri Toplama</h2>
+      <p>
+        AtölyemCepte ("Uygulama"), kullanıcıların cihazlarında yerel olarak
+        çalışan mobil-öncelikli bir maliyet hesaplama ve teklif oluşturma
+        uygulamasıdır. Uygulama <strong>hiçbir kişisel veri toplamaz,
+        saklamaz veya iletmez</strong>.
+      </p>
+      <p>Girdiğiniz tüm bilgiler — müşteri adları, proje isimleri, teklif
+        geçmişi, malzeme fiyatları, tezgah ayarları — yalnızca
+        <strong>cihazınızın yerel depolama alanında (LocalStorage)</strong>
+        saklanır ve hiçbir sunucuya iletilmez.
+      </p>
+
+      <h2>2. Üçüncü Taraf Servisler</h2>
+      <p>Uygulama üçüncü taraf sunuculara veri iletmez:</p>
+      <ul>
+        <li><strong>PDF Oluşturma:</strong> jsPDF kütüphanesi ile cihazınızda
+          yerel olarak yapılır. Hiçbir bulut servisi kullanılmaz.</li>
+        <li><strong>WhatsApp Paylaşımı:</strong> Yalnızca hazırlanan mesajı
+          WhatsApp uygulamasına aktarır. Kim, ne zaman, hangi mesajı gönderdi
+          — bilgisi bize ulaşmaz.</li>
+        <li><strong>Font Yükleme:</strong> Uygulama açılışında Google Fonts
+          CDN'inden yazı tipi indirilir. Bu Google'ın standart uygulama
+          davranışıdır ve tarayıcı tarafından yönetilir.</li>
+      </ul>
+
+      <h2>3. Kullanım İstatistikleri ve Reklam</h2>
+      <p>
+        Uygulama <strong>kullanım istatistiği toplamaz</strong>, reklam
+        göstermez ve herhangi bir reklam ağıyla veri paylaşmaz. İleride bu
+        değişirse bu sayfa güncellenir ve uygulama içinde bildirilir.
+      </p>
+
+      <h2>4. İzinler</h2>
+      <p>Uygulama Android'de aşağıdaki izinleri <strong>talep etmez</strong>:</p>
+      <ul>
+        <li>Kamera, mikrofon, konum</li>
+        <li>Kişiler, takvim, mesajlar</li>
+        <li>SMS, telefon</li>
+        <li>Cihaz kimliği veya çağrı bilgisi</li>
+      </ul>
+      <p>Yalnızca standart internet erişimi (uygulama içerik indirmek için)
+      kullanılır.</p>
+
+      <h2>5. Verilerinizi Silme</h2>
+      <p>Uygulama verilerinizin tümünü silmek için:</p>
+      <ul>
+        <li>Android: <em>Ayarlar → Uygulamalar → AtölyemCepte → Depolama →
+          Verileri Sil</em></li>
+        <li>Uygulama içi: <em>Geçmiş → Tümünü Sil</em> butonuyla tüm teklif
+          geçmişini silebilirsiniz</li>
+      </ul>
+
+      <h2>6. Çocuklar</h2>
+      <p>Uygulama iş amaçlıdır ve 18 yaş altı için tasarlanmamıştır. Çocuk
+      verisi toplamaz.</p>
+
+      <h2>7. Güvenlik</h2>
+      <p>Cihazınızın yerel depolama alanında saklanan bilgiler, cihazınızın
+      standart güvenlik korumaları altındadır. Cihazınızı kilitli tutmanızı
+      ve yalnızca güvenilir kaynaklardan uygulama yüklemenizi öneririz.</p>
+
+      <h2>8. Politika Değişiklikleri</h2>
+      <p>Bu politika zaman zaman güncellenebilir. Değişiklikler bu sayfada
+      yayınlanır ve "Son güncelleme" tarihi yenilenir. Önemli değişiklikler
+      olduğunda uygulama içinde bildirim gösterilebilir.</p>
+
+      <h2>9. İletişim</h2>
+      <p>Bu uygulama <strong>Murat Aköz</strong> ve
+        <strong>Sevde Nur Korkmaz</strong> tarafından geliştirilmiştir.
+        Gizlilikle ilgili sorularınız için:</p>
+      <p>
+        <strong>E-posta:</strong>
+        <a href="mailto:destek@atolyemcepte.com">destek@atolyemcepte.com</a>
+        <br />
+        <strong>Web:</strong>
+        <a href="/">atolyemcepte</a>
+      </p>
+
+      <footer>
+        © 2026 AtölyemCepte · Cepteki Atölyen · Murat Aköz &amp; Sevde Nur Korkmaz<br />
+        <a href="/">Uygulamaya Dön</a> · <a href="/terms.html">Kullanım Şartları</a>
+      </footer>
+    </div>
+  </body>
+</html>
