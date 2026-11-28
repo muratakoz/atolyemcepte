@@ -1001,7 +1001,7 @@ function ModuleHero({ moduleId, t }) {
       data-testid="module-hero"
     >
       <div className="ac-hero-glow" />
-      <div className="relative z-[1] flex h-full max-w-[56%] flex-col">
+      <div className="relative z-[1] flex h-full max-w-[50%] flex-col sm:max-w-[56%]">
         <p className="ac-sub text-[13px] font-medium">
           {t(h.label)} · {t(`${h.label}.sub`)}
         </p>
