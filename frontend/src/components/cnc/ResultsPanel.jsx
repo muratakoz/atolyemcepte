@@ -52,6 +52,7 @@ export default function ResultsPanel({
   settings,
   advancedMode,
   onGeneratePDF,
+  onGenerateInternalPDF,
   onShareWhatsApp,
   onSaveQuote,
   isValid,
@@ -479,6 +480,22 @@ export default function ResultsPanel({
           <Save className="h-5 w-5" />
         </Button>
       </div>
+      {onGenerateInternalPDF && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 px-1 text-[11.5px]">
+          <span className="opacity-70">
+            PDF teklif müşteriye gider: maliyet ve kâr görünmez.
+          </span>
+          <button
+            type="button"
+            onClick={onGenerateInternalPDF}
+            disabled={!isValid}
+            className="font-semibold underline underline-offset-2 disabled:opacity-40"
+            data-testid="generate-internal-pdf-btn"
+          >
+            İç maliyet raporu (PDF)
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -562,13 +579,13 @@ const ProfitBadge = ({
 
 const ProfitCell = ({ label, value, sub, testId, highlight = false }) => (
   <div
-    className={`rounded-lg bg-slate-950/40 px-2.5 py-2 ${highlight ? "ring-1 ring-white/20" : ""}`}
+    className={`rounded-xl bg-slate-950/40 px-2.5 py-2 ${highlight ? "ring-1 ring-white/20" : ""}`}
     data-testid={testId}
   >
-    <p className="font-mono text-[9px] uppercase tracking-widest opacity-70">
+    <p className="text-[10.5px] font-medium opacity-70">
       {label}
     </p>
-    <p className="mt-1 font-mono text-[15px] font-bold leading-tight">{value}</p>
+    <p className={`mt-1 font-mono text-[15px] font-bold leading-tight ${testId === "profit-per-unit" ? "text-accent2-500" : ""}`}>{value}</p>
     {sub && <p className="font-mono text-[9px] opacity-60">{sub}</p>}
   </div>
 );
@@ -631,7 +648,7 @@ const Row = ({
 }) => {
   const valueColor =
     accent === "orange"
-      ? "text-orange-300"
+      ? "text-accent2-500"
       : strong
         ? "text-slate-50"
         : muted

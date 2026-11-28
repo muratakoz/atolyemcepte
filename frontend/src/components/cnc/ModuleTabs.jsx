@@ -35,7 +35,7 @@ export default function ModuleTabs({ value, onChange, isPremium = false }) {
             data-locked={locked}
             className={`group relative flex min-w-[140px] flex-1 items-center gap-3 rounded-xl px-3.5 py-3 text-left transition-all ${
               isActive
-                ? "bg-gradient-to-br from-orange-500/20 via-orange-500/10 to-transparent ring-1 ring-orange-500/40 shadow-[0_0_20px_rgba(249,115,22,0.18)]"
+                ? "bg-[#2F6BFF] shadow-[0_8px_20px_rgba(47,107,255,0.3)]"
                 : disabled
                   ? "cursor-not-allowed opacity-40"
                   : "hover:bg-slate-800/40"
@@ -44,7 +44,7 @@ export default function ModuleTabs({ value, onChange, isPremium = false }) {
             <div
               className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ring-1 ${
                 isActive
-                  ? "bg-orange-500/20 ring-orange-500/50 text-orange-300"
+                  ? "bg-white/20 ring-white/30 text-white"
                   : "bg-slate-900/70 ring-slate-800 text-slate-400 group-hover:text-slate-200"
               }`}
             >
@@ -53,21 +53,21 @@ export default function ModuleTabs({ value, onChange, isPremium = false }) {
             <div className="min-w-0 flex-1">
               <p
                 className={`text-sm font-bold tracking-tight ${
-                  isActive ? "text-orange-200" : "text-slate-200"
+                  isActive ? "text-white" : "text-slate-200"
                 }`}
               >
                 {t(`module.${m.id}`)}
               </p>
               <p
                 className={`font-mono text-[10px] uppercase tracking-widest ${
-                  isActive ? "text-orange-400/80" : "text-slate-500"
+                  isActive ? "text-white/80" : "text-slate-500"
                 }`}
               >
                 {t(`module.${m.id}.sub`)}
               </p>
             </div>
             {isActive && (
-              <span className="absolute inset-x-3 -bottom-px h-px bg-gradient-to-r from-transparent via-orange-400/60 to-transparent" />
+              <span className="hidden" />
             )}
             {locked && (
               <span

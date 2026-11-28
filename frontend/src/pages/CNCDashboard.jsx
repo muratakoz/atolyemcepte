@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Cpu, Settings2, Sliders, History } from "lucide-react";
+import { Settings2, Sliders, History } from "lucide-react";
 import { Button } from "../components/ui/button";
 import { Switch } from "../components/ui/switch";
 import InputPanel from "../components/cnc/InputPanel";
@@ -12,6 +12,9 @@ import PostProcessing from "../components/cnc/PostProcessing";
 import QuoteHistory from "../components/cnc/QuoteHistory";
 import ModuleTabs from "../components/cnc/ModuleTabs";
 import Paywall from "../components/cnc/Paywall";
+import ThemeToggle from "../components/cnc/ThemeToggle";
+import { IllustrationCycle, Logo, BrandName } from "../components/cnc/Illustration";
+import { MODULE_ILL } from "../lib/brand";
 import {
   canCreateQuote,
   consumeQuote,
@@ -55,6 +58,7 @@ import {
 } from "../lib/quotePayloads";
 import { generateQuotePDF } from "../lib/pdf";
 import { buildWhatsAppMessage } from "../lib/whatsapp";
+import { sharePdf, downloadBlob } from "../lib/share";
 import { saveQuote } from "../lib/quoteHistory";
 import { toast } from "sonner";
 
@@ -73,8 +77,13 @@ const ACTIVE_MODULE_KEY = "atolyemcepte_active_module_v1";
 // Ads master switch. Kapalıyken reklam slotu/çerçevesi hiç görünmez (kod hazır durur,
 // sadece gizlenir). Geri açmak için true yap.
 const ADS_ENABLED = false;
+// Abonelik / Premium ana anahtarı. Kapalıyken herkes tüm özellikleri ücretsiz ve
+// sınırsız kullanır (günlük teklif limiti yok, Gelişmiş Mod açık, PDF filigransız,
+// WhatsApp paylaşımı açık) ve abonelik ekranları hiç görünmez. Kod silinmedi;
+// ileride Play Billing ile abonelik açmak için true yapman yeterli.
+const MONETIZATION_ENABLED = false;
 
-export default function CNCDashboard() {
+export default function CNCDashboard({ theme = "light", onThemeChange = () => {}, onEditWorkshop = () => {} }) {
   const { t, lang } = useI18n();
   const locale = { tr: "tr-TR", en: "en-US", de: "de-DE", ru: "ru-RU" }[lang] || "tr-TR";
   const [customerName, setCustomerName] = useState("");
@@ -91,13 +100,14 @@ export default function CNCDashboard() {
   const [activeTab, setActiveTab] = useState("home");
   // Freemium: premium hides ads + unlocks premium features. Persisted locally.
   // NOTE: real payment (Stripe / Play Billing) not integrated yet — local flag only.
-  const [isPremium, setIsPremium] = useState(() => {
+  const [premiumFlag, setIsPremium] = useState(() => {
     try {
       return localStorage.getItem("atolyemcepte_premium_v1") === "1";
     } catch {
       return false;
     }
   });
+  const isPremium = MONETIZATION_ENABLED ? premiumFlag : true;
   const setPremiumFlag = (next) => {
     try {
       localStorage.setItem("atolyemcepte_premium_v1", next ? "1" : "0");
@@ -405,30 +415,65 @@ export default function CNCDashboard() {
   });
 
   const quotePayload = () => buildQuotePayload(activeModule, buildCtx());
-  const persistSnapshot = () =>
-    saveQuote(buildHistorySnapshot(activeModule, buildCtx()));
+  // Kayıtlı teklife PDF/WhatsApp için gereken veriyi de ekle (sonradan görüntülenebilsin)
+  const persistSnapshot = () => {
+    let pdfPayload = null;
+    try {
+      pdfPayload = JSON.parse(JSON.stringify(quotePayload()));
+    } catch {
+      pdfPayload = null;
+    }
+    return saveQuote({ ...buildHistorySnapshot(activeModule, buildCtx()), pdfPayload });
+  };
 
-  const handleGeneratePDF = async () => {
+  // PDF'i oluşturup paylaşım menüsünü açar (WhatsApp, e-posta, Drive…); olmazsa indirir
+  const sharePdfFromPayload = async (payload) => {
+    const r = await generateQuotePDF({ ...payload, watermark: !isPremium, mode: "blob" });
+    const firm = (payload && payload.customerName) || "";
+    const res = await sharePdf({
+      blob: r.blob,
+      fileName: r.fileName,
+      title: r.fileName,
+      text: firm ? `${firm} · Teklif ${r.id}` : `Teklif ${r.id}`,
+    });
+    if (res === "downloaded") {
+      toast.success(t("toast.saved"), { description: `${r.fileName} · İndirilenler klasörüne kaydedildi` });
+    }
+    return r;
+  };
+
+  const handleGeneratePDF = async (variant = "customer") => {
     if (!isValid) {
       toast.error(t("toast.invalid"), {
         description: t("toast.invalid.pdf"),
       });
       return;
     }
-    if (!canCreateQuote(isPremium)) {
+    if (MONETIZATION_ENABLED && !canCreateQuote(isPremium)) {
       toast.error(t("pw.limitReached"), { description: t("pw.limitDesc") });
       openPaywall();
       return;
     }
     try {
-      const id = await generateQuotePDF({
-        ...quotePayload(),
+      const payload = quotePayload();
+      const r = await generateQuotePDF({
+        ...payload,
         watermark: !isPremium,
+        mode: "blob",
+        variant,
       });
-      consumeQuote();
-      persistSnapshot();
+      downloadBlob(r.blob, r.fileName);
+      if (variant !== "internal") {
+        consumeQuote();
+        persistSnapshot();
+      }
       toast.success(t("toast.saved"), {
-        description: `${id}.pdf`,
+        description: `${r.fileName} · İndirilenler klasörüne kaydedildi`,
+        action: {
+          label: "Paylaş",
+          onClick: () =>
+            sharePdf({ blob: r.blob, fileName: r.fileName, title: r.fileName }).catch(() => {}),
+        },
       });
     } catch (e) {
       toast.error("PDF error", { description: String(e?.message || e) });
@@ -461,7 +506,7 @@ export default function CNCDashboard() {
       });
       return;
     }
-    if (!canCreateQuote(isPremium)) {
+    if (MONETIZATION_ENABLED && !canCreateQuote(isPremium)) {
       toast.error(t("pw.limitReached"), { description: t("pw.limitDesc") });
       openPaywall();
       return;
@@ -525,21 +570,15 @@ export default function CNCDashboard() {
       <div className={`mx-auto max-w-[1600px] px-4 py-6 sm:px-6 sm:py-8 lg:px-10 ${showAds ? "pb-44 lg:pb-44" : "pb-28 lg:pb-28"}`}>
         {/* Header */}
         <header
-          className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-white/5 pb-6"
+          className="mb-6 flex flex-wrap items-center justify-between gap-4 pb-2"
           data-testid="dashboard-header"
         >
           <div className="flex items-center gap-4">
-            <div className="relative flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500/20 to-sky-500/5 ring-1 ring-sky-500/40">
-              <Cpu className="h-6 w-6 text-sky-400 neon-text-sky" />
-              <span className="absolute -right-1 -top-1 flex h-3 w-3">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-orange-500 opacity-60" />
-                <span className="relative inline-flex h-3 w-3 rounded-full bg-orange-500" />
-              </span>
-            </div>
+            <Logo size={46} />
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-2xl font-black tracking-tight text-slate-50 sm:text-3xl">
-                  AtölyemCepte
+                <h1 className="text-xl font-bold tracking-tight text-slate-50 sm:text-2xl">
+                  <BrandName />
                 </h1>
                 <span className="hidden rounded border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest text-sky-400 sm:inline">
                   v2.0
@@ -552,6 +591,7 @@ export default function CNCDashboard() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <ThemeToggle theme={theme} onChange={onThemeChange} />
             {/* Advanced Mode toggle — all modules */}
             <label
               htmlFor="advanced-mode-toggle"
@@ -619,6 +659,7 @@ export default function CNCDashboard() {
             currency={settings.currency}
             locale={locale}
             onOpenModule={openModule}
+            onOpenTab={setActiveTab}
           />
         )}
         {activeTab === "quotes" && (
@@ -629,6 +670,15 @@ export default function CNCDashboard() {
               handlePickFromHistory(q);
               setActiveTab("calc");
             }}
+            onPdf={(q) =>
+              sharePdfFromPayload(q.pdfPayload).catch((e) =>
+                toast.error("PDF", { description: String(e?.message || e) }),
+              )
+            }
+            onWhatsApp={(q) => {
+              const { url } = buildWhatsAppMessage(q.pdfPayload);
+              window.open(url, "_blank", "noopener,noreferrer");
+            }}
           />
         )}
         {activeTab === "reports" && (
@@ -636,12 +686,14 @@ export default function CNCDashboard() {
         )}
         {activeTab === "profile" && (
           <ProfileView
+            onEditWorkshop={onEditWorkshop}
             settings={settings}
             onChangeCurrency={(v) =>
               setSettings((s) => ({ ...s, currency: v }))
             }
             onOpenAdmin={() => setAdminOpen(true)}
             isPremium={isPremium}
+            showSubscription={MONETIZATION_ENABLED}
             onTogglePremium={togglePremium}
             onOpenPaywall={openPaywall}
           />
@@ -649,6 +701,9 @@ export default function CNCDashboard() {
 
         {/* Calculator view (Hesaplamalar) */}
         <div className={activeTab === "calc" ? "" : "hidden"}>
+        {/* Modül başlığı: animasyonlu illüstrasyon + teklif başlığı */}
+        <ModuleHero moduleId={activeModule} t={t} />
+
         {/* Module Tabs */}
         <div className="mb-6">
           <ModuleTabs
@@ -695,7 +750,7 @@ export default function CNCDashboard() {
                           {t("laser.machine")}
                         </h2>
                         <p className="text-xs text-slate-500">
-                          {t("laser.machine.sub")}
+                          {t("cnc.machine.sub", "CNC tezgahı + seri üretim adedi")}
                         </p>
                       </div>
                     </div>
@@ -834,7 +889,8 @@ export default function CNCDashboard() {
               result={result}
               settings={settings}
               advancedMode={advancedMode}
-              onGeneratePDF={handleGeneratePDF}
+              onGeneratePDF={() => handleGeneratePDF("customer")}
+              onGenerateInternalPDF={() => handleGeneratePDF("internal")}
               onShareWhatsApp={handleShareWhatsApp}
               onSaveQuote={handleSaveQuote}
               isValid={isValid}
@@ -843,34 +899,44 @@ export default function CNCDashboard() {
         </div>
         </div>
 
-        <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-white/5 pt-6 text-[11px] text-slate-500">
-          <span
-            className="font-mono uppercase tracking-widest"
-            data-testid="footer-copyright"
-          >
-            {t("footer.copyright")}
-            <span className="ml-2 normal-case tracking-normal">
-              · Founder · Developer · UI/UX Designer MURAT AKÖZ & SEVDE NUR KORKMAZ
-            </span>
-          </span>
-          <span className="font-mono">{t("footer.disclaimer")}</span>
-          <span className="flex items-center gap-3">
-            <a
-              href="/privacy.html"
-              className="font-mono uppercase tracking-widest text-slate-400 underline-offset-4 transition-colors hover:text-sky-400 hover:underline"
-              data-testid="footer-privacy-link"
-            >
-              {t("footer.privacy")}
-            </a>
-            <span className="text-slate-700">·</span>
-            <a
-              href="/terms.html"
-              className="font-mono uppercase tracking-widest text-slate-400 underline-offset-4 transition-colors hover:text-sky-400 hover:underline"
-              data-testid="footer-terms-link"
-            >
-              {t("footer.terms")}
-            </a>
-          </span>
+        <footer
+          className="ac-card relative mx-auto mt-10 max-w-xl overflow-hidden px-5 py-6 text-center"
+          data-testid="footer-copyright"
+        >
+          <div className="ac-hero-glow" style={{ left: "50%", right: "auto", top: -170, transform: "translateX(-50%)" }} />
+          <div className="relative">
+            <Logo size={36} />
+            <p className="ac-sub mt-2 text-[10.5px] font-semibold uppercase tracking-[0.12em]">
+              Tasarım ve Geliştirme · Design &amp; Development
+            </p>
+            <p className="mt-2 text-base font-semibold text-slate-50">
+              Murat Aköz <span style={{ color: "#2F6BFF" }}>&amp;</span> Sevde Nur Korkmaz
+            </p>
+            <p className="ac-sub mt-0.5 text-[11.5px]">Founder · Developer · UI/UX Designer</p>
+            <div className="ac-line my-4 border-t" />
+            <div className="flex flex-wrap justify-center gap-2">
+              <a
+                href="/privacy.html"
+                className="rounded-full bg-[#2F6BFF]/10 px-3 py-1.5 text-xs font-semibold text-[#2F6BFF]"
+                data-testid="footer-privacy"
+              >
+                {t("footer.privacy")}
+              </a>
+              <a
+                href="/terms.html"
+                className="rounded-full bg-[#2F6BFF]/10 px-3 py-1.5 text-xs font-semibold text-[#2F6BFF]"
+                data-testid="footer-terms"
+              >
+                {t("footer.terms")}
+              </a>
+            </div>
+            <p className="ac-sub mt-3 text-[11px] leading-relaxed">
+              © {new Date().getFullYear()} AtölyemCepte
+              <br />
+              Tüm hakları saklıdır · All Rights Reserved
+            </p>
+            <p className="ac-sub mt-1 text-[11px] opacity-80">{t("footer.disclaimer")}</p>
+          </div>
         </footer>
       </div>
 
@@ -917,3 +983,46 @@ const InfoTile = ({ label, value, unit }) => (
     </div>
   </div>
 );
+
+
+/* Modül sayfası başlığı: modüle özel animasyonlu çizim + teklif başlığı */
+const MODULE_HERO = {
+  cnc: { label: "module.cnc", title: "Talaşlı imalat teklifi", text: "Ölçü, malzeme ve tezgâhı gir; satış fiyatın anında hazır.", color: "#2F6BFF" },
+  laser: { label: "module.laser", title: "Lazer kesim teklifi", text: "Sac ölçüsü, kesim yolu ve patlatmadan fiyat çıkar.", color: "#22B8E8" },
+  print3d: { label: "module.print3d", title: "3D baskı teklifi", text: "Hacim ve baskı süresinden maliyeti hesapla.", color: "#5B5BF0" },
+  construction: { label: "module.construction", title: "Şantiye keşif teklifi", text: "Malzeme, ekip, ekipman ve nakliyeyi tek teklifte topla.", color: "#2C4C86" },
+};
+
+function ModuleHero({ moduleId, t }) {
+  const h = MODULE_HERO[moduleId] || MODULE_HERO.cnc;
+  return (
+    <div
+      className="ac-card relative mb-4 h-[230px] overflow-hidden p-5 sm:h-[250px]"
+      data-testid="module-hero"
+    >
+      <div className="ac-hero-glow" />
+      <div className="relative z-[1] flex h-full max-w-[56%] flex-col">
+        <p className="ac-sub text-[13px] font-medium">
+          {t(h.label)} · {t(`${h.label}.sub`)}
+        </p>
+        <h2 className="mt-1 text-[24px] font-semibold leading-tight tracking-tight text-slate-50 sm:text-[28px]">
+          {h.title}
+        </h2>
+        <p className="ac-sub mt-2 text-[13px] leading-snug">{h.text}</p>
+        <div className="flex-1" />
+        <span
+          className="w-fit rounded-full px-3 py-1 text-[11px] font-semibold text-white"
+          style={{ background: h.color }}
+        >
+          {t("results.title")} · {t("results.live").replace("·", "").trim()}
+        </span>
+      </div>
+      <div className="pointer-events-none absolute bottom-3 right-2 h-[150px] w-[170px] sm:h-[190px] sm:w-[230px]">
+        <IllustrationCycle
+          keys={MODULE_ILL[moduleId] || MODULE_ILL.cnc}
+          className="h-full w-full"
+        />
+    </div>
+    </div>
+  );
+}

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Cpu,
   Zap,
@@ -15,8 +15,11 @@ import {
   ScrollText,
   Crown,
   Check,
+  MessageCircle,
 } from "lucide-react";
 import { useI18n } from "../../lib/i18n";
+import { IllustrationCycle } from "./Illustration";
+import { ALL_ILL, ILL_TAG, workshopName, loadWorkshop } from "../../lib/brand";
 import { loadQuotes, deleteQuote, clearQuotes } from "../../lib/quoteHistory";
 import LanguageSwitcher from "./LanguageSwitcher";
 import CurrencySwitcher from "./CurrencySwitcher";
@@ -58,7 +61,14 @@ function Stat({ Icon, label, value, accent = "sky" }) {
 }
 
 /* ─────────── HOME ─────────── */
-export function HomeView({ currency, locale, onOpenModule }) {
+const MOD_STYLE = {
+  cnc: { c1: "#2F6BFF", c2: "#7FB2FF" },
+  laser: { c1: "#22B8E8", c2: "#BFF1FF" },
+  print3d: { c1: "#5B5BF0", c2: "#C9C2FF" },
+  construction: { c1: "#2C4C86", c2: "#A9C4E8" },
+};
+
+export function HomeView({ currency, locale, onOpenModule, onOpenTab }) {
   const { t } = useI18n();
   const quotes = useMemo(() => loadQuotes(), []);
   const money = useMoney(currency, locale);
@@ -66,135 +76,271 @@ export function HomeView({ currency, locale, onOpenModule }) {
     (s, q) => s + (q.totalOrderPrice || q.customerPrice || 0),
     0,
   );
+  const [firm, setFirm] = useState(() => workshopName());
+  const [tag, setTag] = useState("CNC");
+  useEffect(() => {
+    const on = () => setFirm(workshopName());
+    window.addEventListener("atolyemcepte-workshop", on);
+    return () => window.removeEventListener("atolyemcepte-workshop", on);
+  }, []);
 
   return (
-    <div className="space-y-6" data-testid="view-home">
-      <div className="glass-card rounded-2xl p-5">
-        <h2 className="text-xl font-black text-slate-50">{t("m.home.hi")}</h2>
-        <p className="mt-1 text-sm text-slate-400">{t("m.home.sub")}</p>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3">
-        <Stat Icon={FileText} label={t("m.home.count")} value={quotes.length} accent="sky" />
-        <Stat Icon={Wallet} label={t("m.home.revenue")} value={money(totalRevenue)} accent="orange" />
-      </div>
-
-      <div>
-        <h3 className="label-tech mb-3 text-[0.65rem]">{t("m.home.quick")}</h3>
-        <div className="grid grid-cols-2 gap-3">
-          {MODULES.map(({ id, Icon, tint }) => {
-            const col = tint === "orange" ? "text-orange-400" : "text-sky-400";
-            const ring = tint === "orange" ? "ring-orange-500/30" : "ring-sky-500/30";
-            return (
-              <button
-                key={id}
-                onClick={() => onOpenModule(id)}
-                data-testid={`home-module-${id}`}
-                className={`glass-card flex items-center gap-3 rounded-xl p-4 text-left ring-1 ${ring} transition-transform active:scale-95`}
-              >
-                <span className={`flex h-11 w-11 items-center justify-center rounded-lg bg-white/5 ${col}`}>
-                  <Icon className="h-6 w-6" />
-                </span>
-                <span className="min-w-0">
-                  <span className="block truncate text-sm font-bold text-slate-100">
-                    {t(MODULE_LABEL[id])}
-                  </span>
-                  <span className="block truncate text-[11px] text-slate-500">
-                    {t(`${MODULE_LABEL[id]}.sub`)}
-                  </span>
-                </span>
-              </button>
-            );
-          })}
+    <div className="space-y-4" data-testid="view-home">
+      {/* Karşılama: firma adı + sırayla değişen illüstrasyonlar */}
+      <div
+        className="ac-card relative h-[250px] overflow-hidden p-5 sm:h-[280px]"
+        data-testid="home-hero"
+      >
+        <div className="ac-hero-glow" />
+        <div className="relative z-[1] flex h-full flex-col">
+          {firm ? (
+            <>
+              <p className="ac-sub text-[15px] font-medium">Atölyenize hoş geldiniz</p>
+              <h2 className="mt-1 max-w-[60%] text-[28px] font-semibold leading-tight tracking-tight text-slate-50">
+                {firm}
+              </h2>
+            </>
+          ) : (
+            <h2 className="text-[28px] font-semibold leading-tight tracking-tight text-slate-50">
+              Atölyenize
+              <br />
+              <span style={{ color: "#2F6BFF" }}>hoş geldiniz</span>
+            </h2>
+          )}
+          <div className="flex-1" />
+          <span className="w-fit rounded-full bg-[#2F6BFF] px-3 py-1 text-[11px] font-semibold text-white">
+            {tag}
+          </span>
         </div>
+        <div className="pointer-events-none absolute bottom-3 right-3 h-[168px] w-[200px] sm:h-[200px] sm:w-[240px]">
+          <IllustrationCycle
+            keys={ALL_ILL}
+            onChange={(k) => setTag(ILL_TAG[k])}
+            className="h-full w-full"
+          />
+        </div>
+      </div>
+
+      <h3 className="px-1 pt-2 text-sm font-semibold text-slate-50">{t("m.home.quick")}</h3>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {MODULES.map(({ id, Icon }) => {
+          const st = MOD_STYLE[id] || MOD_STYLE.cnc;
+          return (
+            <button
+              key={id}
+              onClick={() => onOpenModule(id)}
+              data-testid={`home-module-${id}`}
+              className="ac-card relative h-[104px] overflow-hidden p-3 text-left transition-transform active:scale-[0.97]"
+            >
+              <span
+                className="ac-blob"
+                style={{ background: `radial-gradient(circle, ${st.c2}, ${st.c1} 60%)` }}
+              />
+              <span
+                className="relative flex h-9 w-9 items-center justify-center rounded-xl text-white"
+                style={{ background: st.c1 }}
+              >
+                <Icon className="h-[18px] w-[18px]" />
+              </span>
+              <span className="absolute bottom-3 left-3 right-3">
+                <span className="block truncate text-sm font-semibold text-slate-50">
+                  {t(MODULE_LABEL[id])}
+                </span>
+                <span className="ac-sub block truncate text-[11.5px]">
+                  {t(`${MODULE_LABEL[id]}.sub`)}
+                </span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Özet: modül kartlarının altında */}
+      <div className="grid grid-cols-2 gap-3">
+        <button
+          type="button"
+          onClick={() => onOpenTab && onOpenTab("quotes")}
+          className="ac-card flex items-center gap-3 px-3.5 py-3 text-left"
+          data-testid="home-stat-count"
+        >
+          <span className="ac-card2 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-300">
+            <FileText className="h-[18px] w-[18px]" />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-lg font-semibold tabular-nums text-slate-50">{quotes.length}</span>
+            <span className="ac-sub block truncate text-[11px]">{t("m.home.count")}</span>
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={() => onOpenTab && onOpenTab("reports")}
+          className="ac-card flex items-center gap-3 px-3.5 py-3 text-left"
+          data-testid="home-stat-revenue"
+        >
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent2-500/15 text-accent2-500">
+            <Wallet className="h-[18px] w-[18px]" />
+          </span>
+          <span className="min-w-0">
+            <span className="block truncate text-lg font-semibold tabular-nums text-slate-50">{money(totalRevenue)}</span>
+            <span className="ac-sub block truncate text-[11px]">{t("m.home.revenue")}</span>
+          </span>
+        </button>
       </div>
     </div>
   );
 }
 
 /* ─────────── QUOTES ─────────── */
-export function QuotesView({ currency, locale, onPick }) {
+export function QuotesView({ currency, locale, onPick, onPdf, onWhatsApp }) {
   const { t } = useI18n();
   const [tick, setTick] = useState(0);
+  const [open, setOpen] = useState(null);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const quotes = useMemo(() => loadQuotes(), [tick]);
   const money = useMoney(currency, locale);
-
   const remove = (id) => {
+    if (!window.confirm("Bu teklif silinsin mi?")) return;
     deleteQuote(id);
     setTick((x) => x + 1);
   };
   const clearAll = () => {
+    if (!window.confirm("Tüm kayıtlı teklifler silinsin mi?")) return;
     clearQuotes();
     setTick((x) => x + 1);
   };
-
+  const btn =
+    "inline-flex items-center justify-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold transition-transform active:scale-95";
   return (
-    <div className="space-y-4" data-testid="view-quotes">
-      <div className="flex items-center justify-between">
-        <h2 className="text-lg font-black text-slate-50">{t("m.quotes.title")}</h2>
+    <div className="space-y-3" data-testid="view-quotes">
+      <div className="flex items-center justify-between px-1">
+        <h2 className="text-2xl font-semibold tracking-tight text-slate-50">{t("m.quotes.title")}</h2>
         {quotes.length > 0 && (
           <button
             onClick={clearAll}
             data-testid="quotes-clear"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-400 hover:border-rose-500/50 hover:text-rose-400"
+            className={`${btn} ac-card ac-sub`}
+            style={{ borderRadius: 999 }}
           >
             <Trash2 className="h-3.5 w-3.5" />
             {t("m.quotes.clear")}
           </button>
         )}
       </div>
-
       {quotes.length === 0 ? (
-        <div className="glass-card rounded-2xl p-8 text-center text-sm text-slate-400">
-          {t("m.empty")}
+        <div className="ac-card p-8 text-center">
+          <p className="text-base font-semibold text-slate-50">Henüz kayıtlı teklif yok</p>
+          <p className="ac-sub mt-1 text-sm">{t("m.empty")}</p>
         </div>
       ) : (
         <ul className="space-y-3">
-          {quotes.map((q) => (
-            <li
-              key={q.id}
-              className="glass-card rounded-xl p-4"
-              data-testid="quote-item"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="rounded border border-sky-500/30 bg-sky-500/10 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-widest text-sky-400">
-                      {t(MODULE_LABEL[q.moduleId] || "module.cnc")}
-                    </span>
-                    <span className="truncate text-[11px] text-slate-500">
-                      {new Date(q.createdAt).toLocaleDateString(locale || "tr-TR")}
-                    </span>
+          {quotes.map((q) => {
+            const isOpen = open === q.id;
+            const d = new Date(q.createdAt);
+            const total = q.totalOrderPrice || q.customerPrice || 0;
+            const rows = [
+              ["Modül", t(MODULE_LABEL[q.moduleId] || "module.cnc")],
+              ["Müşteri", q.customerName || "—"],
+              ["Proje / Parça", q.projectName || "—"],
+              ["Malzeme", q.materialLabel || q.pdfPayload?.material?.label || "—"],
+              ["Adet", q.quantity || 1],
+              ["Birim fiyat", money(q.customerPrice)],
+              ["Toplam", money(total)],
+              ["Tarih", `${d.toLocaleDateString(locale || "tr-TR")} ${d.toLocaleTimeString(locale || "tr-TR", { hour: "2-digit", minute: "2-digit" })}`],
+            ];
+            return (
+              <li key={q.id} className="ac-card overflow-hidden" data-testid="quote-item">
+                <button
+                  type="button"
+                  onClick={() => setOpen(isOpen ? null : q.id)}
+                  className="flex w-full items-start gap-3 p-4 text-left"
+                  aria-expanded={isOpen}
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="rounded-full bg-[#2F6BFF]/12 px-2 py-0.5 text-[10.5px] font-semibold text-[#2F6BFF]">
+                        {t(MODULE_LABEL[q.moduleId] || "module.cnc")}
+                      </span>
+                      <span className="ac-sub truncate text-[11px]">
+                        {d.toLocaleDateString(locale || "tr-TR")}
+                      </span>
+                    </div>
+                    <div className="mt-1.5 truncate text-[15px] font-semibold text-slate-50">
+                      {q.customerName || q.projectName || "—"}
+                    </div>
+                    {q.customerName && q.projectName && (
+                      <div className="ac-sub truncate text-xs">{q.projectName}</div>
+                    )}
+                    <div className="mt-1 text-lg font-semibold tabular-nums text-accent2-500">
+                      {money(total)}
+                    </div>
                   </div>
-                  <div className="mt-1 truncate text-sm font-bold text-slate-100">
-                    {q.customerName || q.projectName || "—"}
+                  <ChevronRight
+                    className={`mt-1 h-5 w-5 shrink-0 text-slate-500 transition-transform ${isOpen ? "rotate-90" : ""}`}
+                  />
+                </button>
+
+                {isOpen && (
+                  <div className="px-4 pb-4" data-testid="quote-detail">
+                    <div className="ac-inp rounded-2xl px-3 py-1">
+                      {rows.map(([k, v]) => (
+                        <div
+                          key={k}
+                          className="ac-line flex justify-between gap-3 border-b border-dashed py-2 text-[13px] last:border-0"
+                        >
+                          <span className="ac-sub">{k}</span>
+                          <span className="truncate text-right font-semibold text-slate-50">{v}</span>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="mt-3 grid grid-cols-2 gap-2">
+                      {q.pdfPayload ? (
+                        <>
+                          <button
+                            onClick={() => onPdf && onPdf(q)}
+                            className={`${btn} bg-[#2F6BFF] text-white`}
+                            data-testid="quote-pdf"
+                          >
+                            <FileText className="h-3.5 w-3.5" />
+                            PDF aç / paylaş
+                          </button>
+                          <button
+                            onClick={() => onWhatsApp && onWhatsApp(q)}
+                            className={`${btn} bg-[#25D366] text-white`}
+                            data-testid="quote-whatsapp"
+                          >
+                            <MessageCircle className="h-3.5 w-3.5" />
+                            WhatsApp
+                          </button>
+                        </>
+                      ) : (
+                        <p className="ac-sub col-span-2 text-[11.5px]">
+                          Bu teklif eski sürümde kaydedildi. PDF için “Hesaplamaya yükle” deyip PDF Oluştur’a basın.
+                        </p>
+                      )}
+                      <button
+                        onClick={() => onPick(q)}
+                        className={`${btn} ac-card text-slate-200`}
+                        style={{ borderRadius: 999 }}
+                        data-testid="quote-restore"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" />
+                        Hesaplamaya yükle
+                      </button>
+                      <button
+                        onClick={() => remove(q.id)}
+                        className={`${btn} ac-card text-red-500`}
+                        style={{ borderRadius: 999 }}
+                        data-testid="quote-delete"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        {t("m.quotes.delete")}
+                      </button>
+                    </div>
                   </div>
-                  <div className="mt-0.5 font-mono text-base font-bold text-orange-400">
-                    {money(q.totalOrderPrice || q.customerPrice)}
-                  </div>
-                </div>
-                <div className="flex shrink-0 flex-col gap-2">
-                  <button
-                    onClick={() => onPick(q)}
-                    data-testid="quote-restore"
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-sky-500/15 px-3 py-1.5 text-xs font-bold text-sky-300 hover:bg-sky-500/25"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5" />
-                    {t("m.quotes.restore")}
-                  </button>
-                  <button
-                    onClick={() => remove(q.id)}
-                    data-testid="quote-delete"
-                    className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-500 hover:text-rose-400"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    {t("m.quotes.delete")}
-                  </button>
-                </div>
-              </div>
-            </li>
-          ))}
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>
@@ -269,10 +415,12 @@ export function ReportsView({ currency, locale }) {
 
 /* ─────────── PROFILE ─────────── */
 export function ProfileView({
+  onEditWorkshop = () => {},
   settings,
   onChangeCurrency,
   onOpenAdmin,
   isPremium = false,
+  showSubscription = true,
   onTogglePremium = () => {},
   onOpenPaywall = () => {},
 }) {
@@ -281,7 +429,61 @@ export function ProfileView({
     <div className="space-y-5" data-testid="view-profile">
       <h2 className="text-lg font-black text-slate-50">{t("m.profile.title")}</h2>
 
-      {/* Subscription card */}
+      {/* Atölye / firma bilgisi */}
+      <div className="ac-card flex items-center gap-3 p-4" data-testid="profile-workshop">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#2F6BFF] text-white">
+          <Building2 className="h-5 w-5" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="ac-sub block text-[11.5px]">Atölye / Firma</span>
+          <span className="block truncate text-base font-semibold text-slate-50">
+            {workshopName() || "Firma adı girilmedi"}
+          </span>
+        </span>
+        <button
+          type="button"
+          onClick={onEditWorkshop}
+          className="ac-inp ac-line rounded-full border px-3 py-1.5 text-xs font-semibold text-slate-200"
+          data-testid="profile-workshop-edit"
+        >
+          Düzenle
+        </button>
+      </div>
+
+      {/* Teklif bilgileri: müşteri PDF'inin altında görünür */}
+      <div className="ac-card p-4" data-testid="profile-quote-info">
+        <div className="mb-1 flex items-center justify-between">
+          <h3 className="text-[15px] font-semibold text-slate-50">Teklif bilgileri</h3>
+          <button
+            type="button"
+            onClick={onEditWorkshop}
+            className="ac-inp ac-line rounded-full border px-3 py-1.5 text-xs font-semibold text-slate-200"
+          >
+            Düzenle
+          </button>
+        </div>
+        {(() => {
+          const w = loadWorkshop() || {};
+          return [
+            ["Telefon", w.phone],
+            ["E-posta", w.email],
+            ["Adres", w.address],
+            ["Teslim süresi", w.delivery],
+            ["Teklif geçerliliği", `${w.validityDays || 15} gün`],
+          ].map(([k, v]) => (
+            <div key={k} className="ac-line flex justify-between gap-3 border-b border-dashed py-2 text-[13px] last:border-0">
+              <span className="ac-sub">{k}</span>
+              <span className={`max-w-[60%] truncate text-right ${v ? "font-semibold text-slate-50" : "ac-sub"}`}>
+                {v || "Girilmedi"}
+              </span>
+            </div>
+          ));
+        })()}
+        <p className="ac-sub mt-1 text-[11px]">Müşteri PDF tekliflerinin altında görünür.</p>
+      </div>
+
+      {/* Subscription card (sadece abonelik açıkken) */}
+      {showSubscription && (
       <div
         className={`rounded-2xl p-5 ring-1 ${
           isPremium
@@ -334,6 +536,7 @@ export function ProfileView({
           {isPremium ? t("m.sub.active") : t("m.sub.note")}
         </p>
       </div>
+      )}
 
       <div className="glass-card rounded-2xl p-5">
         <h3 className="label-tech mb-4 text-[0.65rem]">{t("m.profile.prefs")}</h3>

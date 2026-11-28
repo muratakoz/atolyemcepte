@@ -1,3 +1,5 @@
+import { workshopName, loadWorkshop } from "./brand";
+import { LOGO_PNG } from "./brandLogo";
 import jsPDF from "jspdf";
 import {
   formatNumber,
@@ -40,7 +42,13 @@ export async function generateQuotePDF({
   advancedMode = false,
   moduleId = "cnc",
   watermark = false,
+  mode = "save", // "save": indir · "blob": dosyayı döndür (paylaşım için)
+  // "customer": müşteriye giden teklif (iç maliyet ve kâr GİZLİ)
+  // "internal": iç maliyet raporu (tüm döküm görünür, sadece atölye için)
+  variant = "customer",
 }) {
+  const isCustomer = variant !== "internal";
+  const ws = loadWorkshop() || {};
   const { t, lang } = getTranslator();
   const isLaser = moduleId === "laser" || result.moduleId === "laser";
   const isPrint3D = moduleId === "print3d" || result.moduleId === "print3d";
@@ -70,25 +78,38 @@ export async function generateQuotePDF({
   const isBatch = qty > 1;
 
   // Header band
-  doc.setFillColor(2, 6, 23);
+  doc.setFillColor(11, 16, 32);
   doc.rect(0, 0, pageW, 32, "F");
-  doc.setFillColor(14, 165, 233);
+  doc.setFillColor(47, 107, 255);
   doc.rect(0, 30, pageW, 2, "F");
 
   doc.setTextColor(255, 255, 255);
   doc.setFont(FONT, "bold");
   doc.setFontSize(20);
+  const titleRaw = isLaser
+    ? t("pdf.title.laser")
+    : isPrint3D
+      ? t("pdf.title.print3d")
+      : isCons
+        ? t("pdf.title.cons")
+        : t("pdf.title.cnc");
+  const titleText = isCustomer && workshopName()
+    ? titleRaw.replace(/^ATÖLYEMCEPTE\s*·\s*/i, "")
+    : titleRaw;
   doc.text(
-    isLaser
-      ? tr(t("pdf.title.laser"))
-      : isPrint3D
-        ? tr(t("pdf.title.print3d"))
-        : isCons
-          ? tr(t("pdf.title.cons"))
-          : tr(t("pdf.title.cnc")),
+    tr(isCustomer ? titleText : `${titleText} · İÇ MALİYET RAPORU`),
     15,
     18,
   );
+
+  // Atölye / firma adı (karşılama ekranında girildiyse)
+  const firm = workshopName();
+  if (firm) {
+    doc.setFontSize(10);
+    doc.setFont(FONT, "bold");
+    doc.setTextColor(147, 180, 255);
+    doc.text(tr(firm), 15, 26);
+  }
 
   doc.setFontSize(9);
   doc.setFont(FONT, "normal");
@@ -96,9 +117,11 @@ export async function generateQuotePDF({
   doc.text(`${tr(t("pdf.quoteNo"))}: ${quoteId}`, pageW - 15, 14, { align: "right" });
   doc.text(`${tr(t("pdf.date"))}: ${dateStr} ${timeStr}`, pageW - 15, 20, { align: "right" });
   if (advancedMode) {
-    doc.setTextColor(249, 115, 22);
-    doc.setFont(FONT, "bold");
-    doc.text(tr(t("pdf.advanced")), pageW - 15, 26, { align: "right" });
+    if (!isCustomer) {
+      doc.setTextColor(147, 180, 255);
+      doc.setFont(FONT, "bold");
+      doc.text(tr(t("pdf.advanced")), pageW - 15, 26, { align: "right" });
+    }
   }
 
   let y = 42;
@@ -193,7 +216,12 @@ export async function generateQuotePDF({
           [t("pdf.spec.hourly"), `${formatNumber(result.hourlyRate, 0)} ${c}/sa`],
           [t("pdf.spec.qty"), `${qty}`],
         ];
-  specs.forEach(([k, v]) => {
+  // Müşteri teklifinde atölyenin saatlik ücreti gösterilmez
+  const hiddenForCustomer = [t("pdf.spec.hourly"), t("pdf.spec.amortHourly")];
+  const shownSpecs = isCustomer
+    ? specs.filter(([k]) => !hiddenForCustomer.includes(k))
+    : specs;
+  shownSpecs.forEach(([k, v]) => {
     doc.setTextColor(100, 116, 139);
     doc.text(tr(k), 15, y);
     doc.setTextColor(15, 23, 42);
@@ -203,6 +231,7 @@ export async function generateQuotePDF({
     y += 6;
   });
 
+  if (!isCustomer) {
   // Breakdown
   y += 4;
   doc.setFont(FONT, "bold");
@@ -371,11 +400,38 @@ export async function generateQuotePDF({
     );
   }
 
+  } else {
+    // Müşteri teklifi: sadece fiyat özeti (maliyet ve kâr gizli)
+    y += 4;
+    doc.setFont(FONT, "bold");
+    doc.setFontSize(12);
+    doc.setTextColor(30, 41, 59);
+    doc.text(tr("TEKLİF ÖZETİ"), 15, y);
+    doc.setDrawColor(226, 232, 240);
+    doc.line(15, y + 1.5, pageW - 15, y + 1.5);
+    y += 8;
+    const sumLine = (k, v, bold = false) => {
+      doc.setFont(FONT, bold ? "bold" : "normal");
+      doc.setFontSize(bold ? 10.5 : 10);
+      doc.setTextColor(bold ? 15 : 100, bold ? 23 : 116, bold ? 42 : 139);
+      doc.text(tr(k), 15, y);
+      doc.setTextColor(15, 23, 42);
+      doc.setFont(FONT, "bold");
+      doc.text(tr(v), pageW - 15, y, { align: "right" });
+      y += 6;
+    };
+    sumLine("Birim fiyat", `${formatNumber(result.customerPrice, 2)} ${c}`);
+    sumLine("Adet", `${qty}`);
+    if (advancedMode && Number(result.taxRatePct) > 0) {
+      sumLine(`KDV (%${result.taxRatePct})`, "Dahil");
+    }
+    sumLine("Toplam", `${formatNumber(result.totalOrderPrice || result.customerPrice * qty, 2)} ${c}`, true);
+  }
   y += 4;
   const boxH = isBatch ? 36 : 26;
   doc.setFillColor(15, 23, 42);
   doc.roundedRect(15, y, pageW - 30, boxH, 3, 3, "F");
-  doc.setDrawColor(249, 115, 22);
+  doc.setDrawColor(47, 107, 255);
   doc.setLineWidth(0.8);
   doc.roundedRect(15, y, pageW - 30, boxH, 3, 3, "S");
 
@@ -394,14 +450,14 @@ export async function generateQuotePDF({
     y + 10,
   );
 
-  doc.setTextColor(249, 115, 22);
+  doc.setTextColor(255, 255, 255);
   doc.setFontSize(isBatch ? 16 : 22);
   doc.text(`${formatNumber(result.customerPrice, 2)} ${c}`, pageW - 22, y + (isBatch ? 11 : 17), {
     align: "right",
   });
 
   if (isBatch) {
-    doc.setDrawColor(249, 115, 22);
+    doc.setDrawColor(47, 107, 255);
     doc.setLineWidth(0.3);
     doc.line(22, y + 18, pageW - 22, y + 18);
 
@@ -410,7 +466,7 @@ export async function generateQuotePDF({
     doc.setFont(FONT, "bold");
     doc.text(`${tr(t("pdf.box.totalOrder"))} × ${qty}`, 22, y + 28);
 
-    doc.setTextColor(251, 146, 60);
+    doc.setTextColor(147, 180, 255);
     doc.setFontSize(20);
     doc.text(
       `${formatNumber(result.totalOrderPrice, 2)} ${c}`,
@@ -420,15 +476,70 @@ export async function generateQuotePDF({
     );
   }
 
-  doc.setTextColor(148, 163, 184);
-  doc.setFontSize(8);
+  // Teklif koşulları ve atölye iletişim bilgileri (müşteri teklifinde)
+  if (isCustomer) {
+    let cy = y + boxH + 12;
+    const days = Math.max(1, Number(ws.validityDays) || 15);
+    const until = new Date(now.getTime() + days * 86400000).toLocaleDateString(locale);
+    doc.setFont(FONT, "bold");
+    doc.setFontSize(10);
+    doc.setTextColor(30, 41, 59);
+    doc.text(tr("KOŞULLAR"), 15, cy);
+    doc.setDrawColor(226, 232, 240);
+    doc.line(15, cy + 1.5, pageW - 15, cy + 1.5);
+    cy += 7;
+    doc.setFont(FONT, "normal");
+    doc.setFontSize(9.5);
+    doc.setTextColor(71, 85, 105);
+    const conds = [
+      `Bu teklif ${until} tarihine kadar (${days} gün) geçerlidir.`,
+      advancedMode && Number(result.taxRatePct) > 0
+        ? `Fiyatlara KDV (%${result.taxRatePct}) dahildir.`
+        : "Fiyatlara KDV dahil değildir.",
+    ];
+    if (ws.delivery) conds.push(`Teslim süresi: ${ws.delivery}`);
+    if (ws.note) conds.push(ws.note);
+    conds.forEach((line) => {
+      doc.text(tr(`• ${line}`), 15, cy, { maxWidth: pageW - 30 });
+      cy += 5.5;
+    });
+    const contact = [workshopName(), ws.phone, ws.email, ws.address].filter(Boolean).join("  ·  ");
+    if (contact) {
+      cy += 4;
+      doc.setFont(FONT, "bold");
+      doc.setFontSize(9.5);
+      doc.setTextColor(28, 63, 214);
+      doc.text(tr(contact), 15, cy, { maxWidth: pageW - 30 });
+    }
+  }
+
+  // Alt bilgi: AtölyemCepte logosu, adı ve sloganı
+  const fy = 272;
+  doc.setDrawColor(226, 232, 240);
+  doc.setLineWidth(0.2);
+  doc.line(15, fy - 4, pageW - 15, fy - 4);
+  try {
+    doc.addImage(LOGO_PNG, "PNG", 15, fy - 1, 9, 9);
+  } catch {
+    /* logo eklenemezse sadece yazı kalır */
+  }
+  doc.setFont(FONT, "bold");
+  doc.setFontSize(10.5);
+  doc.setTextColor(15, 23, 42);
+  doc.text(tr("Atölyem"), 26.5, fy + 3.5);
+  const wAt = doc.getTextWidth(tr("Atölyem"));
+  doc.setTextColor(47, 107, 255);
+  doc.text("Cepte", 26.5 + wAt, fy + 3.5);
   doc.setFont(FONT, "normal");
-  doc.text(
-    tr(t("pdf.footer")),
-    pageW / 2,
-    285,
-    { align: "center", maxWidth: pageW - 30 },
-  );
+  doc.setFontSize(8.5);
+  doc.setTextColor(100, 116, 139);
+  doc.text(tr("Cepteki Atölyen · Maliyet ve Teklif"), 26.5, fy + 7.5);
+  doc.setFontSize(7.5);
+  doc.setTextColor(148, 163, 184);
+  doc.text(tr(t("pdf.footer")), pageW - 15, fy + 3.5, {
+    align: "right",
+    maxWidth: 105,
+  });
 
   // Free-tier diagonal watermark across every page
   if (watermark) {
@@ -458,6 +569,10 @@ export async function generateQuotePDF({
     doc.setTextColor(148, 163, 184);
   }
 
-  doc.save(`${quoteId}.pdf`);
+  const fileName = isCustomer ? `${quoteId}.pdf` : `${quoteId}-ic-maliyet.pdf`;
+  if (mode === "blob") {
+    return { id: quoteId, fileName, blob: doc.output("blob") };
+  }
+  doc.save(fileName);
   return quoteId;
 }

@@ -5,7 +5,7 @@
  *   - HTTPS PWA gereksinimlerini karşılamak (Chrome/Android + PWABuilder TWA için ZORUNLU)
  */
 
-const VERSION = "v1.0.0-2026-02-04";
+const VERSION = "v2.0.0-2026-11-23";
 const STATIC_CACHE = `atolyem-static-${VERSION}`;
 const RUNTIME_CACHE = `atolyem-runtime-${VERSION}`;
 
