@@ -156,7 +156,14 @@ export default function Welcome({ theme, onThemeChange, onDone, mode = "first" }
                     >
                       <Icon className="h-4 w-4" />
                     </span>
-                    {label}
+                    <span className="flex-1">{label}</span>
+                    <span
+                      aria-hidden="true"
+                      className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold"
+                      style={on ? { background: "#2F6BFF", color: "#fff" } : { border: "1.5px solid var(--app-line)" }}
+                    >
+                      {on ? "✓" : ""}
+                    </span>
                   </button>
                 );
               })}

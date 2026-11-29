@@ -327,6 +327,15 @@ html:not(.theme-dark) .text-white\/90 {
     box-shadow: var(--app-shadow);
     border-radius: 1.5rem;
 }
+/* seçili kart: .ac-card gölgesi Tailwind ring'i ezdiği için ayrıca tanımlı */
+.ac-card[aria-pressed="true"] {
+    border-color: #2F6BFF;
+    box-shadow: 0 0 0 2px #2F6BFF, var(--app-shadow);
+    background: color-mix(in srgb, #2F6BFF 9%, var(--app-card));
+}
+.ac-card:focus-within {
+    box-shadow: 0 0 0 2px rgba(47, 107, 255, 0.45), var(--app-shadow);
+}
 .ac-sub {
     color: var(--app-sub);
 }

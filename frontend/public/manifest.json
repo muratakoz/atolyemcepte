@@ -7,7 +7,7 @@
   "display": "standalone",
   "orientation": "portrait-primary",
   "theme_color": "#F3F6FC",
-  "background_color": "#F3F6FC",
+  "background_color": "#FFFFFF",
   "lang": "tr-TR",
   "dir": "ltr",
   "categories": ["business", "productivity", "utilities"],
