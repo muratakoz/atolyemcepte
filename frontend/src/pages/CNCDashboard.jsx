@@ -5,6 +5,9 @@ import { Switch } from "../components/ui/switch";
 import InputPanel from "../components/cnc/InputPanel";
 import { OperationsCard, QualityCard } from "../components/cnc/CncExtras";
 import CncGuide from "../components/cnc/CncGuide";
+import ConsGuide from "../components/cnc/ConsGuide";
+import ConstructionProject from "../components/cnc/ConstructionProject";
+import ConsPriceNotice from "../components/cnc/ConsPriceNotice";
 import AdvancedInputs from "../components/cnc/AdvancedInputs";
 import ResultsPanel from "../components/cnc/ResultsPanel";
 import AdminSettings from "../components/cnc/AdminSettings";
@@ -748,6 +751,7 @@ export default function CNCDashboard({ theme = "light", onThemeChange = () => {}
         )}
 
         {activeTab === "guide" && <CncGuide onBack={() => setActiveTab("calc")} />}
+        {activeTab === "consGuide" && <ConsGuide onBack={() => setActiveTab("calc")} />}
 
         {/* Calculator view (Hesaplamalar) */}
         <div className={activeTab === "calc" ? "" : "hidden"}>
@@ -906,6 +910,46 @@ export default function CNCDashboard({ theme = "light", onThemeChange = () => {}
                 setPostProcesses={setPostProcesses}
                 weightKg={result.partWeightKg ?? result.weightKg}
               />
+            )}
+
+            {/* İnşaat: keşif listesi, fiyat güncelliği uyarısı ve rehber */}
+            {activeModule === "construction" && (
+              <>
+                <ConsPriceNotice settings={settings} onOpenSettings={() => setAdminOpen(true)} />
+                <ConstructionProject
+                  settings={settings}
+                  constructionState={constructionState}
+                  setConstructionState={setConstructionState}
+                  crew={consCrew}
+                  setCrew={setConsCrew}
+                  equipment={consEquipment}
+                  setEquipment={setConsEquipment}
+                  logistics={consLogistics}
+                  setLogistics={setConsLogistics}
+                  quantity={quantity}
+                  setQuantity={setQuantity}
+                  customerName={customerName}
+                  projectName={projectName}
+                  isPremium={isPremium}
+                />
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("consGuide")}
+                  className="glass-card flex w-full items-center gap-4 rounded-2xl p-5 text-left transition-transform active:scale-[0.99]"
+                  data-testid="open-cons-guide"
+                >
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-orange-500/10 ring-1 ring-orange-500/30">
+                    <BookOpen className="h-5 w-5 text-orange-400" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-base font-bold text-slate-50">{t("cguide.title", "İnşaat rehberi")}</span>
+                    <span className="block text-xs text-slate-500">
+                      {t("cguide.cta.sub", "Beton sınıfları, demir ağırlıkları, duvar, harç ve boya sarfiyatları")}
+                    </span>
+                  </span>
+                  <ChevronRight className="h-5 w-5 shrink-0 text-slate-500" />
+                </button>
+              </>
             )}
 
             {activeModule === "cnc" && advancedMode && (

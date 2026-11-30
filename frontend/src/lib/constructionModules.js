@@ -19,7 +19,34 @@ export const CONSTRUCTION_FOLDERS = [
     label: "Mekanik & Elektrik",
     sub: "Elektrik · Sıhhi · Isıtma",
   },
+  {
+    id: "dis",
+    label: "Dış Cephe & Çevre",
+    sub: "Mantolama · Kilit Taşı · Bordür",
+  },
 ];
+
+// Kalem bazında fire oranı (%). İçinde zaten fire hesabı olan kalemlerde 0
+// (çelik ×1.05, duvar ×1.05, zemin seçilebilir fire). Ayarlardan değiştirilebilir.
+export const CONS_WASTE_DEFAULTS = {
+  steel: 0,
+  betonarme: 3,
+  duvar: 0,
+  cati: 5,
+  alcipan: 5,
+  zemin: 0,
+  sivaboya: 5,
+  kapiPencere: 0,
+  elektrik: 5,
+  sihhi: 3,
+  isitma: 3,
+  hafriyat: 0,
+  yikim: 0,
+  sap: 5,
+  fayans: 10,
+  mantolama: 5,
+  peyzaj: 5,
+};
 
 // Çelik profil ağırlık veritabanı (kg/m)
 export const STEEL_PROFILES = {
@@ -100,6 +127,40 @@ export const CONSTRUCTION_DEFAULT_PRICES = {
   truckSmall: 1500, // Küçük Kamyonet ₺/sefer
   truck10w: 4500, // 10 Teker Kamyon ₺/sefer
   truckTir: 12000, // Tır ₺/sefer
+
+  // ---- KAZI & HAFRİYAT ----
+  kepceHourly: 2800, // ₺/sa ekskavatör (operatörlü)
+  hafriyatTripCost: 3500, // ₺/sefer (15 m³ kamyon)
+  dokumPerM3: 120, // ₺/m³ döküm sahası ücreti
+  dolguPerM3: 450, // ₺/m³ stabilize dolgu
+  // ---- YIKIM & SÖKÜM ----
+  yikimDuvarPerM2: 220, // ₺/m² duvar kırma
+  sokumFayansPerM2: 110, // ₺/m² seramik/fayans söküm
+  sokumParkePerM2: 70, // ₺/m² parke söküm
+  molozPerM3: 1100, // ₺/m³ moloz atımı (konteyner + döküm)
+  // ---- ŞAP ----
+  cimentoTorba50: 260, // ₺/torba (50 kg)
+  kumPerM3: 900, // ₺/m³
+  hazirSapTorba25: 180, // ₺/torba (25 kg)
+  sapLaborPerM2: 130, // ₺/m²
+  // ---- SERAMİK & FAYANS (duvar) ----
+  derzPerKg: 45, // ₺/kg derz dolgu
+  fayansLaborPerM2: 320, // ₺/m²
+  // ---- MANTOLAMA ----
+  epsPerM2Cm: 18, // ₺/m² · cm
+  xpsPerM2Cm: 32, // ₺/m² · cm
+  tasyunuPerM2Cm: 40, // ₺/m² · cm
+  mantoYapistirmaTorba: 240, // ₺/torba (25 kg)
+  mantoSivaTorba: 260, // ₺/torba (25 kg)
+  dubelEach: 4, // ₺/adet
+  filePerM2: 20, // ₺/m²
+  mantoLaborPerM2: 380, // ₺/m²
+  // ---- ÇEVRE DÜZENLEME ----
+  kilitTasPerM2: 260, // ₺/m²
+  bordurPerM: 160, // ₺/m
+  stabilizePerM3: 450, // ₺/m³ alt temel
+  peyzajLaborPerM2: 150, // ₺/m²
+  bordurLaborPerM: 90, // ₺/m
 };
 
 // Yardımcı: sıfırdan büyük sayıya çevir
@@ -909,7 +970,214 @@ export const CONSTRUCTION_SUBMODULES = {
       };
     },
   },
+  /* ============ YENİ KALEMLER ============ */
+  hafriyat: {
+    id: "hafriyat",
+    folder: "kaba",
+    label: "Kazı & Hafriyat",
+    sub: "Kazı · Nakliye · Dolgu",
+    inputs: [
+      { key: "en", type: "number", label: "Kazı En", suffix: "m", default: 10 },
+      { key: "boy", type: "number", label: "Kazı Boy", suffix: "m", default: 12 },
+      { key: "derinlik", type: "number", label: "Kazı Derinliği", suffix: "m", step: "0.1", default: 1.5 },
+      {
+        key: "zemin",
+        type: "select",
+        label: "Zemin Tipi",
+        default: "yumusak",
+        options: [
+          { value: "yumusak", label: "Yumuşak toprak (40 m³/sa · kabarma %25)" },
+          { value: "sert", label: "Sert / killi (25 m³/sa · kabarma %30)" },
+          { value: "kaya", label: "Kaya (8 m³/sa · kabarma %50)" },
+        ],
+      },
+      { key: "dolgu", type: "number", label: "Geri Dolgu (stabilize)", suffix: "m³", default: 0 },
+    ],
+    calculate(v, s) {
+      const Z = { yumusak: { rate: 40, swell: 1.25 }, sert: { rate: 25, swell: 1.3 }, kaya: { rate: 8, swell: 1.5 } };
+      const z = Z[v.zemin] || Z.yumusak;
+      const kazi = N(v.en) * N(v.boy) * N(v.derinlik); // yerinde m³
+      const gevsek = kazi * z.swell; // kamyona yüklenen m³
+      const trips = Math.ceil(gevsek / 15);
+      const hours = kazi > 0 ? Math.max(kazi / z.rate, 1) : 0; // en az 1 saat
+      const dolgu = N(v.dolgu);
+      const materials = [
+        { key: "kepce", label: `Ekskavatör (operatörlü) · ${kazi.toFixed(1)} m³ ÷ ${z.rate} m³/sa`, qty: hours, unit: "sa", unitPrice: N(s.kepceHourly), cost: hours * N(s.kepceHourly) },
+        { key: "nakliye", label: `Hafriyat nakliyesi · ${gevsek.toFixed(1)} m³ (kabarmalı) ÷ 15 m³`, qty: trips, unit: "sefer", unitPrice: N(s.hafriyatTripCost), cost: trips * N(s.hafriyatTripCost) },
+        { key: "dokum", label: "Döküm sahası ücreti", qty: gevsek, unit: "m³", unitPrice: N(s.dokumPerM3), cost: gevsek * N(s.dokumPerM3) },
+      ];
+      if (dolgu > 0) materials.push({ key: "dolgu", label: "Stabilize geri dolgu", qty: dolgu, unit: "m³", unitPrice: N(s.dolguPerM3), cost: dolgu * N(s.dolguPerM3) });
+      return {
+        materials,
+        laborCost: 0,
+        laborDetails: "Operatör ekskavatör ücretine dahil",
+        workHours: hours,
+      };
+    },
+  },
+
+  yikim: {
+    id: "yikim",
+    folder: "kaba",
+    label: "Yıkım & Söküm",
+    sub: "Duvar · Fayans · Parke · Moloz",
+    inputs: [
+      { key: "duvar", type: "number", label: "Kırılacak Duvar", suffix: "m²", default: 10 },
+      { key: "fayans", type: "number", label: "Sökülecek Seramik/Fayans", suffix: "m²", default: 15 },
+      { key: "parke", type: "number", label: "Sökülecek Parke", suffix: "m²", default: 0 },
+    ],
+    calculate(v, s) {
+      const d = N(v.duvar), f = N(v.fayans), pk = N(v.parke);
+      // Moloz: duvar 15 cm, fayans 3 cm (harçla), parke 2 cm; kabarma ×1.4
+      const moloz = (d * 0.15 + f * 0.03 + pk * 0.02) * 1.4;
+      const laborCost = d * N(s.yikimDuvarPerM2) + f * N(s.sokumFayansPerM2) + pk * N(s.sokumParkePerM2);
+      return {
+        materials: [
+          { key: "moloz", label: `Moloz atımı · ${moloz.toFixed(2)} m³ (kabarma dahil)`, qty: moloz, unit: "m³", unitPrice: N(s.molozPerM3), cost: moloz * N(s.molozPerM3) },
+        ],
+        laborCost,
+        laborDetails: `Kırım/söküm · duvar ${d} m², fayans ${f} m², parke ${pk} m²`,
+      };
+    },
+  },
+
+  sap: {
+    id: "sap",
+    folder: "ince",
+    label: "Şap",
+    sub: "Çimento Şap · Hazır Şap",
+    inputs: [
+      { key: "area", type: "number", label: "Şap Alanı", suffix: "m²", default: 60 },
+      { key: "kalinlik", type: "number", label: "Şap Kalınlığı", suffix: "cm", step: "0.5", default: 5 },
+      {
+        key: "tip",
+        type: "select",
+        label: "Şap Tipi",
+        default: "cimento",
+        options: [
+          { value: "cimento", label: "Çimento + kum (350 kg/m³ dozaj)" },
+          { value: "hazir", label: "Hazır şap (20 kg/m²·cm)" },
+        ],
+      },
+    ],
+    calculate(v, s) {
+      const a = N(v.area), cm = N(v.kalinlik);
+      const m3 = a * (cm / 100);
+      let materials;
+      if (v.tip === "hazir") {
+        const torba = (a * cm * 20) / 25;
+        materials = [{ key: "hazirSap", label: `Hazır şap · ${a} m² × ${cm} cm × 20 kg ÷ 25 kg`, qty: torba, unit: "torba", unitPrice: N(s.hazirSapTorba25), cost: torba * N(s.hazirSapTorba25) }];
+      } else {
+        const cim = (m3 * 350) / 50;
+        const kum = m3 * 1.1;
+        materials = [
+          { key: "cimento", label: `Çimento (50 kg) · ${m3.toFixed(2)} m³ × 350 kg`, qty: cim, unit: "torba", unitPrice: N(s.cimentoTorba50), cost: cim * N(s.cimentoTorba50) },
+          { key: "kum", label: `Kum · ${m3.toFixed(2)} m³ × 1,1`, qty: kum, unit: "m³", unitPrice: N(s.kumPerM3), cost: kum * N(s.kumPerM3) },
+        ];
+      }
+      return {
+        materials,
+        laborCost: a * N(s.sapLaborPerM2),
+        laborDetails: `Şap ustası · ${a} m² × ${N(s.sapLaborPerM2)} ₺/m²`,
+      };
+    },
+  },
+
+  fayans: {
+    id: "fayans",
+    folder: "ince",
+    label: "Seramik & Fayans (Duvar)",
+    sub: "Banyo · Mutfak Duvarı",
+    inputs: [
+      { key: "area", type: "number", label: "Duvar Alanı", suffix: "m²", default: 25 },
+      { key: "matPrice", type: "number", label: "Fayans Birim Fiyatı", suffix: "₺/m²", default: 420 },
+    ],
+    calculate(v, s) {
+      const a = N(v.area);
+      const torba = (a * 5) / 25; // 5 kg/m² yapıştırıcı
+      const derz = a * 0.5; // 0,5 kg/m²
+      return {
+        materials: [
+          { key: "fayans", label: `Fayans · ${a} m²`, qty: a, unit: "m²", unitPrice: N(v.matPrice), cost: a * N(v.matPrice) },
+          { key: "yapistirici", label: "Seramik yapıştırıcı (5 kg/m² · 25 kg torba)", qty: torba, unit: "torba", unitPrice: N(s.kalekimTorba25kg), cost: torba * N(s.kalekimTorba25kg) },
+          { key: "derz", label: "Derz dolgu (0,5 kg/m²)", qty: derz, unit: "kg", unitPrice: N(s.derzPerKg), cost: derz * N(s.derzPerKg) },
+        ],
+        laborCost: a * N(s.fayansLaborPerM2),
+        laborDetails: `Fayans ustası · ${a} m² × ${N(s.fayansLaborPerM2)} ₺/m²`,
+      };
+    },
+  },
+
+  mantolama: {
+    id: "mantolama",
+    folder: "dis",
+    label: "Dış Cephe Mantolama",
+    sub: "EPS · XPS · Taşyünü",
+    inputs: [
+      { key: "area", type: "number", label: "Cephe Alanı (boşluklar düşülmüş)", suffix: "m²", default: 200 },
+      {
+        key: "malzeme",
+        type: "select",
+        label: "Yalıtım Levhası",
+        default: "eps",
+        options: [
+          { value: "eps", label: "EPS (karbonlu)" },
+          { value: "xps", label: "XPS" },
+          { value: "tasyunu", label: "Taşyünü (yanmaz)" },
+        ],
+      },
+      { key: "kalinlik", type: "number", label: "Levha Kalınlığı", suffix: "cm", step: "1", default: 5 },
+    ],
+    calculate(v, s) {
+      const a = N(v.area), cm = N(v.kalinlik);
+      const unit = { eps: N(s.epsPerM2Cm), xps: N(s.xpsPerM2Cm), tasyunu: N(s.tasyunuPerM2Cm) }[v.malzeme] ?? N(s.epsPerM2Cm);
+      const name = { eps: "EPS", xps: "XPS", tasyunu: "Taşyünü" }[v.malzeme] || "EPS";
+      const yap = (a * 5) / 25;
+      const siva = (a * 5) / 25;
+      const dubel = Math.ceil(a * 6);
+      const file = a * 1.1;
+      return {
+        materials: [
+          { key: "levha", label: `${name} levha · ${a} m² × ${cm} cm`, qty: a, unit: "m²", unitPrice: unit * cm, cost: a * unit * cm },
+          { key: "yapistirma", label: "Yapıştırma harcı (5 kg/m² · 25 kg)", qty: yap, unit: "torba", unitPrice: N(s.mantoYapistirmaTorba), cost: yap * N(s.mantoYapistirmaTorba) },
+          { key: "siva", label: "Sıva harcı, 2 kat (5 kg/m² · 25 kg)", qty: siva, unit: "torba", unitPrice: N(s.mantoSivaTorba), cost: siva * N(s.mantoSivaTorba) },
+          { key: "dubel", label: "Dübel (6 ad/m²)", qty: dubel, unit: "adet", unitPrice: N(s.dubelEach), cost: dubel * N(s.dubelEach) },
+          { key: "file", label: "Sıva filesi (bindirme ×1,1)", qty: file, unit: "m²", unitPrice: N(s.filePerM2), cost: file * N(s.filePerM2) },
+        ],
+        laborCost: a * N(s.mantoLaborPerM2),
+        laborDetails: `Mantolama ustası · ${a} m² × ${N(s.mantoLaborPerM2)} ₺/m² (iskele ayrı)`,
+      };
+    },
+  },
+
+  peyzaj: {
+    id: "peyzaj",
+    folder: "dis",
+    label: "Kilit Taşı & Bordür",
+    sub: "Bahçe · Otopark · Yaya Yolu",
+    inputs: [
+      { key: "area", type: "number", label: "Kilit Taşı Alanı", suffix: "m²", default: 80 },
+      { key: "bordur", type: "number", label: "Bordür Uzunluğu", suffix: "m", default: 36 },
+      { key: "altTemel", type: "number", label: "Stabilize Alt Temel", suffix: "cm", step: "1", default: 15 },
+    ],
+    calculate(v, s) {
+      const a = N(v.area), b = N(v.bordur), at = N(v.altTemel);
+      const stab = a * (at / 100);
+      const kum = a * 0.05; // 5 cm kum yatak
+      return {
+        materials: [
+          { key: "kilit", label: `Kilit parke taşı · ${a} m²`, qty: a, unit: "m²", unitPrice: N(s.kilitTasPerM2), cost: a * N(s.kilitTasPerM2) },
+          { key: "bordur", label: "Bordür", qty: b, unit: "m", unitPrice: N(s.bordurPerM), cost: b * N(s.bordurPerM) },
+          { key: "stabilize", label: `Stabilize alt temel · ${at} cm`, qty: stab, unit: "m³", unitPrice: N(s.stabilizePerM3), cost: stab * N(s.stabilizePerM3) },
+          { key: "kum", label: "Kum yatak · 5 cm", qty: kum, unit: "m³", unitPrice: N(s.kumPerM3), cost: kum * N(s.kumPerM3) },
+        ],
+        laborCost: a * N(s.peyzajLaborPerM2) + b * N(s.bordurLaborPerM),
+        laborDetails: `Döşeme ${a} m² × ${N(s.peyzajLaborPerM2)} ₺ + bordür ${b} m × ${N(s.bordurLaborPerM)} ₺`,
+      };
+    },
+  },
 };
+
 
 export const CONSTRUCTION_SUB_KEYS = Object.keys(CONSTRUCTION_SUBMODULES);
 
@@ -940,7 +1208,9 @@ export function calculateConstructionQuote({
     (sum, m) => sum + (Number(m.cost) || 0),
     0,
   );
-  const scrapPct = Number(settings.scrapPct) || 0;
+  // Kalem bazında fire (genel fire oranı yerine; çift sayımı önler)
+  const wasteMap = { ...CONS_WASTE_DEFAULTS, ...((cons && cons.wastePct) || {}) };
+  const scrapPct = Math.max(Number(wasteMap[sub.id]) || 0, 0);
   const scrapCost = materialCostRaw * (scrapPct / 100);
   const materialCost = materialCostRaw + scrapCost;
 
@@ -1018,8 +1288,16 @@ export function calculateConstructionQuote({
     logisticsDetails = `${vehicleLabel} · ${trips} sefer × ${vehicleRate} ₺`;
   }
 
+  // Tahmini iş süresi (iş günü, 1 usta + 1 çırak, günde 8 saat)
+  const crewDayCost = 8 * ((Number(cons.ustaHourly) || 0) + (Number(cons.cirakHourly) || 0));
+  let workHours;
+  if (crew?.active) workHours = Math.max(Number(crew.hours) || 0, 0);
+  else if (Number(out.workHours) > 0) workHours = Number(out.workHours);
+  else workHours = crewDayCost > 0 ? (laborCost / crewDayCost) * 8 : 0;
+
   // Setup (proje hazırlama) — adete bölünür
   const qty = Math.max(Math.floor(Number(quantity) || 1), 1);
+  const workDays = (workHours * qty) / 8;
   const setupCostTotal = Number(settings.setupCost) || 0;
   const setupCostPerUnit = setupCostTotal / qty;
 
@@ -1083,5 +1361,92 @@ export function calculateConstructionQuote({
     equipmentBreakdown,
     consLogisticsCost: logisticsCost,
     consLogisticsDetails: logisticsDetails,
+    workHours,
+    workDays,
+    laborCost,
+  };
+}
+
+// ---- KEŞİF (çok kalemli proje) ----
+// items: [{ id, subId, values, crew, equipment, logistics, quantity, title }]
+// opts: { contingencyPct, payment: { advance, progress, final } }
+export function calculateConstructionProject(items = [], settings, opts = {}) {
+  const lines = (items || []).map((it) => {
+    const r = calculateConstructionQuote({
+      subId: it.subId,
+      values: it.values,
+      quantity: it.quantity,
+      settings,
+      crew: it.crew,
+      equipment: it.equipment,
+      logistics: it.logistics,
+    });
+    const q = r.quantity;
+    // Proje hazırlık (setup) bedeli kalem başına değil, projede bir kez eklenir
+    const unitCost = r.productionCost - r.setupCostPerUnit;
+    return {
+      id: it.id,
+      subId: it.subId,
+      title: it.title || r.subLabel,
+      subLabel: r.subLabel,
+      quantity: q,
+      materialCost: r.materialCost * q,
+      laborCost: r.laborCost * q,
+      equipmentCost: r.equipmentCost * q,
+      logisticsCost: r.consLogisticsCost * q,
+      cost: unitCost * q,
+      workDays: r.workDays,
+      materials: r.constructionMaterials,
+      scrapPct: r.scrapPct,
+      result: r,
+    };
+  });
+  const sum = (k) => lines.reduce((a, l) => a + (Number(l[k]) || 0), 0);
+  const itemsCost = sum("cost");
+  const setupCost = lines.length > 0 ? Number(settings.setupCost) || 0 : 0;
+  const contingencyPct = Math.max(Number(opts.contingencyPct) || 0, 0);
+  const contingencyAmount = (itemsCost + setupCost) * (contingencyPct / 100);
+  const productionCost = itemsCost + setupCost + contingencyAmount;
+  const profitMarginPct = Number(settings.profitMarginPct) || 0;
+  const profitAmount = productionCost * (profitMarginPct / 100);
+  const subtotalBeforeTax = productionCost + profitAmount;
+  const taxRatePct = Number(settings.taxRatePct) || 0;
+  const taxAmount = subtotalBeforeTax * (taxRatePct / 100);
+  const grandTotal = subtotalBeforeTax + taxAmount;
+  // Müşteriye gösterilen kalem fiyatı: maliyet × (1 + öngörülmeyen) × (1 + kâr), KDV hariç
+  const saleFactor = (1 + contingencyPct / 100) * (1 + profitMarginPct / 100);
+  lines.forEach((l) => {
+    l.salePrice = l.cost * saleFactor;
+  });
+  const setupSale = setupCost * saleFactor;
+  const pay = opts.payment || {};
+  const payment = [
+    ["advance", Number(pay.advance) || 0],
+    ["progress", Number(pay.progress) || 0],
+    ["final", Number(pay.final) || 0],
+  ].map(([k, pct]) => ({ key: k, pct, amount: (grandTotal * pct) / 100 }));
+  const paymentPctTotal = payment.reduce((a, p) => a + p.pct, 0);
+  return {
+    lines,
+    count: lines.length,
+    materialTotal: sum("materialCost"),
+    laborTotal: sum("laborCost"),
+    equipmentTotal: sum("equipmentCost"),
+    logisticsTotal: sum("logisticsCost"),
+    itemsCost,
+    setupCost,
+    setupSale,
+    contingencyPct,
+    contingencyAmount,
+    productionCost,
+    profitMarginPct,
+    profitAmount,
+    subtotalBeforeTax,
+    taxRatePct,
+    taxAmount,
+    grandTotal,
+    workDays: sum("workDays"),
+    payment,
+    paymentPctTotal,
   };
 }

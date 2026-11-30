@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { CONSTRUCTION_DEFAULT_PRICES, CONS_WASTE_DEFAULTS, CONSTRUCTION_SUBMODULES } from "../../lib/constructionModules";
 import {
   Dialog,
   DialogContent,
@@ -1474,17 +1475,204 @@ const CONS_PRICE_GROUPS = [
       { key: "truckTir", label: "Tır", suffix: "₺/sefer" },
     ],
   },
+  {
+    titleKey: "consGroup.excavation",
+    title: "Kazı & Hafriyat",
+    items: [
+      { key: "kepceHourly", label: "Ekskavatör (operatörlü)", suffix: "₺/sa" },
+      { key: "hafriyatTripCost", label: "Hafriyat Kamyonu (15 m³)", suffix: "₺/sefer" },
+      { key: "dokumPerM3", label: "Döküm Sahası", suffix: "₺/m³" },
+      { key: "dolguPerM3", label: "Stabilize Dolgu", suffix: "₺/m³" },
+    ],
+  },
+  {
+    titleKey: "consGroup.demolition",
+    title: "Yıkım & Söküm",
+    items: [
+      { key: "yikimDuvarPerM2", label: "Duvar Kırma", suffix: "₺/m²" },
+      { key: "sokumFayansPerM2", label: "Fayans Söküm", suffix: "₺/m²" },
+      { key: "sokumParkePerM2", label: "Parke Söküm", suffix: "₺/m²" },
+      { key: "molozPerM3", label: "Moloz Atımı", suffix: "₺/m³" },
+    ],
+  },
+  {
+    titleKey: "consGroup.screed",
+    title: "Şap & Fayans",
+    items: [
+      { key: "cimentoTorba50", label: "Çimento (50 kg)", suffix: "₺/torba" },
+      { key: "kumPerM3", label: "Kum", suffix: "₺/m³" },
+      { key: "hazirSapTorba25", label: "Hazır Şap (25 kg)", suffix: "₺/torba" },
+      { key: "sapLaborPerM2", label: "Şap Ustası", suffix: "₺/m²" },
+      { key: "derzPerKg", label: "Derz Dolgu", suffix: "₺/kg" },
+      { key: "fayansLaborPerM2", label: "Fayans Ustası", suffix: "₺/m²" },
+    ],
+  },
+  {
+    titleKey: "consGroup.facade",
+    title: "Mantolama",
+    items: [
+      { key: "epsPerM2Cm", label: "EPS", suffix: "₺/m²·cm", step: "0.5" },
+      { key: "xpsPerM2Cm", label: "XPS", suffix: "₺/m²·cm", step: "0.5" },
+      { key: "tasyunuPerM2Cm", label: "Taşyünü", suffix: "₺/m²·cm", step: "0.5" },
+      { key: "mantoYapistirmaTorba", label: "Yapıştırma Harcı", suffix: "₺/torba" },
+      { key: "mantoSivaTorba", label: "Sıva Harcı", suffix: "₺/torba" },
+      { key: "dubelEach", label: "Dübel", suffix: "₺/adet", step: "0.5" },
+      { key: "filePerM2", label: "Sıva Filesi", suffix: "₺/m²" },
+      { key: "mantoLaborPerM2", label: "Mantolama Ustası", suffix: "₺/m²" },
+    ],
+  },
+  {
+    titleKey: "consGroup.landscape",
+    title: "Kilit Taşı & Bordür",
+    items: [
+      { key: "kilitTasPerM2", label: "Kilit Parke Taşı", suffix: "₺/m²" },
+      { key: "bordurPerM", label: "Bordür", suffix: "₺/m" },
+      { key: "stabilizePerM3", label: "Stabilize Alt Temel", suffix: "₺/m³" },
+      { key: "peyzajLaborPerM2", label: "Döşeme İşçiliği", suffix: "₺/m²" },
+      { key: "bordurLaborPerM", label: "Bordür İşçiliği", suffix: "₺/m" },
+    ],
+  },
 ];
 
 function ConstructionPrices({ local, setLocal, t }) {
   const cons = local.construction || {};
+  const [bulkPct, setBulkPct] = React.useState("");
+  const [bulkDone, setBulkDone] = React.useState(false);
+  // Fiyat değişince güncelleme tarihi kaydedilir (eski fiyat uyarısı için)
   const setVal = (k, v) =>
     setLocal((s) => ({
       ...s,
-      construction: { ...(s.construction || {}), [k]: Number(v) || 0 },
+      construction: { ...(s.construction || {}), [k]: Number(v) || 0, _pricesUpdatedAt: Date.now() },
     }));
+  const priceKeys = CONS_PRICE_GROUPS.flatMap((g) => g.items.map((f) => f.key));
+  const applyBulk = () => {
+    const pct = Number(bulkPct);
+    if (!Number.isFinite(pct) || pct === 0) return;
+    setLocal((s) => {
+      const cur = { ...CONSTRUCTION_DEFAULT_PRICES, ...(s.construction || {}) };
+      const next = { ...cur };
+      priceKeys.forEach((k) => {
+        const v = Number(cur[k]) || 0;
+        next[k] = Math.round(v * (1 + pct / 100) * 100) / 100;
+      });
+      next._pricesUpdatedAt = Date.now();
+      return { ...s, construction: next };
+    });
+    setBulkDone(true);
+    setTimeout(() => setBulkDone(false), 2500);
+  };
+  const waste = { ...CONS_WASTE_DEFAULTS, ...(cons.wastePct || {}) };
+  const setWaste = (k, v) =>
+    setLocal((s) => ({
+      ...s,
+      construction: {
+        ...(s.construction || {}),
+        wastePct: { ...((s.construction && s.construction.wastePct) || {}), [k]: Number(v) || 0 },
+      },
+    }));
+  const setProjDefault = (k, v) =>
+    setLocal((s) => ({ ...s, construction: { ...(s.construction || {}), [k]: v } }));
+  const updatedAt = Number(cons._pricesUpdatedAt) || 0;
   return (
     <div className="space-y-4">
+      {/* Toplu fiyat güncelleme */}
+      <div className="rounded-lg border border-orange-500/30 bg-orange-500/5 p-3" data-testid="cons-bulk-update">
+        <h4 className="mb-1 text-xs font-bold text-slate-100">{t("cons.bulk.title", "Toplu fiyat güncelleme")}</h4>
+        <p className="mb-2 text-[11px] text-slate-400">
+          {t("cons.bulk.hint", "Tüm inşaat birim fiyatlarına aynı oranda zam (ya da eksi değerle indirim) uygular.")}{" "}
+          {updatedAt
+            ? `${t("cons.bulk.last", "Son güncelleme")}: ${new Date(updatedAt).toLocaleDateString("tr-TR")}`
+            : t("cons.bulk.never", "Fiyatlar henüz güncellenmedi (varsayılan değerler).")}
+        </p>
+        <div className="flex items-center gap-2">
+          <div className="relative w-28">
+            <Input
+              type="number"
+              step="1"
+              value={bulkPct}
+              onChange={(e) => setBulkPct(e.target.value)}
+              placeholder="8"
+              className="h-9 border-slate-800 bg-slate-950 pr-7 text-right font-mono text-sm font-bold text-slate-100"
+              data-testid="cons-bulk-pct"
+            />
+            <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 font-mono text-[10px] text-slate-500">%</span>
+          </div>
+          <button
+            type="button"
+            onClick={applyBulk}
+            className="h-9 rounded-lg bg-orange-500 px-4 text-xs font-bold text-white"
+            data-testid="cons-bulk-apply"
+          >
+            {bulkDone ? t("cons.bulk.done", "Uygulandı ✓") : t("cons.bulk.apply", "Tüm fiyatlara uygula")}
+          </button>
+        </div>
+        <p className="mt-1.5 text-[10.5px] text-slate-500">{t("cons.bulk.save", "Kalıcı olması için en altta Kaydet'e basın.")}</p>
+      </div>
+
+      {/* Keşif varsayılanları */}
+      <div className="rounded-lg border border-slate-800 bg-slate-900/60 p-3" data-testid="cons-project-defaults">
+        <h4 className="mb-2 font-mono text-[10px] uppercase tracking-widest text-orange-300/80">
+          {t("cons.projDefaults", "Keşif varsayılanları")}
+        </h4>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {[
+            ["contingencyPct", t("proj.contingency", "Öngörülmeyen giderler"), cons.contingencyPct ?? 5],
+          ].map(([k, label, v]) => (
+            <div key={k} className="space-y-1">
+              <label className="block text-[10px] font-semibold text-slate-400">{label}</label>
+              <Input type="number" min="0" value={v} onChange={(e) => setProjDefault(k, Number(e.target.value) || 0)} className="h-9 border-slate-800 bg-slate-950 text-right font-mono text-xs font-bold text-slate-100" data-testid={`cons-def-${k}`} />
+            </div>
+          ))}
+          {[
+            ["advance", t("proj.pay.advance", "Avans")],
+            ["progress", t("proj.pay.progress", "Ara hakediş")],
+            ["final", t("proj.pay.final", "Teslimde")],
+          ].map(([k, label]) => (
+            <div key={k} className="space-y-1">
+              <label className="block text-[10px] font-semibold text-slate-400">{label} %</label>
+              <Input
+                type="number"
+                min="0"
+                value={(cons.payment && cons.payment[k]) ?? { advance: 30, progress: 40, final: 30 }[k]}
+                onChange={(e) =>
+                  setLocal((s) => ({
+                    ...s,
+                    construction: {
+                      ...(s.construction || {}),
+                      payment: { advance: 30, progress: 40, final: 30, ...((s.construction && s.construction.payment) || {}), [k]: Number(e.target.value) || 0 },
+                    },
+                  }))
+                }
+                className="h-9 border-slate-800 bg-slate-950 text-right font-mono text-xs font-bold text-slate-100"
+                data-testid={`cons-def-pay-${k}`}
+              />
+            </div>
+          ))}
+        </div>
+        <p className="mt-1.5 text-[10.5px] text-slate-500">{t("cons.projDefaults.hint", "Yeni keşif listelerinde başlangıç değeri olarak kullanılır.")}</p>
+      </div>
+
+      {/* Kalem bazında fire */}
+      <div className="rounded-lg border border-slate-800 bg-slate-900/60 p-3" data-testid="cons-waste">
+        <h4 className="mb-1 font-mono text-[10px] uppercase tracking-widest text-orange-300/80">
+          {t("cons.waste", "Kalem bazında fire oranı")}
+        </h4>
+        <p className="mb-2 text-[10.5px] text-slate-500">
+          {t("cons.waste.hint", "Çelik, duvar ve zemin kaplamada fire hesabın içinde olduğu için 0'dır.")}
+        </p>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+          {Object.keys(CONS_WASTE_DEFAULTS).map((k) => (
+            <div key={k} className="space-y-1">
+              <label className="block truncate text-[10px] font-semibold text-slate-400">{CONSTRUCTION_SUBMODULES[k]?.label || k}</label>
+              <div className="relative">
+                <Input type="number" min="0" step="1" value={waste[k] ?? 0} onChange={(e) => setWaste(k, e.target.value)} className="h-9 border-slate-800 bg-slate-950 pr-7 text-right font-mono text-xs font-bold text-slate-100" data-testid={`cons-waste-${k}`} />
+                <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 font-mono text-[9px] text-slate-500">%</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
       {CONS_PRICE_GROUPS.map((g) => (
         <div
           key={g.titleKey}
@@ -1492,7 +1680,7 @@ function ConstructionPrices({ local, setLocal, t }) {
           data-testid={`cons-group-${g.titleKey}`}
         >
           <h4 className="mb-2 font-mono text-[10px] uppercase tracking-widest text-orange-300/80">
-            {t(g.titleKey)}
+            {t(g.titleKey, g.title)}
           </h4>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
             {g.items.map((f) => (

@@ -12,6 +12,7 @@ import {
   Users,
   Forklift,
   Truck,
+  Trees,
 } from "lucide-react";
 import {
   Select,
@@ -37,6 +38,7 @@ const FOLDER_ICONS = {
   kaba: Building2,
   ince: Hammer,
   mep: Drill,
+  dis: Trees,
 };
 
 export default function ConstructionInputs({
@@ -152,7 +154,7 @@ export default function ConstructionInputs({
           <span className="label-tech hidden sm:inline">01 · {t("tag.folder")}</span>
         </header>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {CONSTRUCTION_FOLDERS.map((f) => {
             const Icon = FOLDER_ICONS[f.id] || Boxes;
             const isActive = f.id === folder.id;
