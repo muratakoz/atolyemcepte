@@ -257,6 +257,31 @@
     box-shadow: 0 0 0 3px rgba(47, 107, 255, 0.15) !important;
     outline: none !important;
 }
+/* Küçük sayı kutusu (sayaçlar, talaş payı, CAM süresi) */
+.num-sm {
+    font-family: "Inter", sans-serif;
+    font-variant-numeric: tabular-nums;
+    font-size: 1rem;
+    font-weight: 600;
+    height: 2.25rem;
+    background: var(--app-inp);
+    border: 1px solid var(--app-line);
+    color: var(--app-text);
+    border-radius: 0.75rem;
+    padding: 0 0.5rem;
+    text-align: center;
+    -moz-appearance: textfield;
+}
+.num-sm:focus {
+    border-color: #2f6bff;
+    box-shadow: 0 0 0 3px rgba(47, 107, 255, 0.15);
+    outline: none;
+}
+.num-sm::-webkit-outer-spin-button,
+.num-sm::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
 .dim-input::-webkit-outer-spin-button,
 .dim-input::-webkit-inner-spin-button {
     -webkit-appearance: none;

@@ -4,7 +4,7 @@
 // Pure functions — receive a context object with all module states + setters,
 // return / mutate state as needed. No side effects beyond what the caller wires up.
 
-import { MATERIALS, COMPLEXITY, LASER_MATERIALS, PRINT3D_MATERIALS } from "./cnc";
+import { MATERIALS, COMPLEXITY, LASER_MATERIALS, PRINT3D_MATERIALS, DEFAULT_CNC_EXTRA } from "./cnc";
 import { CONSTRUCTION_SUBMODULES } from "./constructionModules";
 
 /* ============ PDF / WhatsApp payload (single source of truth) ============ */
@@ -95,6 +95,7 @@ export function buildQuotePayload(activeModule, ctx) {
     selectedTools: ctx.selectedTools,
     quantity,
     postProcesses,
+    cncExtra: ctx.cncExtra,
   };
 }
 
@@ -169,6 +170,7 @@ export function buildHistorySnapshot(activeModule, ctx) {
     coatingCost: ctx.coatingCost,
     logisticsCost: ctx.logisticsCost,
     selectedMachineId: ctx.selectedMachineId,
+    cncExtra: ctx.cncExtra,
   };
 }
 
@@ -237,6 +239,13 @@ export function restoreFromHistory(q, setters, defaults) {
     if (q.logisticsCost !== undefined)
       setters.setLogisticsCost(String(q.logisticsCost ?? ""));
     if (q.selectedMachineId) setters.setSelectedMachineId(q.selectedMachineId);
+    if (setters.setCncExtra)
+      setters.setCncExtra({
+        ...DEFAULT_CNC_EXTRA,
+        ...(q.cncExtra || {}),
+        features: { ...DEFAULT_CNC_EXTRA.features, ...((q.cncExtra && q.cncExtra.features) || {}) },
+        qc: { ...DEFAULT_CNC_EXTRA.qc, ...((q.cncExtra && q.cncExtra.qc) || {}) },
+      });
   }
   if (q.quantity) setQuantity(String(q.quantity));
   if (q.postProcesses)

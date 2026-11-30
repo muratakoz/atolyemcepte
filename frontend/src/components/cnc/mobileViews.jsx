@@ -16,6 +16,7 @@ import {
   Crown,
   Check,
   MessageCircle,
+  BookOpen,
 } from "lucide-react";
 import { useI18n } from "../../lib/i18n";
 import { IllustrationCycle } from "./Illustration";
@@ -154,6 +155,25 @@ export function HomeView({ currency, locale, onOpenModule, onOpenTab }) {
           );
         })}
       </div>
+
+      {/* Atölye rehberi */}
+      <button
+        type="button"
+        onClick={() => onOpenTab && onOpenTab("guide")}
+        className="ac-card relative flex w-full items-center gap-3 overflow-hidden px-3.5 py-3 text-left transition-transform active:scale-[0.98]"
+        data-testid="home-guide"
+      >
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white" style={{ background: "#2F6BFF" }}>
+          <BookOpen className="h-[18px] w-[18px]" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold text-slate-50">{t("guide.title", "Atölye rehberi")}</span>
+          <span className="ac-sub block truncate text-[11.5px]">
+            {t("guide.home.sub", "Devir/ilerleme, diş tablosu, malzemeler, toleranslar")}
+          </span>
+        </span>
+        <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
+      </button>
 
       {/* Özet: modül kartlarının altında */}
       <div className="grid grid-cols-2 gap-3">

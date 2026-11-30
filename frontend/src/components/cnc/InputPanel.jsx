@@ -8,6 +8,10 @@ import {
   Cog,
   User,
   Briefcase,
+  Box,
+  Cylinder,
+  CircleDot,
+  Scissors,
 } from "lucide-react";
 import {
   Select,
@@ -24,6 +28,8 @@ import {
   MATERIAL_CATEGORIES,
   materialsByCategory,
   COMPLEXITY,
+  PART_SHAPES,
+  formatNumber,
 } from "../../lib/cnc";
 import { useI18n } from "../../lib/i18n";
 
@@ -54,6 +60,8 @@ const DimField = ({ id, label, value, onChange, icon: Icon, testId }) => (
   </div>
 );
 
+const shapeIcon = { block: Box, round: Cylinder, tube: CircleDot };
+
 const complexityIcon = {
   simple: Circle,
   moderate: Hexagon,
@@ -75,8 +83,14 @@ export default function InputPanel({
   setCustomerName,
   projectName,
   setProjectName,
+  extra,
+  setExtra,
+  result,
 }) {
   const { t } = useI18n();
+  const shape = extra?.shape || "block";
+  const setEx = (patch) => setExtra && setExtra((p) => ({ ...p, ...patch }));
+  const allowance = String(extra?.allowanceMm ?? "0");
   return (
     <div className="space-y-6">
       {/* Customer / Project */}
@@ -154,31 +168,91 @@ export default function InputPanel({
           <span className="label-tech hidden sm:inline">01 · {t("tag.geometry")}</span>
         </header>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <DimField
-            id="len"
-            label={t("input.dim.length")}
-            value={length}
-            onChange={setLength}
-            icon={Ruler}
-            testId="dimension-length-input"
-          />
-          <DimField
-            id="wid"
-            label={t("input.dim.width")}
-            value={width}
-            onChange={setWidth}
-            icon={Ruler}
-            testId="dimension-width-input"
-          />
-          <DimField
-            id="hei"
-            label={t("input.dim.height")}
-            value={height}
-            onChange={setHeight}
-            icon={Ruler}
-            testId="dimension-height-input"
-          />
+        {/* Parça şekli */}
+        <div className="segmented mb-5 grid-cols-3" data-testid="shape-segmented">
+          {Object.values(PART_SHAPES).map((sh) => {
+            const Icon = shapeIcon[sh.key];
+            return (
+              <button
+                key={sh.key}
+                type="button"
+                data-active={shape === sh.key}
+                onClick={() => setEx({ shape: sh.key })}
+                data-testid={`shape-${sh.key}-btn`}
+              >
+                <Icon className="h-4 w-4" />
+                <span>{t(sh.labelKey, sh.label)}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {shape === "block" ? (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <DimField id="len" label={t("input.dim.length")} value={length} onChange={setLength} icon={Ruler} testId="dimension-length-input" />
+            <DimField id="wid" label={t("input.dim.width")} value={width} onChange={setWidth} icon={Ruler} testId="dimension-width-input" />
+            <DimField id="hei" label={t("input.dim.height")} value={height} onChange={setHeight} icon={Ruler} testId="dimension-height-input" />
+          </div>
+        ) : (
+          <div className={`grid grid-cols-1 gap-4 ${shape === "tube" ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
+            <DimField id="dia" label={t("shape.outerDia", "Dış çap (Ø)")} value={extra?.diameter ?? ""} onChange={(v) => setEx({ diameter: v })} icon={CircleDot} testId="dimension-diameter-input" />
+            {shape === "tube" && (
+              <DimField id="idia" label={t("shape.innerDia", "İç çap (Ø)")} value={extra?.innerDiameter ?? ""} onChange={(v) => setEx({ innerDiameter: v })} icon={CircleDot} testId="dimension-inner-diameter-input" />
+            )}
+            <DimField id="len" label={t("shape.length", "Boy")} value={length} onChange={setLength} icon={Ruler} testId="dimension-length-input" />
+          </div>
+        )}
+
+        {/* Talaş payı */}
+        <div className="mt-5 rounded-xl border border-slate-800 bg-slate-900/50 p-4" data-testid="allowance-box">
+          <div className="mb-3 flex items-center gap-2">
+            <Scissors className="h-3.5 w-3.5 text-sky-400" />
+            <span className="label-tech">{t("allow.title", "Talaş payı (her yüzeyden)")}</span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {["0", "1", "2", "3", "5"].map((v) => (
+              <button
+                key={v}
+                type="button"
+                onClick={() => setEx({ allowanceMm: v })}
+                className={`h-9 min-w-[52px] rounded-lg border px-3 font-mono text-sm font-semibold transition-colors ${
+                  Number(allowance) === Number(v)
+                    ? "border-sky-500 bg-sky-500/15 text-sky-300"
+                    : "border-slate-800 bg-slate-950/70 text-slate-300"
+                }`}
+                data-testid={`allowance-${v}`}
+              >
+                {v} mm
+              </button>
+            ))}
+            <input
+              type="number"
+              inputMode="decimal"
+              min="0"
+              step="0.5"
+              value={allowance}
+              onChange={(e) => setEx({ allowanceMm: e.target.value })}
+              className="num-sm w-20"
+              aria-label={t("allow.title", "Talaş payı (her yüzeyden)")}
+              data-testid="allowance-input"
+            />
+          </div>
+          {result && (
+            <p className="mt-3 text-xs leading-relaxed text-slate-400" data-testid="stock-summary">
+              {t("allow.stock", "Ham malzeme")}: <b className="text-slate-200">{result.stockLabel}</b>
+              {" · "}
+              {formatNumber(result.weightKg, 3)} kg
+              {Number(allowance) > 0 && (
+                <>
+                  {" · "}
+                  {t("allow.net", "Net parça")} {formatNumber(result.partWeightKg, 3)} kg
+                </>
+              )}
+            </p>
+          )}
+          <p className="mt-1 text-[11px] text-slate-500">
+            {t("allow.hint", "Malzeme bedeli ham ölçü üzerinden hesaplanır. Genelde 2–3 mm yeterlidir.")}
+          </p>
         </div>
       </section>
 

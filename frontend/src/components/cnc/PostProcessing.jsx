@@ -1,5 +1,5 @@
-import React from "react";
-import { FlaskConical, Layers, ShieldCheck, Wand2 } from "lucide-react";
+import React, { useState } from "react";
+import { FlaskConical, Layers, ShieldCheck, Wand2, Shield, Flame, Paintbrush, Wind, Droplet, Disc } from "lucide-react";
 import { Switch } from "../ui/switch";
 import { Input } from "../ui/input";
 import {
@@ -17,6 +17,12 @@ const ICONS = {
   anodize: Layers,
   galvanize: ShieldCheck,
   grinding: Wand2,
+  hardChrome: Shield,
+  nickel: Disc,
+  nitriding: Flame,
+  blackOxide: Droplet,
+  powderCoat: Paintbrush,
+  sandblast: Wind,
 };
 
 export default function PostProcessing({ postProcesses, setPostProcesses, weightKg }) {
@@ -26,6 +32,12 @@ export default function PostProcessing({ postProcesses, setPostProcesses, weight
       [k]: { ...(prev[k] || {}), ...patch },
     }));
   const { t } = useI18n();
+  const [showAll, setShowAll] = useState(false);
+  const BASE = 4;
+  const visibleKeys = showAll
+    ? FASON_KEYS
+    : FASON_KEYS.filter((k, i) => i < BASE || postProcesses?.[k]?.active);
+  const hiddenCount = FASON_KEYS.length - visibleKeys.length;
 
   return (
     <section
@@ -48,7 +60,7 @@ export default function PostProcessing({ postProcesses, setPostProcesses, weight
       </header>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {FASON_KEYS.map((k) => {
+        {visibleKeys.map((k) => {
           const ft = FASON_TYPES[k];
           const cfg = postProcesses?.[k] || {};
           const active = !!cfg.active;
@@ -130,6 +142,18 @@ export default function PostProcessing({ postProcesses, setPostProcesses, weight
           );
         })}
       </div>
+      {(hiddenCount > 0 || showAll) && (
+        <button
+          type="button"
+          onClick={() => setShowAll((v) => !v)}
+          className="mt-3 w-full rounded-lg border border-dashed border-slate-700 py-2.5 text-sm font-semibold text-slate-300"
+          data-testid="fason-show-all"
+        >
+          {showAll
+            ? t("fason.showLess", "Daha az göster")
+            : `${t("fason.showMore", "Diğer işlemler")} (+${hiddenCount})`}
+        </button>
+      )}
     </section>
   );
 }

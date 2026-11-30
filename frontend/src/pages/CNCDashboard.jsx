@@ -3,6 +3,8 @@ import { Settings2, Sliders, History } from "lucide-react";
 import { Button } from "../components/ui/button";
 import { Switch } from "../components/ui/switch";
 import InputPanel from "../components/cnc/InputPanel";
+import { OperationsCard, QualityCard } from "../components/cnc/CncExtras";
+import CncGuide from "../components/cnc/CncGuide";
 import AdvancedInputs from "../components/cnc/AdvancedInputs";
 import ResultsPanel from "../components/cnc/ResultsPanel";
 import AdminSettings from "../components/cnc/AdminSettings";
@@ -36,9 +38,11 @@ import {
   ProfileView,
 } from "../components/cnc/mobileViews";
 import { useI18n } from "../lib/i18n";
-import { Factory, Boxes } from "lucide-react";
+import { Factory, Boxes, BookOpen, ChevronRight } from "lucide-react";
 import {
   calculateQuote,
+  quantityTiers,
+  DEFAULT_CNC_EXTRA,
   calculateLaserQuote,
   calculate3DPrintQuote,
   loadSettings,
@@ -93,6 +97,7 @@ export default function CNCDashboard({ theme = "light", onThemeChange = () => {}
   const [height, setHeight] = useState("40");
   const [materialKey, setMaterialKey] = useState("aluminum");
   const [complexityKey, setComplexityKey] = useState("moderate");
+  const [cncExtra, setCncExtra] = useState(() => ({ ...DEFAULT_CNC_EXTRA }));
   const [settings, setSettings] = useState(() => loadSettings());
   const [adminOpen, setAdminOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -275,6 +280,7 @@ export default function CNCDashboard({ theme = "light", onThemeChange = () => {}
         selectedMachineId,
         quantity,
         postProcesses,
+        extra: cncExtra,
       }),
     [
       length,
@@ -290,6 +296,45 @@ export default function CNCDashboard({ theme = "light", onThemeChange = () => {}
       selectedMachineId,
       quantity,
       postProcesses,
+      cncExtra,
+    ],
+  );
+
+  // Adete göre fiyat tablosu (CNC)
+  const cncTiers = useMemo(
+    () =>
+      activeModule === "cnc"
+        ? quantityTiers({
+            length,
+            width,
+            height,
+            materialKey,
+            complexityKey,
+            settings,
+            advancedMode,
+            selectedTools,
+            coatingCost,
+            logisticsCost,
+            selectedMachineId,
+            postProcesses,
+            extra: cncExtra,
+          })
+        : [],
+    [
+      activeModule,
+      length,
+      width,
+      height,
+      materialKey,
+      complexityKey,
+      settings,
+      advancedMode,
+      selectedTools,
+      coatingCost,
+      logisticsCost,
+      selectedMachineId,
+      postProcesses,
+      cncExtra,
     ],
   );
 
@@ -376,8 +421,9 @@ export default function CNCDashboard({ theme = "light", onThemeChange = () => {}
         : activeModule === "construction"
           ? result.totalQuote > 0
           : Number(length) > 0 &&
-            Number(width) > 0 &&
-            Number(height) > 0 &&
+            (cncExtra.shape === "round" || cncExtra.shape === "tube"
+              ? Number(cncExtra.diameter) > 0
+              : Number(width) > 0 && Number(height) > 0) &&
             result.totalQuote > 0;
 
   // Common context for payload/snapshot builders
@@ -399,6 +445,7 @@ export default function CNCDashboard({ theme = "light", onThemeChange = () => {}
     coatingCost,
     logisticsCost,
     selectedMachineId,
+    cncExtra,
     // Laser
     laserState,
     secondaryOps,
@@ -535,6 +582,7 @@ export default function CNCDashboard({ theme = "light", onThemeChange = () => {}
         setCoatingCost,
         setLogisticsCost,
         setSelectedMachineId,
+        setCncExtra,
         setLaserState,
         setSecondaryOps,
         setSelectedLaserMachineId,
@@ -699,6 +747,8 @@ export default function CNCDashboard({ theme = "light", onThemeChange = () => {}
           />
         )}
 
+        {activeTab === "guide" && <CncGuide onBack={() => setActiveTab("calc")} />}
+
         {/* Calculator view (Hesaplamalar) */}
         <div className={activeTab === "calc" ? "" : "hidden"}>
         {/* Modül başlığı: animasyonlu illüstrasyon + teklif başlığı */}
@@ -733,6 +783,9 @@ export default function CNCDashboard({ theme = "light", onThemeChange = () => {}
                   setCustomerName={setCustomerName}
                   projectName={projectName}
                   setProjectName={setProjectName}
+                  extra={cncExtra}
+                  setExtra={setCncExtra}
+                  result={result}
                 />
 
                 {/* Machine + Quantity */}
@@ -777,6 +830,17 @@ export default function CNCDashboard({ theme = "light", onThemeChange = () => {}
                     </p>
                   )}
                 </section>
+
+                <OperationsCard extra={cncExtra} setExtra={setCncExtra} result={result} />
+                <QualityCard
+                  extra={cncExtra}
+                  setExtra={setCncExtra}
+                  result={result}
+                  tiers={cncTiers}
+                  currency={settings.currency}
+                  locale={locale}
+                  onPickQuantity={(q) => setQuantity(String(q))}
+                />
               </>
             ) : activeModule === "laser" ? (
               <LaserInputs
@@ -838,7 +902,7 @@ export default function CNCDashboard({ theme = "light", onThemeChange = () => {}
               <PostProcessing
                 postProcesses={postProcesses}
                 setPostProcesses={setPostProcesses}
-                weightKg={result.weightKg}
+                weightKg={result.partWeightKg ?? result.weightKg}
               />
             )}
 
@@ -853,6 +917,26 @@ export default function CNCDashboard({ theme = "light", onThemeChange = () => {}
                 setLogisticsCost={setLogisticsCost}
                 machiningTimeMin={result.machiningTimeMin}
               />
+            )}
+
+            {activeModule === "cnc" && (
+              <button
+                type="button"
+                onClick={() => setActiveTab("guide")}
+                className="glass-card flex w-full items-center gap-4 rounded-2xl p-5 text-left transition-transform active:scale-[0.99]"
+                data-testid="open-guide"
+              >
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sky-500/10 ring-1 ring-sky-500/30">
+                  <BookOpen className="h-5 w-5 text-sky-400" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-base font-bold text-slate-50">{t("guide.title", "Atölye rehberi")}</span>
+                  <span className="block text-xs text-slate-500">
+                    {t("guide.cta.sub", "Devir/ilerleme hesabı, diş tablosu, malzeme ve tolerans bilgileri")}
+                  </span>
+                </span>
+                <ChevronRight className="h-5 w-5 shrink-0 text-slate-500" />
+              </button>
             )}
 
             {activeModule === "cnc" && (

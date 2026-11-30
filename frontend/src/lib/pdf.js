@@ -207,10 +207,40 @@ export async function generateQuotePDF({
           [t("pdf.spec.complexity"), tr(compLabel)],
           [
             t("pdf.spec.dims"),
-            `${formatNumber(Number(length), 2)} x ${formatNumber(Number(width), 2)} x ${formatNumber(Number(height), 2)} mm`,
+            result.dimsLabel
+              ? result.dimsLabel.replace(/×/g, "x")
+              : `${formatNumber(Number(length), 2)} x ${formatNumber(Number(width), 2)} x ${formatNumber(Number(height), 2)} mm`,
           ],
+          ...(result.allowanceMm > 0
+            ? [[t("pdf.spec.stock", "Ham malzeme"), `${result.stockLabel.replace(/×/g, "x")} (+${formatNumber(result.allowanceMm, 1)} mm)`]]
+            : []),
           [t("pdf.spec.volume"), `${formatNumber(result.volumeCm3, 2)} cm³`],
           [t("pdf.spec.weight"), `${formatNumber(result.weightKg, 3)} kg`],
+          ...(result.tolerance && result.tolerance.key !== "general"
+            ? [[t("pdf.spec.tolerance", "Tolerans"), `${tr(t(result.tolerance.labelKey, result.tolerance.label))} (${result.tolerance.note})`]]
+            : []),
+          ...(result.surface && result.surface.key !== "ra32"
+            ? [[t("pdf.spec.surface", "Yüzey kalitesi"), result.surface.label]]
+            : []),
+          ...(result.featureBreakdown && result.featureTimeMin > 0
+            ? [[
+                t("pdf.spec.ops", "İşlemler"),
+                Object.entries(result.featureBreakdown)
+                  .filter(([, v]) => v.count > 0)
+                  .map(([k, v]) => `${v.count} ${tr(t(`feat.${k}`, k)).toLowerCase()}`)
+                  .join(", "),
+              ]]
+            : []),
+          ...(result.setups > 1 ? [[t("pdf.spec.setups", "Bağlama sayısı"), `${result.setups}`]] : []),
+          ...(result.qcBreakdown && Object.values(result.qcBreakdown).some((v) => v.active)
+            ? [[
+                t("pdf.spec.qc", "Kalite kontrol"),
+                Object.entries(result.qcBreakdown)
+                  .filter(([, v]) => v.active)
+                  .map(([k]) => tr(t(`qc.${k}`, k)))
+                  .join(", "),
+              ]]
+            : []),
           [t("pdf.spec.machTime"), `${formatNumber(result.machiningTimeMin, 2)} dk`],
           [t("pdf.spec.machine"), tr(result.machine?.name || "-")],
           [t("pdf.spec.hourly"), `${formatNumber(result.hourlyRate, 0)} ${c}/sa`],

@@ -110,6 +110,63 @@ export const COMPLEXITY = {
   complex: { key: "complex", labelKey: "input.complexity.complex", label: "Karmaşık", multiplier: 2.5 },
 };
 
+// --------------- PARÇA ŞEKLİ / TALAŞ PAYI ---------------
+export const PART_SHAPES = {
+  block: { key: "block", labelKey: "shape.block", label: "Blok / Plaka" },
+  round: { key: "round", labelKey: "shape.round", label: "Yuvarlak Mil" },
+  tube: { key: "tube", labelKey: "shape.tube", label: "Boru" },
+};
+export const PART_SHAPE_KEYS = Object.keys(PART_SHAPES);
+
+// --------------- İŞLEM DETAYLARI ---------------
+// Her özellik için alüminyumda tahmini süre (dk). Malzemenin işlenebilirlik katsayısı ile çarpılır.
+export const CNC_FEATURES = {
+  holes: { key: "holes", labelKey: "feat.holes", label: "Delik", defaultMin: 0.5 },
+  taps: { key: "taps", labelKey: "feat.taps", label: "Diş / Kılavuz", defaultMin: 1.2 },
+  pockets: { key: "pockets", labelKey: "feat.pockets", label: "Cep", defaultMin: 4 },
+  slots: { key: "slots", labelKey: "feat.slots", label: "Kanal", defaultMin: 3 },
+  chamfers: { key: "chamfers", labelKey: "feat.chamfers", label: "Pah / Radyüs", defaultMin: 0.4 },
+};
+export const CNC_FEATURE_KEYS = Object.keys(CNC_FEATURES);
+
+// --------------- TOLERANS / YÜZEY / KALİTE ---------------
+export const TOLERANCES = {
+  general: { key: "general", labelKey: "tol.general", label: "Genel (ISO 2768-m)", note: "±0,1–0,3 mm", multiplier: 1.0 },
+  fine: { key: "fine", labelKey: "tol.fine", label: "Hassas", note: "±0,05 mm", multiplier: 1.25 },
+  precise: { key: "precise", labelKey: "tol.precise", label: "Çok hassas", note: "±0,01 mm", multiplier: 1.6 },
+  ultra: { key: "ultra", labelKey: "tol.ultra", label: "Ultra hassas", note: "±0,005 mm", multiplier: 2.2 },
+};
+export const TOLERANCE_KEYS = Object.keys(TOLERANCES);
+export const SURFACES = {
+  ra32: { key: "ra32", label: "Ra 3,2", noteKey: "surf.ra32", note: "Standart frezeleme", multiplier: 1.0 },
+  ra16: { key: "ra16", label: "Ra 1,6", noteKey: "surf.ra16", note: "İnce finiş", multiplier: 1.15 },
+  ra08: { key: "ra08", label: "Ra 0,8", noteKey: "surf.ra08", note: "Çok ince / taşlama", multiplier: 1.35 },
+  ra04: { key: "ra04", label: "Ra 0,4", noteKey: "surf.ra04", note: "Parlatma / honlama", multiplier: 1.7 },
+};
+export const SURFACE_KEYS = Object.keys(SURFACES);
+export const QC_OPTIONS = {
+  report: { key: "report", labelKey: "qc.report", label: "Ölçü raporu", defaultCost: 250 },
+  cmm: { key: "cmm", labelKey: "qc.cmm", label: "CMM ölçüm raporu", defaultCost: 1500 },
+  cert: { key: "cert", labelKey: "qc.cert", label: "Malzeme sertifikası (3.1)", defaultCost: 400 },
+};
+export const QC_KEYS = Object.keys(QC_OPTIONS);
+
+export const DEFAULT_CNC_EXTRA = {
+  shape: "block",
+  diameter: "40",
+  innerDiameter: "20",
+  allowanceMm: "0",
+  features: Object.fromEntries(CNC_FEATURE_KEYS.map((k) => [k, ""])),
+  setups: "1",
+  camMinutes: "",
+  tolerance: "general",
+  surface: "ra32",
+  qc: Object.fromEntries(QC_KEYS.map((k) => [k, false])),
+};
+
+// Adet kademeleri (teklif tablosu)
+export const QUANTITY_TIERS = [1, 5, 10, 50, 100];
+
 // --------------- MAKINE PARKI ---------------
 export const DEFAULT_MACHINES = [
   { id: "m1", name: "3 Eksen CNC Freze", hourlyRate: 650 },
@@ -267,6 +324,12 @@ export const FASON_TYPES = {
   anodize: { key: "anodize", labelKey: "fason.anodize", label: "Eloksal Kaplama", defaultMode: "perKg", defaultValue: 30 },
   galvanize: { key: "galvanize", labelKey: "fason.galvanize", label: "Galvaniz Kaplama", defaultMode: "perKg", defaultValue: 25 },
   grinding: { key: "grinding", labelKey: "fason.grinding", label: "Taşlama", defaultMode: "fixed", defaultValue: 100 },
+  hardChrome: { key: "hardChrome", labelKey: "fason.hardChrome", label: "Sert Krom Kaplama", defaultMode: "perKg", defaultValue: 90 },
+  nickel: { key: "nickel", labelKey: "fason.nickel", label: "Nikel Kaplama", defaultMode: "perKg", defaultValue: 70 },
+  nitriding: { key: "nitriding", labelKey: "fason.nitriding", label: "Nitrasyon", defaultMode: "perKg", defaultValue: 60 },
+  blackOxide: { key: "blackOxide", labelKey: "fason.blackOxide", label: "Karartma (Siyah Oksit)", defaultMode: "perKg", defaultValue: 25 },
+  powderCoat: { key: "powderCoat", labelKey: "fason.powderCoat", label: "Elektrostatik Boya", defaultMode: "perKg", defaultValue: 35 },
+  sandblast: { key: "sandblast", labelKey: "fason.sandblast", label: "Kumlama", defaultMode: "fixed", defaultValue: 80 },
 };
 export const FASON_KEYS = Object.keys(FASON_TYPES);
 export const FASON_MODES = { perKg: "KG Başı (₺/kg)", fixed: "Sabit (₺)" };
@@ -296,6 +359,11 @@ export const DEFAULT_SETTINGS = {
   // YENİ:
   machines: DEFAULT_MACHINES,
   setupCost: 150, // tek seferlik programlama/setup ücreti (₺)
+  camHourlyRate: 600, // CAM programlama (₺/sa)
+  fixtureMinPerSetup: 15, // her ek bağlama için tek seferlik bağlama hazırlığı (dk)
+  handlingMinPerSetup: 2, // her ek bağlama için parça başı söküp takma (dk)
+  featureMinutes: Object.fromEntries(CNC_FEATURE_KEYS.map((k) => [k, CNC_FEATURES[k].defaultMin])),
+  qcCosts: Object.fromEntries(QC_KEYS.map((k) => [k, QC_OPTIONS[k].defaultCost])),
   fasonDefaults: Object.fromEntries(
     FASON_KEYS.map((k) => [
       k,
@@ -377,6 +445,11 @@ export function loadSettings() {
         ...DEFAULT_SETTINGS.fasonDefaults,
         ...(parsed.fasonDefaults || {}),
       },
+      featureMinutes: {
+        ...DEFAULT_SETTINGS.featureMinutes,
+        ...(parsed.featureMinutes || {}),
+      },
+      qcCosts: { ...DEFAULT_SETTINGS.qcCosts, ...(parsed.qcCosts || {}) },
     };
   } catch {
     return { ...DEFAULT_SETTINGS };
@@ -402,16 +475,51 @@ export function calculateQuote({
   selectedMachineId = null,
   quantity = 1,
   postProcesses = {},
+  extra = DEFAULT_CNC_EXTRA,
 }) {
+  const ex = { ...DEFAULT_CNC_EXTRA, ...(extra || {}) };
   const L = Number(length) || 0;
   const W = Number(width) || 0;
   const H = Number(height) || 0;
   const material = MATERIALS[materialKey] || MATERIALS.aluminum;
   const complexity = COMPLEXITY[complexityKey] || COMPLEXITY.simple;
 
-  const volumeMm3 = L * W * H;
+  // Parça şekli: blok (L×G×Y), yuvarlak mil (Ø×L), boru (Ø dış, Ø iç, L)
+  const shape = PART_SHAPES[ex.shape] ? ex.shape : "block";
+  const D = Number(ex.diameter) || 0;
+  const Di = Math.min(Number(ex.innerDiameter) || 0, Math.max(D - 0.1, 0));
+  const a = Math.max(Number(ex.allowanceMm) || 0, 0); // talaş payı (her yüzey, mm)
+  let partVolMm3 = 0;
+  let stockVolMm3 = 0;
+  let dimsLabel = "";
+  let stockLabel = "";
+  const f1 = (v) => (Math.round(v * 10) / 10).toLocaleString("tr-TR");
+  if (shape === "round") {
+    partVolMm3 = (Math.PI / 4) * D * D * L;
+    const sD = D + 2 * a, sL = L + 2 * a;
+    stockVolMm3 = (Math.PI / 4) * sD * sD * sL;
+    dimsLabel = `Ø${f1(D)} × ${f1(L)} mm`;
+    stockLabel = `Ø${f1(sD)} × ${f1(sL)} mm`;
+  } else if (shape === "tube") {
+    partVolMm3 = (Math.PI / 4) * (D * D - Di * Di) * L;
+    const sD = D + 2 * a, sDi = Math.max(Di - 2 * a, 0), sL = L + 2 * a;
+    stockVolMm3 = (Math.PI / 4) * (sD * sD - sDi * sDi) * sL;
+    dimsLabel = `Ø${f1(D)} / Ø${f1(Di)} × ${f1(L)} mm`;
+    stockLabel = `Ø${f1(sD)} / Ø${f1(sDi)} × ${f1(sL)} mm`;
+  } else {
+    partVolMm3 = L * W * H;
+    stockVolMm3 = (L + 2 * a) * (W + 2 * a) * (H + 2 * a);
+    dimsLabel = `${f1(L)} × ${f1(W)} × ${f1(H)} mm`;
+    stockLabel = `${f1(L + 2 * a)} × ${f1(W + 2 * a)} × ${f1(H + 2 * a)} mm`;
+  }
+
+  const volumeMm3 = partVolMm3;
   const volumeCm3 = volumeMm3 / 1000;
-  const weightKg = (L * W * H * material.density) / 1_000_000;
+  const stockVolumeCm3 = stockVolMm3 / 1000;
+  const partWeightKg = (partVolMm3 * material.density) / 1_000_000;
+  // Malzeme bedeli ham malzeme (talaş payı dahil) üzerinden
+  const weightKg = (stockVolMm3 * material.density) / 1_000_000;
+  const removedVolumeCm3 = Math.max(stockVolumeCm3 - volumeCm3, 0);
 
   const pricePerKg = settings.prices[materialKey] ?? material.defaultPricePerKg;
   const rawMaterialCost = weightKg * pricePerKg;
@@ -420,8 +528,31 @@ export function calculateQuote({
   const materialCost = rawMaterialCost + scrapCost;
 
   const baseSpeed = Number(settings.baseSpeed) || 1;
-  const machiningTimeMin =
+  const baseMachiningMin =
     volumeCm3 * material.machinability * complexity.multiplier * (1 / baseSpeed);
+
+  // İşlem detayları: delik, diş, cep, kanal, pah — malzemeye göre ölçeklenir
+  const featMins = { ...DEFAULT_SETTINGS.featureMinutes, ...(settings.featureMinutes || {}) };
+  const featureBreakdown = {};
+  let featureTimeMin = 0;
+  CNC_FEATURE_KEYS.forEach((k) => {
+    const count = Math.max(Math.floor(Number(ex.features?.[k]) || 0), 0);
+    const per = (Number(featMins[k]) || 0) * material.machinability / baseSpeed;
+    featureBreakdown[k] = { count, minutes: count * per };
+    featureTimeMin += count * per;
+  });
+
+  // Tolerans ve yüzey kalitesi süreyi uzatır
+  const tolerance = TOLERANCES[ex.tolerance] || TOLERANCES.general;
+  const surface = SURFACES[ex.surface] || SURFACES.ra32;
+  const qualityMult = tolerance.multiplier * surface.multiplier;
+
+  // Bağlama sayısı: her ek bağlama parça başına söküp-takma süresi ekler
+  const setups = Math.max(Math.floor(Number(ex.setups) || 1), 1);
+  const extraSetups = setups - 1;
+  const handlingMin = extraSetups * (Number(settings.handlingMinPerSetup) || 0);
+
+  const machiningTimeMin = (baseMachiningMin + featureTimeMin) * qualityMult + handlingMin;
 
   // Selected machine drives hourly rate (machine park)
   const machines =
@@ -480,7 +611,7 @@ export function calculateQuote({
     const value = Number(pp.value) || 0;
     let cost = 0;
     if (active) {
-      cost = mode === "perKg" ? weightKg * value : value;
+      cost = mode === "perKg" ? partWeightKg * value : value;
     }
     fasonBreakdown[k] = { active, mode, value, cost };
     fasonCost += cost;
@@ -488,7 +619,21 @@ export function calculateQuote({
 
   // Setup / Programlama — sabit, adet üzerine bölünür
   const qty = Math.max(Math.floor(Number(quantity) || 1), 1);
-  const setupCostTotal = Number(settings.setupCost) || 0;
+  // Tek seferlik giderler: setup + CAM programlama + ek bağlama hazırlığı + kalite kontrol
+  const baseSetupCost = Number(settings.setupCost) || 0;
+  const camMinutes = Math.max(Number(ex.camMinutes) || 0, 0);
+  const camCost = (camMinutes / 60) * (Number(settings.camHourlyRate) || 0);
+  const fixtureCost = extraSetups * (Number(settings.fixtureMinPerSetup) || 0) * minuteRate;
+  const qcCosts = { ...DEFAULT_SETTINGS.qcCosts, ...(settings.qcCosts || {}) };
+  const qcBreakdown = {};
+  let qcCost = 0;
+  QC_KEYS.forEach((k) => {
+    const on = !!ex.qc?.[k];
+    const cost = on ? Number(qcCosts[k]) || 0 : 0;
+    qcBreakdown[k] = { active: on, cost };
+    qcCost += cost;
+  });
+  const setupCostTotal = baseSetupCost + camCost + fixtureCost + qcCost;
   const setupCostPerUnit = setupCostTotal / qty;
 
   const productionCost =
@@ -531,6 +676,27 @@ export function calculateQuote({
     fasonBreakdown,
     setupCostTotal,
     setupCostPerUnit,
+    baseSetupCost,
+    camMinutes,
+    camCost,
+    fixtureCost,
+    qcCost,
+    qcBreakdown,
+    shape,
+    dimsLabel,
+    stockLabel,
+    allowanceMm: a,
+    stockVolumeCm3,
+    removedVolumeCm3,
+    partWeightKg,
+    baseMachiningMin,
+    featureTimeMin,
+    featureBreakdown,
+    handlingMin,
+    setups,
+    tolerance,
+    surface,
+    qualityMult,
     quantity: qty,
     productionCost,
     totalCost: productionCost,
@@ -547,6 +713,20 @@ export function calculateQuote({
     material,
     complexity,
   };
+}
+
+// Aynı parçanın farklı adetlerde birim ve toplam fiyatı
+export function quantityTiers(params, tiers = QUANTITY_TIERS) {
+  const base = calculateQuote({ ...params, quantity: 1 });
+  return tiers.map((q) => {
+    const r = calculateQuote({ ...params, quantity: q });
+    return {
+      quantity: q,
+      unit: r.customerPrice,
+      total: r.totalOrderPrice,
+      savingPct: base.customerPrice > 0 ? (1 - r.customerPrice / base.customerPrice) * 100 : 0,
+    };
+  });
 }
 
 // --------------- 3D PRINT CALCULATION ---------------
@@ -664,7 +844,21 @@ export function calculate3DPrintQuote({
 
   // Setup (kalibre/print hazırlama) — adete bölünür
   const qty = Math.max(Math.floor(Number(quantity) || 1), 1);
-  const setupCostTotal = Number(settings.setupCost) || 0;
+  // Tek seferlik giderler: setup + CAM programlama + ek bağlama hazırlığı + kalite kontrol
+  const baseSetupCost = Number(settings.setupCost) || 0;
+  const camMinutes = Math.max(Number(ex.camMinutes) || 0, 0);
+  const camCost = (camMinutes / 60) * (Number(settings.camHourlyRate) || 0);
+  const fixtureCost = extraSetups * (Number(settings.fixtureMinPerSetup) || 0) * minuteRate;
+  const qcCosts = { ...DEFAULT_SETTINGS.qcCosts, ...(settings.qcCosts || {}) };
+  const qcBreakdown = {};
+  let qcCost = 0;
+  QC_KEYS.forEach((k) => {
+    const on = !!ex.qc?.[k];
+    const cost = on ? Number(qcCosts[k]) || 0 : 0;
+    qcBreakdown[k] = { active: on, cost };
+    qcCost += cost;
+  });
+  const setupCostTotal = baseSetupCost + camCost + fixtureCost + qcCost;
   const setupCostPerUnit = setupCostTotal / qty;
 
   const productionCost =
@@ -846,7 +1040,21 @@ export function calculateLaserQuote({
 
   // Setup (programlama / nest hazırlama) — adete bölünür
   const qty = Math.max(Math.floor(Number(quantity) || 1), 1);
-  const setupCostTotal = Number(settings.setupCost) || 0;
+  // Tek seferlik giderler: setup + CAM programlama + ek bağlama hazırlığı + kalite kontrol
+  const baseSetupCost = Number(settings.setupCost) || 0;
+  const camMinutes = Math.max(Number(ex.camMinutes) || 0, 0);
+  const camCost = (camMinutes / 60) * (Number(settings.camHourlyRate) || 0);
+  const fixtureCost = extraSetups * (Number(settings.fixtureMinPerSetup) || 0) * minuteRate;
+  const qcCosts = { ...DEFAULT_SETTINGS.qcCosts, ...(settings.qcCosts || {}) };
+  const qcBreakdown = {};
+  let qcCost = 0;
+  QC_KEYS.forEach((k) => {
+    const on = !!ex.qc?.[k];
+    const cost = on ? Number(qcCosts[k]) || 0 : 0;
+    qcBreakdown[k] = { active: on, cost };
+    qcCost += cost;
+  });
+  const setupCostTotal = baseSetupCost + camCost + fixtureCost + qcCost;
   const setupCostPerUnit = setupCostTotal / qty;
 
   const productionCost =

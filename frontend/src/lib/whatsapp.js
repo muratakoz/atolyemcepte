@@ -72,7 +72,7 @@ export function buildWhatsAppMessage({
         ]
       : [
           `- ${t("wa.spec.material")}: ${matLabel}`,
-          `- ${t("wa.spec.dims")}: ${length} × ${width} × ${height} mm`,
+          `- ${t("wa.spec.dims")}: ${result.dimsLabel || `${length} × ${width} × ${height} mm`}`,
           `- ${t("wa.spec.complexity")}: ${compLabel}`,
           `- ${t("wa.spec.weight")}: ${formatNumber(result.weightKg, 3)} kg`,
           `- ${t("wa.spec.machTime")}: ${formatNumber(result.machiningTimeMin, 1)} dk`,
