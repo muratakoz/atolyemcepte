@@ -24,7 +24,7 @@ export async function isPlayBillingAvailable() {
 /**
  * Start a subscription purchase.
  * - When in installed Play Store app: opens the native Google Play bottom sheet!
- * - When in web browser / preview: completes as demo so UI is testable.
+ * - Outside Google Play (browser / preview) returns false: no free Premium.
  *
  * @returns {Promise<boolean>} true if purchase succeeded & user is now Premium.
  */
@@ -72,8 +72,9 @@ export async function purchasePremium() {
     }
   }
 
-  // 2. Fallback / Web Preview (MOCKED demo)
-  return true;
+  // 2. Google Play dışında (tarayıcı, önizleme) satın alma yapılamaz.
+  // Eskiden burada "true" dönüyordu; bu, herkese ücretsiz Premium açardı.
+  return false;
 }
 
 /**
