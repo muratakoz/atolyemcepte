@@ -58,6 +58,8 @@ import {
   TURN_FEATURE_KEYS,
   LATHE_TYPES,
   LATHE_KEYS,
+  REMOVAL_LEVELS,
+  REMOVAL_KEYS,
 } from "../../lib/cnc";
 import { useI18n } from "../../lib/i18n";
 import { toast } from "sonner";
@@ -622,6 +624,33 @@ export default function AdminSettings({
                 value={local.handlingMinPerSetup ?? DEFAULT_SETTINGS.handlingMinPerSetup}
                 onChange={(v) => setLocal((s) => ({ ...s, handlingMinPerSetup: v }))}
                 testId="handling-min"
+              />
+            </MiniGroup>
+
+            <MiniGroup title={t("admin.mill.title", "Freze: talaş kaldırma")}>
+              {REMOVAL_KEYS.map((k) => (
+                <MiniField
+                  key={k}
+                  label={`${t("rem.title.short", "Talaş miktarı")}: ${t(REMOVAL_LEVELS[k].labelKey, REMOVAL_LEVELS[k].label)}`}
+                  suffix="%"
+                  value={local.removalPct?.[k] ?? REMOVAL_LEVELS[k].pct}
+                  onChange={(v) => setLocal((s) => ({ ...s, removalPct: { ...(s.removalPct || {}), [k]: v } }))}
+                  testId={`removal-pct-${k}`}
+                />
+              ))}
+              <MiniField
+                label={t("admin.mill.toolD", "Kaba işleme takım çapı")}
+                suffix="mm"
+                value={local.millToolD ?? DEFAULT_SETTINGS.millToolD}
+                onChange={(v) => setLocal((s) => ({ ...s, millToolD: v }))}
+                testId="mill-tool-d"
+              />
+              <MiniField
+                label={t("admin.turn.eff", "Gerçek kesme oranı (0–1)")}
+                step="0.05"
+                value={local.millEfficiency ?? DEFAULT_SETTINGS.millEfficiency}
+                onChange={(v) => setLocal((s) => ({ ...s, millEfficiency: v }))}
+                testId="mill-eff"
               />
             </MiniGroup>
 

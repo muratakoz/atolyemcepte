@@ -1,6 +1,6 @@
 // CNC Quoting calculation logic + material/tool catalog + localStorage persistence
 import { CONSTRUCTION_DEFAULT_PRICES } from "./constructionModules";
-import { CUTTING_DATA } from "./cncGuide";
+import { CUTTING_DATA, INSERT_DATA } from "./cncGuide";
 
 export const MATERIAL_CATEGORIES = {
   metals: "Metaller",
@@ -186,6 +186,15 @@ export const TURN_FEATURES = {
 };
 export const TURN_FEATURE_KEYS = Object.keys(TURN_FEATURES);
 
+// --------------- FREZE: TALAŞ MİKTARI ---------------
+// Parçanın dış ölçüsünden (zarf hacmi) ne kadarının talaş olarak kaldırılacağı
+export const REMOVAL_LEVELS = {
+  light: { key: "light", labelKey: "rem.light", label: "Az", noteKey: "rem.light.note", note: "Yüzey alma, delik, pah", pct: 10 },
+  medium: { key: "medium", labelKey: "rem.medium", label: "Orta", noteKey: "rem.medium.note", note: "Birkaç cep ve kanal", pct: 35 },
+  heavy: { key: "heavy", labelKey: "rem.heavy", label: "Çok", noteKey: "rem.heavy.note", note: "İçi oyulmuş gövde", pct: 65 },
+};
+export const REMOVAL_KEYS = Object.keys(REMOVAL_LEVELS);
+
 export const DEFAULT_CNC_EXTRA = {
   shape: "block",
   diameter: "40",
@@ -204,6 +213,8 @@ export const DEFAULT_CNC_EXTRA = {
   roundToStandard: true, // ham çapı piyasa çapına yuvarla (yuvarlak mil)
   barFeed: false, // tornada çubuktan art arda (true) veya tek tek kesilmiş kütükten (false)
   barLengthMm: "3000", // çubuk boyu
+  removal: "medium", // freze talaş miktarı: light | medium | heavy | custom
+  removalCustom: "", // custom seçilince % değeri
 };
 
 // Adet kademeleri (teklif tablosu)
@@ -408,6 +419,10 @@ export const DEFAULT_SETTINGS = {
   featureMinutes: Object.fromEntries(CNC_FEATURE_KEYS.map((k) => [k, CNC_FEATURES[k].defaultMin])),
   qcCosts: Object.fromEntries(QC_KEYS.map((k) => [k, QC_OPTIONS[k].defaultCost])),
   toleranceMult: Object.fromEntries(TOLERANCE_KEYS.map((k) => [k, TOLERANCES[k].multiplier])),
+  // Freze talaş kaldırma (kaba + finiş hesabı)
+  removalPct: Object.fromEntries(REMOVAL_KEYS.map((k) => [k, REMOVAL_LEVELS[k].pct])),
+  millToolD: 12, // kaba işleme takım çapı (mm)
+  millEfficiency: 0.6, // gerçek kesme oranı (yaklaşma, takım değişimi, hava kesme)
   // Torna
   chuckMm: 15, // ayna tutma payı (mm)
   cutoffMm: 3, // kesme kalemi genişliği (mm)
@@ -509,6 +524,7 @@ export function loadSettings() {
       toleranceMult: { ...DEFAULT_SETTINGS.toleranceMult, ...(parsed.toleranceMult || {}) },
       turnFeatureMinutes: { ...DEFAULT_SETTINGS.turnFeatureMinutes, ...(parsed.turnFeatureMinutes || {}) },
       latheRateMult: { ...DEFAULT_SETTINGS.latheRateMult, ...(parsed.latheRateMult || {}) },
+      removalPct: { ...DEFAULT_SETTINGS.removalPct, ...(parsed.removalPct || {}) },
       surfaceMult: { ...DEFAULT_SETTINGS.surfaceMult, ...(parsed.surfaceMult || {}) },
     };
   } catch {
@@ -599,6 +615,18 @@ export function calculateQuote({
     stockLabel = `${f1(L + 2 * a)} × ${f1(W + 2 * a)} × ${f1(H + 2 * a)} mm`;
   }
 
+  // Freze: dış ölçünün (zarf) bir kısmı talaş olarak kalkar → net parça hacmi küçülür
+  const envelopeVolMm3 = partVolMm3;
+  let removalPct = 0;
+  let removalKey = null;
+  if (!isTurn) {
+    removalKey = ex.removal === "custom" || REMOVAL_LEVELS[ex.removal] ? ex.removal : "medium";
+    const rp = { ...DEFAULT_SETTINGS.removalPct, ...(settings.removalPct || {}) };
+    const raw = removalKey === "custom" ? Number(ex.removalCustom) : Number(rp[removalKey]);
+    removalPct = Math.min(Math.max(Number.isFinite(raw) ? raw : REMOVAL_LEVELS.medium.pct, 0), 95);
+    partVolMm3 = envelopeVolMm3 * (1 - removalPct / 100);
+  }
+
   const volumeMm3 = partVolMm3;
   const volumeCm3 = volumeMm3 / 1000;
   const stockVolumeCm3 = stockVolMm3 / 1000;
@@ -614,15 +642,58 @@ export function calculateQuote({
   const materialCost = rawMaterialCost + scrapCost;
 
   const baseSpeed = Number(settings.baseSpeed) || 1;
-  let baseMachiningMin =
-    volumeCm3 * material.machinability * complexity.multiplier * (1 / baseSpeed);
+  let baseMachiningMin = 0;
+
+  // ---- FREZE: kaba + finiş süresi ----
+  // Kaba: kaldırılan hacim ÷ talaş kaldırma hızı (Q = Vf × ap × ae), takım Ø12 karbür parmak freze
+  // Finiş: işlenen yüzey alanı ÷ finiş hızı (Vf × yan adım)
+  let milling = null;
+  if (!isTurn) {
+    const cd = CUTTING_DATA[materialKey];
+    const eff = Math.min(Math.max(Number(settings.millEfficiency) || 0.6, 0.1), 1);
+    const Dt = Math.max(Number(settings.millToolD) || 12, 1);
+    let Q, vfFin;
+    if (cd) {
+      const z = 3;
+      const n = (1000 * cd.vc) / (Math.PI * Dt);
+      const fz = cd.fz * Math.min(Math.max(Dt / 10, 0.3), 2);
+      const vf = n * z * fz; // mm/dk
+      Q = (vf * (Dt / 2) * (Dt / 2)) / 1000; // kaba talaş kaldırma, cm³/dk
+      vfFin = vf * 0.8; // finiş ilerlemesi, mm/dk
+    } else {
+      // Kesme verisi olmayan malzeme (ör. temperli cam): işlenebilirliğe göre kaba tahmin
+      Q = 20 / material.machinability;
+      vfFin = 1000 / material.machinability;
+    }
+    // İşlenen yüzeyler: üst yüzey + yan duvarlar + cep tabanı/duvarları (talaş miktarına göre)
+    // Alt yüzey ikinci bağlamada işlenir (bağlama sayısı ile eklenir)
+    const bx = shape === "block" ? L : L;
+    const by = shape === "block" ? W : D;
+    const bz = shape === "block" ? H : D;
+    const topMm2 = bx * by;
+    const perimeter = 2 * (bx + by);
+    const wallPasses = Math.max(Math.ceil(bz / (1.5 * Dt)), 1);
+    const faceMin = topMm2 / (vfFin * 0.6 * Dt);
+    const wallMin = (perimeter * wallPasses) / vfFin;
+    const pocketMin = ((removalPct / 100) * topMm2 * 2) / (vfFin * 0.3 * Dt);
+    const roughVolCm3 = Math.max(stockVolMm3 - partVolMm3, 0) / 1000;
+    const roughMin = Q > 0 ? roughVolCm3 / (Q * eff) : 0;
+    const finishMin = vfFin > 0 ? (faceMin + wallMin + pocketMin) / eff : 0;
+    const areaCm2 = (topMm2 + perimeter * bz) / 100;
+    milling = { roughVolCm3, roughMin, finishMin, areaCm2, q: Q * eff };
+    baseMachiningMin = ((roughMin + finishMin) * complexity.multiplier) / baseSpeed;
+  }
 
   // ---- TORNA: kaba + finiş süresi geometriden hesaplanır ----
   // Kaba: kaldırılacak hacim ÷ talaş kaldırma hızı (Q = Vc × ap × f)
   // Finiş: yüzey uzunluğu ÷ (devir × ilerleme), devir tezgâhın üst sınırını aşamaz
   let turning = null;
   if (isTurn) {
-    const vcBase = (CUTTING_DATA[materialKey] && CUTTING_DATA[materialKey].vc) || 150 / material.machinability;
+    // Tornada kesici uç (kaplamalı karbür) kesme hızı
+    const vcBase =
+      (INSERT_DATA[materialKey] && INSERT_DATA[materialKey].vc) ||
+      (CUTTING_DATA[materialKey] && CUTTING_DATA[materialKey].vc) ||
+      150 / material.machinability;
     const ap = Math.max(Number(settings.turnRoughAp) || 2, 0.1);
     const fR = Math.max(Number(settings.turnRoughF) || 0.25, 0.01);
     const fF = Math.max(Number(settings.turnFinishF) || 0.1, 0.01);
@@ -833,6 +904,10 @@ export function calculateQuote({
     featureTimeMin,
     isTurn,
     turning,
+    milling,
+    removalPct,
+    removalKey,
+    envelopeVolumeCm3: envelopeVolMm3 / 1000,
     barInfo,
     calcStockD,
     stockD,

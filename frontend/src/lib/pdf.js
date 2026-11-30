@@ -238,6 +238,9 @@ export async function generateQuotePDF({
               ]]
             : []),
           ...(result.setups > 1 ? [[t("pdf.spec.setups", "Bağlama sayısı"), `${result.setups}`]] : []),
+          ...(result.milling
+            ? [[t("pdf.spec.removal", "Talaş miktarı"), `%${formatNumber(result.removalPct, 0)}`]]
+            : []),
           ...(result.isTurn
             ? [[t("pdf.spec.process", "İşleme"), `${tr(t("proc.turn", "CNC Torna"))} · ${tr(t(`lathe.${result.latheType}`, result.latheType))}`]]
             : []),

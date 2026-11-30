@@ -29,6 +29,7 @@ import {
   LATHE_TYPES,
   TURN_FEATURES,
   TURN_FEATURE_KEYS,
+  REMOVAL_LEVELS,
   formatNumber,
 } from "../../lib/cnc";
 import { useI18n } from "../../lib/i18n";
@@ -146,7 +147,7 @@ export function OperationsCard({ extra, setExtra, result, settings, onOpenSettin
         sub={
           isTurn
             ? t("ops.sub.turn", "Kaba ve finiş süresi ölçüden hesaplanır; kanal, vida ve delikleri ekleyin")
-            : t("ops.sub", "Delik, diş, cep ve bağlama sayısıyla daha doğru süre")
+            : t("ops.sub.mill", "Talaş miktarı, delik, diş, cep ve bağlama sayısıyla süre")
         }
         tag={`05 · ${t("ops.tag", "Operasyon")}`}
       />
@@ -161,6 +162,64 @@ export function OperationsCard({ extra, setExtra, result, settings, onOpenSettin
             <Disc3 className="h-4 w-4" />
             <span>{t("proc.turn", "CNC Torna")}</span>
           </button>
+        </div>
+      )}
+
+      {!isTurn && (
+        <div className="mb-4" data-testid="removal-box">
+          <div className="mb-2 text-xs font-semibold text-slate-300">{t("rem.title", "Ne kadar talaş kalkacak?")}</div>
+          <div className="grid grid-cols-3 gap-2">
+            {Object.values(REMOVAL_LEVELS).map((lv) => {
+              const on = (extra.removal || "medium") === lv.key;
+              const pct = Number(settings?.removalPct?.[lv.key]) || lv.pct;
+              return (
+                <button
+                  key={lv.key}
+                  type="button"
+                  onClick={() => setExtra((p) => ({ ...p, removal: lv.key }))}
+                  className={`rounded-xl border px-2.5 py-2.5 text-left transition-colors ${
+                    on ? "border-sky-500/60 bg-sky-500/10" : "border-slate-800 bg-slate-900/50"
+                  }`}
+                  data-testid={`removal-${lv.key}`}
+                >
+                  <span className={`block text-sm font-semibold ${on ? "text-sky-400" : "text-slate-100"}`}>
+                    {t(lv.labelKey, lv.label)} <span className="font-mono text-[11px] font-normal text-slate-500">%{pct}</span>
+                  </span>
+                  <span className="mt-0.5 block text-[11px] leading-snug text-slate-500">{t(lv.noteKey, lv.note)}</span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="mt-2 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setExtra((p) => ({ ...p, removal: "custom", removalCustom: p.removalCustom || String(result?.removalPct ?? 35) }))}
+              className={`rounded-lg border px-3 py-1.5 text-[12px] font-semibold ${
+                extra.removal === "custom" ? "border-sky-500 bg-sky-500/15 text-sky-400" : "border-slate-800 bg-slate-900/50 text-slate-300"
+              }`}
+              data-testid="removal-custom"
+            >
+              {t("rem.custom", "Yüzde gir")}
+            </button>
+            {extra.removal === "custom" && (
+              <>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min="0"
+                  max="95"
+                  value={extra.removalCustom ?? ""}
+                  onChange={(e) => setExtra((p) => ({ ...p, removalCustom: e.target.value }))}
+                  className="num-sm w-20"
+                  data-testid="removal-custom-input"
+                />
+                <span className="text-[12px] text-slate-500">%</span>
+              </>
+            )}
+          </div>
+          <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
+            {t("rem.hint", "Parçanın dış ölçüsünün yüzde kaçının talaş olarak kalkacağı. Süre ve net ağırlık buna göre hesaplanır.")}
+          </p>
         </div>
       )}
 
@@ -285,11 +344,11 @@ export function OperationsCard({ extra, setExtra, result, settings, onOpenSettin
 
       {result && (
         <p className="mt-4 rounded-lg border border-sky-500/20 bg-sky-500/5 px-3 py-2 font-mono text-[11px] leading-relaxed text-slate-400" data-testid="ops-summary">
-          {result.turning ? (
+          {result.turning || result.milling ? (
             <>
-              {t("ops.sum.rough", "Kaba")} {formatNumber(result.turning.roughMin, 1)} + {t("ops.sum.finish", "finiş")}{" "}
-              {formatNumber(result.turning.finishMin, 1)}
-              {result.baseMachiningMin !== result.turning.roughMin + result.turning.finishMin && (
+              {t("ops.sum.rough", "Kaba")} {formatNumber((result.turning || result.milling).roughMin, 1)} + {t("ops.sum.finish", "finiş")}{" "}
+              {formatNumber((result.turning || result.milling).finishMin, 1)}
+              {Math.abs(result.baseMachiningMin - ((result.turning || result.milling).roughMin + (result.turning || result.milling).finishMin)) > 0.05 && (
                 <> ({t("ops.sum.complexity", "karmaşıklık dahil")} {formatNumber(result.baseMachiningMin, 1)})</>
               )}{" "}
               +{" "}
