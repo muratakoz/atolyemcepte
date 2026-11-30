@@ -1,8 +1,10 @@
 import React from "react";
 import { Sun, Moon } from "lucide-react";
+import { useI18n } from "../../lib/i18n";
 
 /** Açık / koyu tema düğmesi (iki seçenekli hap). */
 export default function ThemeToggle({ theme, onChange, className = "" }) {
+  const { t } = useI18n();
   const btn = (val, Icon, label) => (
     <button
       type="button"
@@ -22,8 +24,8 @@ export default function ThemeToggle({ theme, onChange, className = "" }) {
       className={`ac-card flex items-center gap-0.5 rounded-full p-1 ${className}`}
       style={{ borderRadius: 999 }}
     >
-      {btn("light", Sun, "Açık tema")}
-      {btn("dark", Moon, "Koyu tema")}
+      {btn("light", Sun, t("theme.light", "Açık tema"))}
+      {btn("dark", Moon, t("theme.dark", "Koyu tema"))}
     </div>
   );
 }

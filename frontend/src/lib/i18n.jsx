@@ -2,6 +2,8 @@
 // 4 dil: tr (default), en, de, ru. Tam kapsamlı sözlük: UI + PDF/WhatsApp body.
 
 import React, { createContext, useContext, useEffect, useState, useMemo } from "react";
+import { EXTRA } from "./i18nExtra";
+import { px as pxRaw } from "./phrases";
 
 const STORAGE_KEY = "atolyemcepte_lang_v1";
 export const LANGUAGES = [
@@ -2806,18 +2808,35 @@ const DICT = {
   },
 };
 
-const I18nContext = createContext({ lang: "tr", t: (k) => k, setLang: () => {} });
+// Ek sözlük: ana sözlükte olmayan anahtarları tamamlar (ana sözlük önceliklidir)
+Object.keys(EXTRA).forEach((code) => {
+  if (DICT[code]) DICT[code] = { ...EXTRA[code], ...DICT[code] };
+});
+
+// İlk açılışta telefonun diline göre başla (seçilmiş dil varsa o kullanılır)
+export function detectLang() {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (stored && DICT[stored]) return stored;
+  } catch {
+    /* ignore */
+  }
+  try {
+    const list = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language]) || [];
+    for (const l of list) {
+      const code = String(l || "").slice(0, 2).toLowerCase();
+      if (DICT[code]) return code;
+    }
+  } catch {
+    /* ignore */
+  }
+  return "tr";
+}
+
+const I18nContext = createContext({ lang: "tr", t: (k, f) => f ?? k, px: (s) => s, setLang: () => {} });
 
 export function I18nProvider({ children }) {
-  const [lang, setLangState] = useState(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored && DICT[stored]) return stored;
-    } catch {
-      /* ignore */
-    }
-    return "tr";
-  });
+  const [lang, setLangState] = useState(detectLang);
   const setLang = (code) => {
     if (!DICT[code]) return;
     setLangState(code);
@@ -2835,6 +2854,7 @@ export function I18nProvider({ children }) {
       lang,
       setLang,
       t: (key, fallback) => DICT[lang]?.[key] ?? DICT.tr[key] ?? fallback ?? key,
+      px: (text) => pxRaw(text, lang),
     }),
     [lang],
   );
@@ -2848,13 +2868,10 @@ export function useI18n() {
 // Helper for non-React contexts (pdf.js, whatsapp.js):
 // Reads current lang from localStorage and returns translator
 export function getTranslator(lang) {
-  const code = lang && DICT[lang] ? lang : (typeof localStorage !== "undefined"
-    ? (localStorage.getItem(STORAGE_KEY) && DICT[localStorage.getItem(STORAGE_KEY)]
-        ? localStorage.getItem(STORAGE_KEY)
-        : "tr")
-    : "tr");
+  const code = lang && DICT[lang] ? lang : detectLang();
   return {
     lang: code,
     t: (key, fallback) => DICT[code]?.[key] ?? DICT.tr[key] ?? fallback ?? key,
+    px: (text) => pxRaw(text, code),
   };
 }

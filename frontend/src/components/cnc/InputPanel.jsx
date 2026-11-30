@@ -126,7 +126,7 @@ export default function InputPanel({
               type="text"
               value={customerName}
               onChange={(e) => setCustomerName(e.target.value)}
-              placeholder="Örn. Atlas Metal Ltd."
+              placeholder={t("ph.customer", "Örn. Atlas Metal Ltd.")}
               className="h-12 border-slate-800 bg-slate-950/90 font-semibold text-slate-100 placeholder:text-slate-600 focus-visible:border-sky-500 focus-visible:ring-sky-500/30"
               data-testid="customer-name-input"
             />
@@ -143,7 +143,7 @@ export default function InputPanel({
               type="text"
               value={projectName}
               onChange={(e) => setProjectName(e.target.value)}
-              placeholder="Örn. Flanş-42"
+              placeholder={t("ph.part", "Örn. Flanş-42")}
               className="h-12 border-slate-800 bg-slate-950/90 font-semibold text-slate-100 placeholder:text-slate-600 focus-visible:border-sky-500 focus-visible:ring-sky-500/30"
               data-testid="project-name-input"
             />

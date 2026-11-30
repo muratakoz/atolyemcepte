@@ -83,7 +83,7 @@ export default function ConstructionInputs({
       ...p,
       values: { ...p.values, [key]: value },
     }));
-  const { t } = useI18n();
+  const { t, px } = useI18n();
 
   return (
     <div className="space-y-6">
@@ -115,7 +115,7 @@ export default function ConstructionInputs({
               type="text"
               value={customerName}
               onChange={(e) => setCustomerName(e.target.value)}
-              placeholder="Şahin Yapı Ltd."
+              placeholder={t("cons.customer.ph", "Şahin Yapı Ltd.")}
               className="h-12 border-slate-800 bg-slate-950/90 font-semibold text-slate-100 placeholder:text-slate-600 focus-visible:border-sky-500 focus-visible:ring-sky-500/30"
               data-testid="customer-name-input"
             />
@@ -126,7 +126,7 @@ export default function ConstructionInputs({
               type="text"
               value={projectName}
               onChange={(e) => setProjectName(e.target.value)}
-              placeholder="Bağcılar Konut · A Blok"
+              placeholder={t("cons.project.ph", "Bağcılar Konut · A Blok")}
               className="h-12 border-slate-800 bg-slate-950/90 font-semibold text-slate-100 placeholder:text-slate-600 focus-visible:border-sky-500 focus-visible:ring-sky-500/30"
               data-testid="project-name-input"
             />
@@ -184,10 +184,10 @@ export default function ConstructionInputs({
                   <p
                     className={`text-sm font-bold ${isActive ? "text-orange-200" : "text-slate-200"}`}
                   >
-                    {t(FOLDER_KEY_BY_ID[f.id], f.label)}
+                    {t(FOLDER_KEY_BY_ID[f.id], px(f.label))}
                   </p>
                   <p className="font-mono text-[10px] uppercase tracking-widest text-slate-500">
-                    {f.sub}
+                    {px(f.sub)}
                   </p>
                 </div>
               </button>
@@ -216,9 +216,9 @@ export default function ConstructionInputs({
                     className="py-2.5 focus:bg-orange-500/10 focus:text-orange-300"
                   >
                     <div className="flex w-full items-center justify-between gap-3">
-                      <span className="font-semibold">{sm.label}</span>
+                      <span className="font-semibold">{px(sm.label)}</span>
                       <span className="font-mono text-[10px] text-slate-500">
-                        {sm.sub}
+                        {px(sm.sub)}
                       </span>
                     </div>
                   </SelectItem>
@@ -240,8 +240,8 @@ export default function ConstructionInputs({
               <Wrench className="h-4 w-4 text-sky-400" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-slate-50">{sub.label}</h2>
-              <p className="text-xs text-slate-500">{sub.sub}</p>
+              <h2 className="text-lg font-bold text-slate-50">{px(sub.label)}</h2>
+              <p className="text-xs text-slate-500">{px(sub.sub)}</p>
             </div>
           </div>
           <span className="label-tech hidden sm:inline">02 · {t("tag.inputs")}</span>
@@ -252,7 +252,7 @@ export default function ConstructionInputs({
             if (f.type === "select") {
               return (
                 <div className="space-y-2" key={f.key}>
-                  <label className="label-tech">{f.label}</label>
+                  <label className="label-tech">{px(f.label)}</label>
                   <Select
                     value={values[f.key] ?? f.default}
                     onValueChange={(v) => setValue(f.key, v)}
@@ -271,7 +271,7 @@ export default function ConstructionInputs({
                           data-testid={`construction-${f.key}-option-${o.value}`}
                           className="focus:bg-sky-500/10 focus:text-sky-300"
                         >
-                          {o.label}
+                          {px(o.label)}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -281,7 +281,7 @@ export default function ConstructionInputs({
             }
             return (
               <div className="space-y-2" key={f.key}>
-                <label className="label-tech">{f.label}</label>
+                <label className="label-tech">{px(f.label)}</label>
                 <div className="relative">
                   <Input
                     type="number"
@@ -293,7 +293,7 @@ export default function ConstructionInputs({
                     data-testid={`construction-input-${f.key}`}
                   />
                   <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 font-mono text-xs uppercase tracking-widest text-slate-500">
-                    {f.suffix}
+                    {px(f.suffix)}
                   </span>
                 </div>
               </div>
@@ -332,10 +332,10 @@ export default function ConstructionInputs({
                 data-testid={`construction-mat-${m.key}`}
               >
                 <span className="col-span-6 truncate text-slate-200">
-                  {m.label}
+                  {px(m.label)}
                 </span>
                 <span className="col-span-2 text-right font-mono text-slate-300">
-                  {formatNumber(m.qty, 2)} {m.unit}
+                  {formatNumber(m.qty, 2)} {px(m.unit)}
                 </span>
                 <span className="col-span-2 text-right font-mono text-slate-500">
                   × {formatNumber(m.unitPrice, 2)}
@@ -348,7 +348,7 @@ export default function ConstructionInputs({
           </div>
           <div className="mt-3 flex items-center justify-between rounded-lg border border-orange-500/20 bg-orange-500/5 px-3 py-2 font-mono text-[11px]">
             <span className="uppercase tracking-widest text-orange-300/80">
-              {result.constructionLaborDetails}
+              {px(result.constructionLaborDetails)}
             </span>
             <b className="text-orange-200">
               + {formatNumber(result.machiningCost, 2)} ₺
@@ -528,7 +528,7 @@ export default function ConstructionInputs({
             {equipment?.iskele?.active && (
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <CrewField
-                  label={`${t("cons.equipment.area")} (${settings?.construction?.iskeleM2PerDay ?? 4.5} ₺/m²·gün)`}
+                  label={`${t("cons.equipment.area")} (${settings?.construction?.iskeleM2PerDay ?? 4.5} ₺/m²·${t("welcome.days", "gün")})`}
                   value={equipment.iskele.m2}
                   onChange={(v) =>
                     setEquipment((p) => ({

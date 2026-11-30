@@ -49,7 +49,8 @@ export async function generateQuotePDF({
 }) {
   const isCustomer = variant !== "internal";
   const ws = loadWorkshop() || {};
-  const { t, lang } = getTranslator();
+  const { t, px, lang } = getTranslator();
+  const fill = (str, vars) => String(str).replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? ""));
   const isLaser = moduleId === "laser" || result.moduleId === "laser";
   const isPrint3D = moduleId === "print3d" || result.moduleId === "print3d";
   const isCons = moduleId === "construction" || result.moduleId === "construction";
@@ -97,7 +98,7 @@ export async function generateQuotePDF({
     ? titleRaw.replace(/^ATÖLYEMCEPTE\s*·\s*/i, "")
     : titleRaw;
   doc.text(
-    tr(isCustomer ? titleText : `${titleText} · İÇ MALİYET RAPORU`),
+    tr(isCustomer ? titleText : `${titleText} · ${t("pdf.internal", "İÇ MALİYET RAPORU")}`),
     15,
     18,
   );
@@ -185,7 +186,7 @@ export async function generateQuotePDF({
         [t("pdf.spec.cutSpeed"), `${formatNumber(result.laserCuttingSpeed, 0)} mm/dk`],
         [t("pdf.spec.piercings"), `${result.laserPiercings} ${tr(t("laser.piercings.unit"))}`],
         [t("pdf.spec.cutTime"), `${formatNumber(result.machiningTimeMin, 2)} dk`],
-        [t("pdf.spec.machine"), tr(result.machine?.name || "-")],
+        [t("pdf.spec.machine"), tr(px(result.machine?.name || "-"))],
         [t("pdf.spec.hourly"), `${formatNumber(result.hourlyRate, 0)} ${c}/sa`],
         [t("pdf.spec.qty"), `${qty}`],
       ]
@@ -198,7 +199,7 @@ export async function generateQuotePDF({
           [t("pdf.spec.totalVol"), `${formatNumber(result.volumeCm3, 2)} cm³`],
           [t("pdf.spec.totalCons"), `${formatNumber(result.print3dTotalGrams, 2)} g`],
           [t("pdf.spec.printTime"), `${formatNumber(result.print3dPrintHours, 2)} h`],
-          [t("pdf.spec.printer"), tr(result.machine?.name || "-")],
+          [t("pdf.spec.printer"), tr(px(result.machine?.name || "-"))],
           [t("pdf.spec.amortHourly"), `${formatNumber(result.hourlyRate, 0)} ${c}/h`],
           [t("pdf.spec.qty"), `${qty}`],
         ]
@@ -254,7 +255,7 @@ export async function generateQuotePDF({
               ]]
             : []),
           [t("pdf.spec.machTime"), `${formatNumber(result.machiningTimeMin, 2)} dk`],
-          [t("pdf.spec.machine"), tr(result.machine?.name || "-")],
+          [t("pdf.spec.machine"), tr(px(result.machine?.name || "-"))],
           [t("pdf.spec.hourly"), `${formatNumber(result.hourlyRate, 0)} ${c}/sa`],
           [t("pdf.spec.qty"), `${qty}`],
         ];
@@ -304,7 +305,7 @@ export async function generateQuotePDF({
     const mats = result.constructionMaterials || [];
     mats.forEach((m) => {
       line(
-        `  - ${tr(m.label)} (${formatNumber(m.qty, 2)} ${m.unit})`,
+        `  - ${tr(px(m.label))} (${formatNumber(m.qty, 2)} ${px(m.unit)})`,
         `${formatNumber(m.cost, 2)} ${c}`,
       );
     });
@@ -316,18 +317,18 @@ export async function generateQuotePDF({
       `${formatNumber(result.scrapCost, 2)} ${c}`,
     );
     line(
-      `${t("pdf.row.labor")} (${tr(result.constructionLaborDetails || "Usta")})`,
+      `${t("pdf.row.labor")} (${tr(px(result.constructionLaborDetails) || t("pdf.master", "Usta"))})`,
       `${formatNumber(result.machiningCost, 2)} ${c}`,
     );
     if (result.equipmentCost > 0) {
       line(t("pdf.row.equipment"), `${formatNumber(result.equipmentCost, 2)} ${c}`);
       (result.equipmentBreakdown || []).forEach((e) => {
-        line(`  - ${tr(e.label)}`, `${formatNumber(e.cost, 2)} ${c}`);
+        line(`  - ${tr(px(e.label))}`, `${formatNumber(e.cost, 2)} ${c}`);
       });
     }
     if (result.consLogisticsCost > 0) {
       line(
-        `${t("pdf.row.transport")} (${tr(result.consLogisticsDetails || "")})`,
+        `${t("pdf.row.transport")} (${tr(px(result.consLogisticsDetails || ""))})`,
         `${formatNumber(result.consLogisticsCost, 2)} ${c}`,
       );
     }
@@ -448,7 +449,7 @@ export async function generateQuotePDF({
     doc.setFont(FONT, "bold");
     doc.setFontSize(12);
     doc.setTextColor(30, 41, 59);
-    doc.text(tr("TEKLİF ÖZETİ"), 15, y);
+    doc.text(tr(t("pdf.summary", "TEKLİF ÖZETİ")), 15, y);
     doc.setDrawColor(226, 232, 240);
     doc.line(15, y + 1.5, pageW - 15, y + 1.5);
     y += 8;
@@ -462,12 +463,12 @@ export async function generateQuotePDF({
       doc.text(tr(v), pageW - 15, y, { align: "right" });
       y += 6;
     };
-    sumLine("Birim fiyat", `${formatNumber(result.customerPrice, 2)} ${c}`);
-    sumLine("Adet", `${qty}`);
+    sumLine(t("quotes.row.unit", "Birim fiyat"), `${formatNumber(result.customerPrice, 2)} ${c}`);
+    sumLine(t("quotes.row.qty", "Adet"), `${qty}`);
     if (advancedMode && Number(result.taxRatePct) > 0) {
-      sumLine(`KDV (%${result.taxRatePct})`, "Dahil");
+      sumLine(`${t("ppdf.vat", "KDV")} (%${result.taxRatePct})`, t("pdf.included", "Dahil"));
     }
-    sumLine("Toplam", `${formatNumber(result.totalOrderPrice || result.customerPrice * qty, 2)} ${c}`, true);
+    sumLine(t("quotes.row.total", "Toplam"), `${formatNumber(result.totalOrderPrice || result.customerPrice * qty, 2)} ${c}`, true);
   }
   y += 4;
   const boxH = isBatch ? 36 : 26;
@@ -526,7 +527,7 @@ export async function generateQuotePDF({
     doc.setFont(FONT, "bold");
     doc.setFontSize(10);
     doc.setTextColor(30, 41, 59);
-    doc.text(tr("KOŞULLAR"), 15, cy);
+    doc.text(tr(t("pdf.conditions", "KOŞULLAR")), 15, cy);
     doc.setDrawColor(226, 232, 240);
     doc.line(15, cy + 1.5, pageW - 15, cy + 1.5);
     cy += 7;
@@ -534,12 +535,12 @@ export async function generateQuotePDF({
     doc.setFontSize(9.5);
     doc.setTextColor(71, 85, 105);
     const conds = [
-      `Bu teklif ${until} tarihine kadar (${days} gün) geçerlidir.`,
+      fill(t("pdf.cond.valid", "Bu teklif {until} tarihine kadar ({days} gün) geçerlidir."), { until, days }),
       advancedMode && Number(result.taxRatePct) > 0
-        ? `Fiyatlara KDV (%${result.taxRatePct}) dahildir.`
-        : "Fiyatlara KDV dahil değildir.",
+        ? fill(t("pdf.cond.vatIn", "Fiyatlara KDV (%{pct}) dahildir."), { pct: result.taxRatePct })
+        : t("pdf.cond.vatEx", "Fiyatlara KDV dahil değildir."),
     ];
-    if (ws.delivery) conds.push(`Teslim süresi: ${ws.delivery}`);
+    if (ws.delivery) conds.push(`${t("welcome.delivery", "Teslim süresi")}: ${ws.delivery}`);
     if (ws.note) conds.push(ws.note);
     conds.forEach((line) => {
       doc.text(tr(`• ${line}`), 15, cy, { maxWidth: pageW - 30 });
@@ -575,7 +576,7 @@ export async function generateQuotePDF({
   doc.setFont(FONT, "normal");
   doc.setFontSize(8.5);
   doc.setTextColor(100, 116, 139);
-  doc.text(tr("Cepteki Atölyen · Maliyet ve Teklif"), 26.5, fy + 7.5);
+  doc.text(tr(t("pdf.slogan", "Cepteki Atölyen · Maliyet ve Teklif")), 26.5, fy + 7.5);
   doc.setFontSize(7.5);
   doc.setTextColor(148, 163, 184);
   doc.text(tr(t("pdf.footer")), pageW - 15, fy + 3.5, {

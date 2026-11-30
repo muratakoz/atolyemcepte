@@ -12,7 +12,7 @@ import { useI18n } from "../../lib/i18n";
 
 export default function MachineSelector({ machines, value, onChange }) {
   const list = Array.isArray(machines) && machines.length > 0 ? machines : [];
-  const { t } = useI18n();
+  const { t, px } = useI18n();
   return (
     <div className="space-y-2" data-testid="machine-selector-wrap">
       <div className="flex items-center gap-2">
@@ -35,7 +35,7 @@ export default function MachineSelector({ machines, value, onChange }) {
               className="py-2.5 focus:bg-orange-500/10 focus:text-orange-300"
             >
               <div className="flex w-full items-center justify-between gap-4">
-                <span className="font-medium">{m.name}</span>
+                <span className="font-medium">{px(m.name)}</span>
                 <span className="font-mono text-[11px] text-orange-300/80">
                   {formatNumber(Number(m.hourlyRate) || 0, 0)} ₺/sa
                 </span>

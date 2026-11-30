@@ -74,7 +74,7 @@ export default function AdminSettings({
   onOpenPaywall = () => {},
 }) {
   const [local, setLocal] = useState(settings);
-  const { t } = useI18n();
+  const { t, px } = useI18n();
 
   // FREE tier anti-cheat model:
   //  - draftMaterial: in-memory pick during THIS editing session (undoable via reset
@@ -293,7 +293,7 @@ export default function AdminSettings({
                 id="minute-rate"
                 label={t("admin.minute")}
                 hint={t("admin.minute.hint")}
-                suffix="₺/dk"
+                suffix={px("₺/dk")}
                 value={local.machineMinuteRate}
                 onChange={(v) =>
                   setLocal((s) => ({ ...s, machineMinuteRate: v }))
@@ -660,10 +660,10 @@ export default function AdminSettings({
                 ["chuckMm", t("admin.turn.chuck", "Ayna tutma payı"), "mm", "1"],
                 ["cutoffMm", t("admin.turn.cutoff", "Kesme kalemi genişliği"), "mm", "0.5"],
                 ["turnRoughAp", t("admin.turn.ap", "Kaba paso derinliği"), "mm", "0.1"],
-                ["turnRoughF", t("admin.turn.fR", "Kaba ilerleme"), "mm/dev", "0.01"],
-                ["turnFinishF", t("admin.turn.fF", "Finiş ilerleme"), "mm/dev", "0.01"],
+                ["turnRoughF", t("admin.turn.fR", "Kaba ilerleme"), px("mm/dev"), "0.01"],
+                ["turnFinishF", t("admin.turn.fF", "Finiş ilerleme"), px("mm/dev"), "0.01"],
                 ["turnEfficiency", t("admin.turn.eff", "Gerçek kesme oranı (0–1)"), "", "0.05"],
-                ["maxRpm", t("admin.turn.maxRpm", "Tezgâhın en yüksek devri"), "dev/dk", "100"],
+                ["maxRpm", t("admin.turn.maxRpm", "Tezgâhın en yüksek devri"), px("dev/dk"), "100"],
                 ["partOffMin", t("admin.turn.partOff", "Kesme süresi (alüminyumda)"), t("unit.min", "dk"), "0.1"],
               ].map(([k, label, suf, step]) => (
                 <MiniField
@@ -806,7 +806,7 @@ export default function AdminSettings({
                 id="laser-default-speed"
                 label={t("admin.laser.defaultSpeed")}
                 hint={t("admin.laser.defaultSpeed.hint")}
-                suffix="mm/dk"
+                suffix={px("mm/dk")}
                 value={local.laserDefaultSpeed}
                 onChange={(v) =>
                   setLocal((s) => ({ ...s, laserDefaultSpeed: v }))
@@ -1535,6 +1535,7 @@ const CONS_PRICE_GROUPS = [
 ];
 
 function ConstructionPrices({ local, setLocal, t }) {
+  const { px } = useI18n();
   const cons = local.construction || {};
   const [bulkPct, setBulkPct] = React.useState("");
   const [bulkDone, setBulkDone] = React.useState(false);
@@ -1663,7 +1664,7 @@ function ConstructionPrices({ local, setLocal, t }) {
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
           {Object.keys(CONS_WASTE_DEFAULTS).map((k) => (
             <div key={k} className="space-y-1">
-              <label className="block truncate text-[10px] font-semibold text-slate-400">{CONSTRUCTION_SUBMODULES[k]?.label || k}</label>
+              <label className="block truncate text-[10px] font-semibold text-slate-400">{px(CONSTRUCTION_SUBMODULES[k]?.label || k)}</label>
               <div className="relative">
                 <Input type="number" min="0" step="1" value={waste[k] ?? 0} onChange={(e) => setWaste(k, e.target.value)} className="h-9 border-slate-800 bg-slate-950 pr-7 text-right font-mono text-xs font-bold text-slate-100" data-testid={`cons-waste-${k}`} />
                 <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 font-mono text-[9px] text-slate-500">%</span>
@@ -1680,13 +1681,13 @@ function ConstructionPrices({ local, setLocal, t }) {
           data-testid={`cons-group-${g.titleKey}`}
         >
           <h4 className="mb-2 font-mono text-[10px] uppercase tracking-widest text-orange-300/80">
-            {t(g.titleKey, g.title)}
+            {t(g.titleKey, px(g.title))}
           </h4>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
             {g.items.map((f) => (
               <div key={f.key} className="space-y-1">
                 <label className="block text-[10px] font-semibold text-slate-400">
-                  {f.label}
+                  {px(f.label)}
                 </label>
                 <div className="relative">
                   <Input
@@ -1699,7 +1700,7 @@ function ConstructionPrices({ local, setLocal, t }) {
                     data-testid={`cons-${f.key}`}
                   />
                   <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 font-mono text-[9px] text-slate-500">
-                    {f.suffix}
+                    {px(f.suffix)}
                   </span>
                 </div>
               </div>

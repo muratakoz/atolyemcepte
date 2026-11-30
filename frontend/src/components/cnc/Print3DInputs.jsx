@@ -132,7 +132,7 @@ export default function Print3DInputs({
               type="text"
               value={projectName}
               onChange={(e) => setProjectName(e.target.value)}
-              placeholder="Drone Gövdesi V3"
+              placeholder={t("ph.print3d", "Drone Gövdesi V3")}
               className="h-12 border-slate-800 bg-slate-950/90 font-semibold text-slate-100 placeholder:text-slate-600 focus-visible:border-sky-500 focus-visible:ring-sky-500/30"
               data-testid="project-name-input"
             />

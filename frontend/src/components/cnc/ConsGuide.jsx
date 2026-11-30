@@ -59,16 +59,19 @@ const Card = ({ title, sub, children, testId }) => (
   </section>
 );
 
-const Rows = ({ rows, mono = false }) => (
-  <div className="overflow-hidden rounded-xl border border-slate-800">
-    {rows.map(([a, b], i) => (
-      <div key={a} className={`flex gap-3 px-3 py-2.5 ${i ? "border-t border-slate-800/70" : ""}`}>
-        <span className={`w-[42%] shrink-0 text-[13px] font-semibold text-slate-100 ${mono ? "font-mono" : ""}`}>{a}</span>
-        <span className="min-w-0 flex-1 text-[12.5px] leading-snug text-slate-400">{b}</span>
-      </div>
-    ))}
-  </div>
-);
+const Rows = ({ rows, mono = false }) => {
+  const { px } = useI18n();
+  return (
+    <div className="overflow-hidden rounded-xl border border-slate-800">
+      {rows.map(([a, b], i) => (
+        <div key={a} className={`flex gap-3 px-3 py-2.5 ${i ? "border-t border-slate-800/70" : ""}`}>
+          <span className={`w-[42%] shrink-0 text-[13px] font-semibold text-slate-100 ${mono ? "font-mono" : ""}`}>{px(a)}</span>
+          <span className="min-w-0 flex-1 text-[12.5px] leading-snug text-slate-400">{px(b)}</span>
+        </div>
+      ))}
+    </div>
+  );
+};
 
 export default function ConsGuide({ onBack }) {
   const { t } = useI18n();

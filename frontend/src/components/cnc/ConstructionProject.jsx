@@ -65,7 +65,7 @@ export default function ConstructionProject({
   projectName,
   isPremium,
 }) {
-  const { t } = useI18n();
+  const { t, px } = useI18n();
   const [project, setProject] = useState(() => loadProject(settings));
   const [title, setTitle] = useState("");
   const [editingId, setEditingId] = useState(null);
@@ -112,7 +112,7 @@ export default function ConstructionProject({
     setProject((p) => ({ ...p, items: [...p.items, { ...currentItem(), id: newItemId() }] }));
     setTitle("");
     toast.success(t("proj.added", "Keşfe eklendi"), {
-      description: `${title.trim() || sub?.label || ""}`,
+      description: `${title.trim() || px(sub?.label || "")}`,
     });
   };
 
@@ -167,7 +167,7 @@ export default function ConstructionProject({
         watermark: !isPremium,
       });
       if (share) {
-        await sharePdf({ blob: r.blob, fileName: r.fileName, title: r.fileName, text: `${projectName || "Keşif"} · ${r.id}` });
+        await sharePdf({ blob: r.blob, fileName: r.fileName, title: r.fileName, text: `${projectName || t("proj.title", "Keşif listesi")} · ${r.id}` });
       } else {
         downloadBlob(r.blob, r.fileName);
         toast.success(t("toast.saved"), { description: r.fileName });
@@ -208,7 +208,7 @@ export default function ConstructionProject({
         <Input
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder={`${t("proj.itemTitle.ph", "ör. Zemin kat döşeme")} · ${sub?.label || ""}`}
+          placeholder={`${t("proj.itemTitle.ph", "ör. Zemin kat döşeme")} · ${px(sub?.label || "")}`}
           className="h-10 border-slate-800 bg-slate-950 text-sm text-slate-100"
           data-testid="proj-item-title"
         />
@@ -258,10 +258,10 @@ export default function ConstructionProject({
               >
                 <span className="mt-0.5 w-5 shrink-0 font-mono text-xs text-slate-500">{i + 1}</span>
                 <div className="min-w-0 flex-1">
-                  <div className="text-sm font-semibold leading-snug text-slate-100">{l.title}</div>
+                  <div className="text-sm font-semibold leading-snug text-slate-100">{l.title === l.subLabel ? px(l.title) : l.title}</div>
                   <div className="mt-0.5 text-[11px] leading-snug text-slate-500">
-                    {l.title !== l.subLabel ? `${l.subLabel} · ` : ""}
-                    {itemSummary(s, it?.values)}
+                    {l.title !== l.subLabel ? `${px(l.subLabel)} · ` : ""}
+                    {px(itemSummary(s, it?.values))}
                     {l.quantity > 1 ? ` · ×${l.quantity}` : ""}
                   </div>
                   <div className="mt-1 font-mono text-[13px] font-bold tabular-nums text-slate-100">{money(l.salePrice)}</div>

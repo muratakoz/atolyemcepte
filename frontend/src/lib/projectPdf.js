@@ -8,6 +8,11 @@ import { formatNumber } from "./cnc";
 import { ensureRobotoFont, installRobotoFont } from "./pdfFonts";
 import { CONSTRUCTION_SUBMODULES } from "./constructionModules";
 import { itemSummary } from "./consProject";
+import { getTranslator } from "./i18n";
+
+const LOCALES = { tr: "tr-TR", en: "en-GB", de: "de-DE", ru: "ru-RU" };
+// "{n} gün" gibi kalıplardaki {ad} yerlerini doldurur
+const fill = (s, vars) => String(s).replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? ""));
 
 const TR_MAP = { ç: "c", Ç: "C", ğ: "g", Ğ: "G", ı: "i", İ: "I", ö: "o", Ö: "O", ş: "s", Ş: "S", ü: "u", Ü: "U" };
 
@@ -21,6 +26,8 @@ export async function generateProjectPDF({
   watermark = false,
 }) {
   const isCustomer = variant !== "internal";
+  const { t, px, lang } = getTranslator();
+  const loc = LOCALES[lang] || "tr-TR";
   const ws = loadWorkshop() || {};
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   let uni = false;
@@ -51,7 +58,7 @@ export async function generateProjectPDF({
     doc.setTextColor(255, 255, 255);
     doc.setFont(FONT, "bold");
     doc.setFontSize(19);
-    doc.text(tr(isCustomer ? "KEŞİF VE FİYAT TEKLİFİ" : "KEŞİF · İÇ MALİYET RAPORU"), 15, 18);
+    doc.text(tr(isCustomer ? t("ppdf.title", "KEŞİF VE FİYAT TEKLİFİ") : t("ppdf.titleInternal", "KEŞİF · İÇ MALİYET RAPORU")), 15, 18);
     const firm = workshopName();
     if (firm) {
       doc.setFontSize(10);
@@ -61,8 +68,8 @@ export async function generateProjectPDF({
     doc.setFont(FONT, "normal");
     doc.setFontSize(9);
     doc.setTextColor(148, 163, 184);
-    doc.text(`${tr("Teklif No")}: ${quoteId}`, pageW - 15, 14, { align: "right" });
-    doc.text(`${tr("Tarih")}: ${now.toLocaleDateString("tr-TR")}`, pageW - 15, 20, { align: "right" });
+    doc.text(`${tr(t("ppdf.no", "Teklif No"))}: ${quoteId}`, pageW - 15, 14, { align: "right" });
+    doc.text(`${tr(t("quotes.row.date", "Tarih"))}: ${now.toLocaleDateString(loc)}`, pageW - 15, 20, { align: "right" });
   };
   header();
   let y = 42;
@@ -81,7 +88,7 @@ export async function generateProjectPDF({
     if (customerName) {
       doc.setFont(FONT, "bold");
       doc.setTextColor(71, 85, 105);
-      doc.text(tr("Müşteri"), 20, y + 7);
+      doc.text(tr(t("quotes.row.customer", "Müşteri")), 20, y + 7);
       doc.setFont(FONT, "normal");
       doc.setTextColor(15, 23, 42);
       doc.setFontSize(11);
@@ -91,7 +98,7 @@ export async function generateProjectPDF({
       doc.setFont(FONT, "bold");
       doc.setFontSize(9);
       doc.setTextColor(71, 85, 105);
-      doc.text(tr("Proje"), pageW / 2 + 5, y + 7);
+      doc.text(tr(t("ppdf.project", "Proje")), pageW / 2 + 5, y + 7);
       doc.setFont(FONT, "normal");
       doc.setTextColor(15, 23, 42);
       doc.setFontSize(11);
@@ -112,7 +119,7 @@ export async function generateProjectPDF({
   };
 
   // ---- Kalem tablosu ----
-  section(isCustomer ? "İŞ KALEMLERİ" : "İŞ KALEMLERİ · MALİYET");
+  section(isCustomer ? t("ppdf.items", "İŞ KALEMLERİ") : t("ppdf.itemsCost", "İŞ KALEMLERİ · MALİYET"));
   const colNo = 15;
   const colName = 23;
   const nameW = isCustomer ? 112 : 70;
@@ -120,14 +127,14 @@ export async function generateProjectPDF({
   doc.setFontSize(8.5);
   doc.setTextColor(100, 116, 139);
   doc.text("#", colNo, y);
-  doc.text(tr("Kalem"), colName, y);
+  doc.text(tr(t("ppdf.item", "Kalem")), colName, y);
   if (isCustomer) {
-    doc.text(tr("Tutar (KDV hariç)"), pageW - 15, y, { align: "right" });
+    doc.text(tr(t("ppdf.amountExVat", "Tutar (KDV hariç)")), pageW - 15, y, { align: "right" });
   } else {
-    doc.text(tr("Malzeme"), 120, y, { align: "right" });
-    doc.text(tr("İşçilik"), 145, y, { align: "right" });
-    doc.text(tr("Ekipman+Nakl."), 170, y, { align: "right" });
-    doc.text(tr("Maliyet"), pageW - 15, y, { align: "right" });
+    doc.text(tr(t("quotes.row.material", "Malzeme")), 120, y, { align: "right" });
+    doc.text(tr(t("ppdf.labor", "İşçilik")), 145, y, { align: "right" });
+    doc.text(tr(t("ppdf.equipLog", "Ekipman+Nakl.")), 170, y, { align: "right" });
+    doc.text(tr(t("ppdf.cost", "Maliyet")), pageW - 15, y, { align: "right" });
   }
   y += 2;
   doc.setDrawColor(203, 213, 225);
@@ -137,9 +144,10 @@ export async function generateProjectPDF({
   project.lines.forEach((l, i) => {
     const it = (items || []).find((x) => x.id === l.id);
     const sub = CONSTRUCTION_SUBMODULES[l.subId];
-    const detail = [it ? itemSummary(sub, it.values) : "", l.quantity > 1 ? `× ${l.quantity}` : ""].filter(Boolean).join(" ");
-    const nameLines = doc.splitTextToSize(tr(l.title), nameW);
-    const detLines = detail ? doc.splitTextToSize(tr(`${l.title !== l.subLabel ? `${l.subLabel} · ` : ""}${detail}`), nameW) : [];
+    const detail = [it ? px(itemSummary(sub, it.values)) : "", l.quantity > 1 ? `× ${l.quantity}` : ""].filter(Boolean).join(" ");
+    const title = l.title === l.subLabel ? px(l.title) : l.title;
+    const nameLines = doc.splitTextToSize(tr(title), nameW);
+    const detLines = detail ? doc.splitTextToSize(tr(`${l.title !== l.subLabel ? `${px(l.subLabel)} · ` : ""}${detail}`), nameW) : [];
     const h = nameLines.length * 4.6 + detLines.length * 4 + 3;
     ensure(h);
     doc.setFont(FONT, "normal");
@@ -187,16 +195,16 @@ export async function generateProjectPDF({
   };
   y += 2;
   if (isCustomer) {
-    if (project.setupSale > 0) row("Proje hazırlık ve mobilizasyon", money(project.setupSale));
-    row("Ara toplam (KDV hariç)", money(project.subtotalBeforeTax), true);
-    if (project.taxRatePct > 0) row(`KDV (%${project.taxRatePct})`, money(project.taxAmount));
+    if (project.setupSale > 0) row(t("ppdf.setupSale", "Proje hazırlık ve mobilizasyon"), money(project.setupSale));
+    row(t("ppdf.subtotal", "Ara toplam (KDV hariç)"), money(project.subtotalBeforeTax), true);
+    if (project.taxRatePct > 0) row(`${t("ppdf.vat", "KDV")} (%${project.taxRatePct})`, money(project.taxAmount));
   } else {
-    row("Kalemler toplam maliyeti", money(project.itemsCost));
-    if (project.setupCost > 0) row("Proje hazırlık", money(project.setupCost));
-    row(`Öngörülmeyen giderler (%${project.contingencyPct})`, money(project.contingencyAmount));
-    row("Toplam maliyet", money(project.productionCost), true);
-    row(`Kâr (%${project.profitMarginPct})`, `+ ${money(project.profitAmount)}`, false, [234, 88, 12]);
-    if (project.taxRatePct > 0) row(`KDV (%${project.taxRatePct})`, `+ ${money(project.taxAmount)}`);
+    row(t("ppdf.itemsTotal", "Kalemler toplam maliyeti"), money(project.itemsCost));
+    if (project.setupCost > 0) row(t("proj.t.setup", "Proje hazırlık"), money(project.setupCost));
+    row(`${t("proj.contingency", "Öngörülmeyen giderler")} (%${project.contingencyPct})`, money(project.contingencyAmount));
+    row(t("ppdf.totalCost", "Toplam maliyet"), money(project.productionCost), true);
+    row(`${t("proj.t.profit", "Kâr")} (%${project.profitMarginPct})`, `+ ${money(project.profitAmount)}`, false, [234, 88, 12]);
+    if (project.taxRatePct > 0) row(`${t("ppdf.vat", "KDV")} (%${project.taxRatePct})`, `+ ${money(project.taxAmount)}`);
   }
 
   // Genel toplam kutusu
@@ -211,35 +219,39 @@ export async function generateProjectPDF({
   doc.setFont(FONT, "bold");
   doc.setFontSize(9.5);
   doc.setTextColor(148, 163, 184);
-  doc.text(tr(project.taxRatePct > 0 ? "GENEL TOPLAM (KDV DAHİL)" : "GENEL TOPLAM"), 22, y + 13);
+  doc.text(tr(project.taxRatePct > 0 ? t("ppdf.grandVat", "GENEL TOPLAM (KDV DAHİL)") : t("ppdf.grand", "GENEL TOPLAM")), 22, y + 13);
   doc.setFontSize(20);
   doc.setTextColor(255, 255, 255);
   doc.text(money(project.grandTotal), pageW - 22, y + 14.5, { align: "right" });
   y += 30;
 
   // ---- Ödeme planı ----
-  const payNames = { advance: "Avans (sözleşmede)", progress: "Ara hakediş (iş ilerledikçe)", final: "Teslimde" };
+  const payNames = {
+    advance: t("ppdf.pay.advance", "Avans (sözleşmede)"),
+    progress: t("ppdf.pay.progress", "Ara hakediş (iş ilerledikçe)"),
+    final: t("proj.pay.final", "Teslimde"),
+  };
   const pays = project.payment.filter((p) => p.pct > 0);
   if (pays.length) {
-    section("ÖDEME PLANI");
+    section(t("ppdf.payment", "ÖDEME PLANI"));
     pays.forEach((p) => row(`${payNames[p.key]} · %${formatNumber(p.pct, 0)}`, money(p.amount)));
     y += 2;
   }
 
   // ---- Koşullar ----
-  section("KOŞULLAR");
+  section(t("pdf.conditions", "KOŞULLAR"));
   doc.setFont(FONT, "normal");
   doc.setFontSize(9.5);
   doc.setTextColor(71, 85, 105);
   const days = Math.max(1, Number(ws.validityDays) || 15);
-  const until = new Date(now.getTime() + days * 86400000).toLocaleDateString("tr-TR");
+  const until = new Date(now.getTime() + days * 86400000).toLocaleDateString(loc);
   const conds = [
-    `Bu teklif ${until} tarihine kadar (${days} gün) geçerlidir.`,
+    fill(t("pdf.cond.valid", "Bu teklif {until} tarihine kadar ({days} gün) geçerlidir."), { until, days }),
     project.workDays > 0
-      ? `Tahmini iş süresi: yaklaşık ${Math.max(1, Math.ceil(project.workDays))} iş günü (1 usta + 1 yardımcı ile; ekip büyüdükçe kısalır).`
+      ? fill(t("ppdf.cond.duration", "Tahmini iş süresi: yaklaşık {n} iş günü (1 usta + 1 yardımcı ile; ekip büyüdükçe kısalır)."), { n: Math.max(1, Math.ceil(project.workDays)) })
       : null,
-    "Miktarlar keşif ölçülerine göredir; uygulamada ölçü değişirse fark birim fiyat üzerinden hesaplanır.",
-    ws.delivery ? `Teslim: ${ws.delivery}` : null,
+    t("ppdf.cond.qty", "Miktarlar keşif ölçülerine göredir; uygulamada ölçü değişirse fark birim fiyat üzerinden hesaplanır."),
+    ws.delivery ? `${t("welcome.delivery", "Teslim süresi")}: ${ws.delivery}` : null,
     ws.note || null,
   ].filter(Boolean);
   conds.forEach((ln) => {

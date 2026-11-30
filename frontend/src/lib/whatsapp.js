@@ -26,7 +26,7 @@ export function buildWhatsAppMessage({
   advancedMode = false,
   moduleId = "cnc",
 }) {
-  const { t, lang } = getTranslator();
+  const { t, px, lang } = getTranslator();
   const localeMap = { tr: "tr-TR", en: "en-US", de: "de-DE", ru: "ru-RU" };
   const locale = localeMap[lang] || "tr-TR";
 
@@ -55,7 +55,7 @@ export function buildWhatsAppMessage({
         `- ${t("wa.spec.weight")}: ${formatNumber(result.weightKg, 3)} kg`,
         `- ${t("wa.spec.cutTime")}: ${formatNumber(result.machiningTimeMin, 2)} dk`,
         result.machine
-          ? `- ${t("wa.spec.machine")}: ${result.machine.name} (${formatNumber(result.hourlyRate, 0)} ${c}/sa)`
+          ? `- ${t("wa.spec.machine")}: ${px(result.machine.name)} (${formatNumber(result.hourlyRate, 0)} ${c}/${t("unit.hourShort", "sa")})`
           : null,
         `- ${t("wa.spec.qty")}: ${qty}`,
       ]
@@ -66,7 +66,7 @@ export function buildWhatsAppMessage({
           `- ${t("wa.spec.totalCons")}: ${formatNumber(result.print3dTotalGrams, 2)} g`,
           `- ${t("wa.spec.printTime")}: ${formatNumber(result.print3dPrintHours, 2)} h`,
           result.machine
-            ? `- ${t("wa.spec.printer")}: ${result.machine.name} (${formatNumber(result.hourlyRate, 0)} ${c}/h)`
+            ? `- ${t("wa.spec.printer")}: ${px(result.machine.name)} (${formatNumber(result.hourlyRate, 0)} ${c}/h)`
             : null,
           `- ${t("wa.spec.qty")}: ${qty}`,
         ]
@@ -77,7 +77,7 @@ export function buildWhatsAppMessage({
           `- ${t("wa.spec.weight")}: ${formatNumber(result.weightKg, 3)} kg`,
           `- ${t("wa.spec.machTime")}: ${formatNumber(result.machiningTimeMin, 1)} dk`,
           result.machine
-            ? `- ${t("wa.spec.machine")}: ${result.machine.name} (${formatNumber(result.hourlyRate, 0)} ${c}/sa)`
+            ? `- ${t("wa.spec.machine")}: ${px(result.machine.name)} (${formatNumber(result.hourlyRate, 0)} ${c}/${t("unit.hourShort", "sa")})`
             : null,
           `- ${t("wa.spec.qty")}: ${qty}`,
         ];
@@ -114,24 +114,24 @@ export function buildWhatsAppMessage({
     lines.push(t("wa.rawList"));
     (result.constructionMaterials || []).forEach((m) => {
       lines.push(
-        `- ${m.label}: ${formatNumber(m.qty, 2)} ${m.unit} × ${formatNumber(m.unitPrice, 2)} = ${formatNumber(m.cost, 2)} ${c}`,
+        `- ${px(m.label)}: ${formatNumber(m.qty, 2)} ${px(m.unit)} × ${formatNumber(m.unitPrice, 2)} = ${formatNumber(m.cost, 2)} ${c}`,
       );
     });
     lines.push("");
     lines.push(`- ${t("wa.row.rawTotal")}: ${formatNumber(result.rawMaterialCost, 2)} ${c}`);
     lines.push(`- ${t("wa.row.scrapFire")} (%${result.scrapPct}): ${formatNumber(result.scrapCost, 2)} ${c}`);
     lines.push(
-      `- ${t("wa.row.labor")} (${result.constructionLaborDetails || "Usta"}): ${formatNumber(result.machiningCost, 2)} ${c}`,
+      `- ${t("wa.row.labor")} (${px(result.constructionLaborDetails) || t("pdf.master", "Usta")}): ${formatNumber(result.machiningCost, 2)} ${c}`,
     );
     if (result.equipmentCost > 0) {
       lines.push(`- ${t("wa.row.equipment")}: ${formatNumber(result.equipmentCost, 2)} ${c}`);
       (result.equipmentBreakdown || []).forEach((e) => {
-        lines.push(`   . ${e.label}: ${formatNumber(e.cost, 2)} ${c}`);
+        lines.push(`   . ${px(e.label)}: ${formatNumber(e.cost, 2)} ${c}`);
       });
     }
     if (result.consLogisticsCost > 0) {
       lines.push(
-        `- ${t("wa.row.transport")} (${result.consLogisticsDetails || ""}): ${formatNumber(result.consLogisticsCost, 2)} ${c}`,
+        `- ${t("wa.row.transport")} (${px(result.consLogisticsDetails || "")}): ${formatNumber(result.consLogisticsCost, 2)} ${c}`,
       );
     }
   }

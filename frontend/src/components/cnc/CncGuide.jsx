@@ -73,7 +73,7 @@ const Table = ({ head, rows, cols, testId, mono = true }) => (
 );
 
 function SpeedsTab() {
-  const { t } = useI18n();
+  const { t, px } = useI18n();
   const keys = MATERIAL_KEYS.filter((k) => CUTTING_DATA[k]);
   const [mat, setMat] = useState("aluminum");
   const [op, setOp] = useState("mill");
@@ -200,7 +200,7 @@ function SpeedsTab() {
           </div>
           <div className="grid grid-cols-2 gap-2">
             <label className="block">
-              <span className="mb-1 block text-[11px] text-slate-500">Vc (m/dk)</span>
+              <span className="mb-1 block text-[11px] text-slate-500">{px("Vc (m/dk)")}</span>
               <input
                 type="number"
                 inputMode="decimal"
@@ -214,7 +214,7 @@ function SpeedsTab() {
             </label>
             <label className="block">
               <span className="mb-1 block text-[11px] text-slate-500">
-                {op === "mill" ? (isInsert ? "fz (mm/uç)" : "fz (mm/diş)") : "f (mm/dev)"}
+                {px(op === "mill" ? (isInsert ? "fz (mm/uç)" : "fz (mm/diş)") : "f (mm/dev)")}
               </span>
               <input
                 type="number"
@@ -252,16 +252,16 @@ function SpeedsTab() {
           <div className="rounded-xl border border-sky-500/30 bg-sky-500/10 p-4">
             <div className="text-[11px] font-semibold text-slate-400">{t("guide.rpm", "Devir (n)")}</div>
             <div className="mt-1 font-mono text-2xl font-bold tabular-nums text-slate-50">{n0(r.rpm)}</div>
-            <div className="font-mono text-[11px] text-slate-500">dev/dk</div>
+            <div className="font-mono text-[11px] text-slate-500">{px("dev/dk")}</div>
           </div>
           <div className="rounded-xl border border-orange-500/30 bg-orange-500/10 p-4">
             <div className="text-[11px] font-semibold text-slate-400">{t("guide.feed", "İlerleme (Vf)")}</div>
             <div className="mt-1 font-mono text-2xl font-bold tabular-nums text-slate-50">{n0(r.feed)}</div>
-            <div className="font-mono text-[11px] text-slate-500">mm/dk</div>
+            <div className="font-mono text-[11px] text-slate-500">{px("mm/dk")}</div>
           </div>
           <div className="col-span-2 rounded-xl border border-slate-800 bg-slate-900/50 px-4 py-3 font-mono text-[12px] leading-relaxed text-slate-400">
-            Vc = {n0(r.vc)} m/dk
-            {op === "mill" ? <> · fz = {formatNumber(r.fz, 3)} {isInsert ? "mm/uç" : "mm/diş"}</> : <> · f = {formatNumber(r.feedPerRev, 3)} mm/dev</>}
+            Vc = {n0(r.vc)} {px("m/dk")}
+            {op === "mill" ? <> · fz = {formatNumber(r.fz, 3)} {px(isInsert ? "mm/uç" : "mm/diş")}</> : <> · f = {formatNumber(r.feedPerRev, 3)} {px("mm/dev")}</>}
             <br />n = 1000 × Vc ÷ (π × D)
             {op === "mill" ? <> · Vf = n × z × fz</> : <> · Vf = n × f</>}
           </div>
@@ -281,7 +281,7 @@ function SpeedsTab() {
 }
 
 function ThreadsTab() {
-  const { t } = useI18n();
+  const { t, px } = useI18n();
   const f = (v) => String(v).replace(".", ",");
   return (
     <div className="space-y-4">
@@ -308,7 +308,7 @@ function ThreadsTab() {
 }
 
 function MaterialsTab() {
-  const { t } = useI18n();
+  const { t, px } = useI18n();
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2" data-testid="guide-materials">
       {MATERIAL_KEYS.map((k) => {
@@ -325,7 +325,7 @@ function MaterialsTab() {
             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[11px] text-slate-400">
               <span>ρ {m.density} g/cm³</span>
               <span>μ ×{m.machinability}</span>
-              {cd && <span>Vc ≈ {cd.vc} m/dk</span>}
+              {cd && <span>Vc ≈ {cd.vc} {px("m/dk")}</span>}
             </div>
             <p className="mt-2 text-[12.5px] leading-relaxed text-slate-300">{t(`guide.note.${k}`, MATERIAL_NOTES[k])}</p>
           </div>
@@ -336,7 +336,7 @@ function MaterialsTab() {
 }
 
 function TolerancesTab() {
-  const { t } = useI18n();
+  const { t, px } = useI18n();
   return (
     <div className="space-y-4">
       <Card title={t("guide.tol.iso2768", "ISO 2768 genel toleranslar")} sub={t("guide.tol.iso2768.sub", "Resimde tolerans yazmayan ölçüler için (± mm)")} testId="guide-iso2768">
@@ -356,15 +356,15 @@ function TolerancesTab() {
             <div key={f} className="flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/50 px-3 py-2.5">
               <span className="w-20 shrink-0 font-mono text-sm font-bold text-sky-300">{f}</span>
               <span className="min-w-0">
-                <span className="block text-sm font-semibold text-slate-100">{name}</span>
-                <span className="block text-[11.5px] text-slate-500">{use}</span>
+                <span className="block text-sm font-semibold text-slate-100">{px(name)}</span>
+                <span className="block text-[11.5px] text-slate-500">{px(use)}</span>
               </span>
             </div>
           ))}
         </div>
       </Card>
       <Card title={t("guide.tol.ra", "Yüzey pürüzlülüğü")} testId="guide-roughness">
-        <Table head={[t("guide.tol.ra.value", "Değer"), t("guide.tol.ra.use", "Nerede")]} cols="0.8fr 2fr" rows={ROUGHNESS} mono={false} />
+        <Table head={[t("guide.tol.ra.value", "Değer"), t("guide.tol.ra.use", "Nerede")]} cols="0.8fr 2fr" rows={ROUGHNESS.map(([a, b]) => [a, px(b)])} mono={false} />
       </Card>
     </div>
   );
@@ -374,7 +374,7 @@ function TolerancesTab() {
 // Torna eksenleri: şematik çizim + açıklama + tezgâh tipleri
 const AX = { X: "#2F6BFF", Z: "#F97316", C: "#10B981", Y: "#E11D48" };
 function LatheDiagram() {
-  const { t } = useI18n();
+  const { t, px } = useI18n();
   return (
     <svg viewBox="0 0 340 210" className="h-auto w-full" role="img" aria-label={t("guide.axes.diagram", "Torna eksenleri şeması")}>
       <defs>
@@ -420,7 +420,7 @@ function LatheDiagram() {
 }
 
 function AxesTab() {
-  const { t } = useI18n();
+  const { t, px } = useI18n();
   return (
     <div className="space-y-4">
       <Card title={t("guide.axes.title", "CNC torna eksenleri")} sub={t("guide.axes.sub", "ISO 841'e göre eksen yönleri")} testId="guide-axes">
@@ -433,7 +433,7 @@ function AxesTab() {
               <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg font-mono text-sm font-bold text-white" style={{ background: AX[ax] }}>
                 {ax}
               </span>
-              <span className="text-[12.5px] leading-relaxed text-slate-300">{t(`guide.axes.${ax}`, txt)}</span>
+              <span className="text-[12.5px] leading-relaxed text-slate-300">{t(`guide.axes.${ax}`, px(txt))}</span>
             </div>
           ))}
         </div>
@@ -443,10 +443,10 @@ function AxesTab() {
           {LATHE_CONFIGS.map(([name, axes, can]) => (
             <div key={name} className="rounded-xl border border-slate-800 bg-slate-900/50 px-3 py-2.5">
               <div className="flex items-baseline justify-between gap-2">
-                <span className="text-sm font-bold text-slate-100">{name}</span>
+                <span className="text-sm font-bold text-slate-100">{px(name)}</span>
                 <span className="font-mono text-[11.5px] font-semibold text-sky-400">{axes}</span>
               </div>
-              <p className="mt-0.5 text-[12px] leading-relaxed text-slate-500">{can}</p>
+              <p className="mt-0.5 text-[12px] leading-relaxed text-slate-500">{px(can)}</p>
             </div>
           ))}
         </div>
@@ -459,7 +459,7 @@ function AxesTab() {
 }
 
 export default function CncGuide({ onBack }) {
-  const { t } = useI18n();
+  const { t, px } = useI18n();
   const [tab, setTab] = useState("speeds");
   return (
     <div className="space-y-4" data-testid="view-guide">

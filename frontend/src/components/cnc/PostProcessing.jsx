@@ -135,7 +135,7 @@ export default function PostProcessing({ postProcesses, setPostProcesses, weight
               </div>
               {active && (
                 <p className="mt-2 font-mono text-[11px] text-orange-300/80">
-                  Parça başı: <span className="font-bold">{calcPreview}</span>
+                  {t("post.perPart", "Parça başı")}: <span className="font-bold">{calcPreview}</span>
                 </p>
               )}
             </div>

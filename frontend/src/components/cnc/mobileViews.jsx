@@ -62,6 +62,12 @@ function Stat({ Icon, label, value, accent = "sky" }) {
 }
 
 /* ─────────── HOME ─────────── */
+const TAG_KEY = {
+  CNC: "welcome.tag.cnc",
+  "Lazer Kesim": "welcome.tag.laser",
+  "3D Baskı": "welcome.tag.print3d",
+  İnşaat: "welcome.tag.construction",
+};
 const MOD_STYLE = {
   cnc: { c1: "#2F6BFF", c2: "#7FB2FF" },
   laser: { c1: "#22B8E8", c2: "#BFF1FF" },
@@ -96,21 +102,21 @@ export function HomeView({ currency, locale, onOpenModule, onOpenTab }) {
         <div className="relative z-[1] flex h-full flex-col">
           {firm ? (
             <>
-              <p className="ac-sub text-[15px] font-medium">Atölyenize hoş geldiniz</p>
+              <p className="ac-sub text-[15px] font-medium">{t("home.welcome", "Atölyenize hoş geldiniz")}</p>
               <h2 className="mt-1 max-w-[60%] text-[28px] font-semibold leading-tight tracking-tight text-slate-50">
                 {firm}
               </h2>
             </>
           ) : (
             <h2 className="text-[28px] font-semibold leading-tight tracking-tight text-slate-50">
-              Atölyenize
+              {t("home.welcome1", "Atölyenize")}
               <br />
-              <span style={{ color: "#2F6BFF" }}>hoş geldiniz</span>
+              <span style={{ color: "#2F6BFF" }}>{t("home.welcome2", "hoş geldiniz")}</span>
             </h2>
           )}
           <div className="flex-1" />
           <span className="w-fit rounded-full bg-[#2F6BFF] px-3 py-1 text-[11px] font-semibold text-white">
-            {tag}
+            {t(TAG_KEY[tag] || "welcome.tag.cnc", tag)}
           </span>
         </div>
         <div className="pointer-events-none absolute bottom-3 right-3 h-[168px] w-[200px] sm:h-[200px] sm:w-[240px]">
@@ -219,12 +225,12 @@ export function QuotesView({ currency, locale, onPick, onPdf, onWhatsApp }) {
   const quotes = useMemo(() => loadQuotes(), [tick]);
   const money = useMoney(currency, locale);
   const remove = (id) => {
-    if (!window.confirm("Bu teklif silinsin mi?")) return;
+    if (!window.confirm(t("quotes.delete.sure", "Bu teklif silinsin mi?"))) return;
     deleteQuote(id);
     setTick((x) => x + 1);
   };
   const clearAll = () => {
-    if (!window.confirm("Tüm kayıtlı teklifler silinsin mi?")) return;
+    if (!window.confirm(t("quotes.clear.sure", "Tüm kayıtlı teklifler silinsin mi?"))) return;
     clearQuotes();
     setTick((x) => x + 1);
   };
@@ -248,7 +254,7 @@ export function QuotesView({ currency, locale, onPick, onPdf, onWhatsApp }) {
       </div>
       {quotes.length === 0 ? (
         <div className="ac-card p-8 text-center">
-          <p className="text-base font-semibold text-slate-50">Henüz kayıtlı teklif yok</p>
+          <p className="text-base font-semibold text-slate-50">{t("quotes.none", "Henüz kayıtlı teklif yok")}</p>
           <p className="ac-sub mt-1 text-sm">{t("m.empty")}</p>
         </div>
       ) : (
@@ -258,14 +264,14 @@ export function QuotesView({ currency, locale, onPick, onPdf, onWhatsApp }) {
             const d = new Date(q.createdAt);
             const total = q.totalOrderPrice || q.customerPrice || 0;
             const rows = [
-              ["Modül", t(MODULE_LABEL[q.moduleId] || "module.cnc")],
-              ["Müşteri", q.customerName || "—"],
-              ["Proje / Parça", q.projectName || "—"],
-              ["Malzeme", q.materialLabel || q.pdfPayload?.material?.label || "—"],
-              ["Adet", q.quantity || 1],
-              ["Birim fiyat", money(q.customerPrice)],
-              ["Toplam", money(total)],
-              ["Tarih", `${d.toLocaleDateString(locale || "tr-TR")} ${d.toLocaleTimeString(locale || "tr-TR", { hour: "2-digit", minute: "2-digit" })}`],
+              [t("quotes.row.module", "Modül"), t(MODULE_LABEL[q.moduleId] || "module.cnc")],
+              [t("quotes.row.customer", "Müşteri"), q.customerName || "—"],
+              [t("quotes.row.project", "Proje / Parça"), q.projectName || "—"],
+              [t("quotes.row.material", "Malzeme"), q.materialLabel || q.pdfPayload?.material?.label || "—"],
+              [t("quotes.row.qty", "Adet"), q.quantity || 1],
+              [t("quotes.row.unit", "Birim fiyat"), money(q.customerPrice)],
+              [t("quotes.row.total", "Toplam"), money(total)],
+              [t("quotes.row.date", "Tarih"), `${d.toLocaleDateString(locale || "tr-TR")} ${d.toLocaleTimeString(locale || "tr-TR", { hour: "2-digit", minute: "2-digit" })}`],
             ];
             return (
               <li key={q.id} className="ac-card overflow-hidden" data-testid="quote-item">
@@ -321,7 +327,7 @@ export function QuotesView({ currency, locale, onPick, onPdf, onWhatsApp }) {
                             data-testid="quote-pdf"
                           >
                             <FileText className="h-3.5 w-3.5" />
-                            PDF aç / paylaş
+                            {t("quotes.pdf", "PDF aç / paylaş")}
                           </button>
                           <button
                             onClick={() => onWhatsApp && onWhatsApp(q)}
@@ -334,7 +340,7 @@ export function QuotesView({ currency, locale, onPick, onPdf, onWhatsApp }) {
                         </>
                       ) : (
                         <p className="ac-sub col-span-2 text-[11.5px]">
-                          Bu teklif eski sürümde kaydedildi. PDF için “Hesaplamaya yükle” deyip PDF Oluştur’a basın.
+                          {t("quotes.legacy", "Bu teklif eski sürümde kaydedildi. PDF için “Hesaplamaya yükle” deyip PDF Oluştur’a basın.")}
                         </p>
                       )}
                       <button
@@ -344,7 +350,7 @@ export function QuotesView({ currency, locale, onPick, onPdf, onWhatsApp }) {
                         data-testid="quote-restore"
                       >
                         <RotateCcw className="h-3.5 w-3.5" />
-                        Hesaplamaya yükle
+                        {t("quotes.restore", "Hesaplamaya yükle")}
                       </button>
                       <button
                         onClick={() => remove(q.id)}
@@ -455,9 +461,9 @@ export function ProfileView({
           <Building2 className="h-5 w-5" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="ac-sub block text-[11.5px]">Atölye / Firma</span>
+          <span className="ac-sub block text-[11.5px]">{t("profile.workshop", "Atölye / Firma")}</span>
           <span className="block truncate text-base font-semibold text-slate-50">
-            {workshopName() || "Firma adı girilmedi"}
+            {workshopName() || t("profile.noName", "Firma adı girilmedi")}
           </span>
         </span>
         <button
@@ -466,40 +472,40 @@ export function ProfileView({
           className="ac-inp ac-line rounded-full border px-3 py-1.5 text-xs font-semibold text-slate-200"
           data-testid="profile-workshop-edit"
         >
-          Düzenle
+          {t("proj.edit", "Düzenle")}
         </button>
       </div>
 
       {/* Teklif bilgileri: müşteri PDF'inin altında görünür */}
       <div className="ac-card p-4" data-testid="profile-quote-info">
         <div className="mb-1 flex items-center justify-between">
-          <h3 className="text-[15px] font-semibold text-slate-50">Teklif bilgileri</h3>
+          <h3 className="text-[15px] font-semibold text-slate-50">{t("profile.quoteInfo", "Teklif bilgileri")}</h3>
           <button
             type="button"
             onClick={onEditWorkshop}
             className="ac-inp ac-line rounded-full border px-3 py-1.5 text-xs font-semibold text-slate-200"
           >
-            Düzenle
+            {t("proj.edit", "Düzenle")}
           </button>
         </div>
         {(() => {
           const w = loadWorkshop() || {};
           return [
-            ["Telefon", w.phone],
-            ["E-posta", w.email],
-            ["Adres", w.address],
-            ["Teslim süresi", w.delivery],
-            ["Teklif geçerliliği", `${w.validityDays || 15} gün`],
+            [t("welcome.phone", "Telefon"), w.phone],
+            [t("welcome.email", "E-posta"), w.email],
+            [t("profile.address", "Adres"), w.address],
+            [t("welcome.delivery", "Teslim süresi"), w.delivery],
+            [t("profile.validity", "Teklif geçerliliği"), `${w.validityDays || 15} ${t("welcome.days", "gün")}`],
           ].map(([k, v]) => (
             <div key={k} className="ac-line flex justify-between gap-3 border-b border-dashed py-2 text-[13px] last:border-0">
               <span className="ac-sub">{k}</span>
               <span className={`max-w-[60%] truncate text-right ${v ? "font-semibold text-slate-50" : "ac-sub"}`}>
-                {v || "Girilmedi"}
+                {v || t("profile.notSet", "Girilmedi")}
               </span>
             </div>
           ));
         })()}
-        <p className="ac-sub mt-1 text-[11px]">Müşteri PDF tekliflerinin altında görünür.</p>
+        <p className="ac-sub mt-1 text-[11px]">{t("welcome.moreSub", "Müşteriye giden PDF tekliflerin altında görünür.")}</p>
       </div>
 
       {/* Subscription card (sadece abonelik açıkken) */}

@@ -487,7 +487,7 @@ export default function CNCDashboard({ theme = "light", onThemeChange = () => {}
       text: firm ? `${firm} · Teklif ${r.id}` : `Teklif ${r.id}`,
     });
     if (res === "downloaded") {
-      toast.success(t("toast.saved"), { description: `${r.fileName} · İndirilenler klasörüne kaydedildi` });
+      toast.success(t("toast.saved"), { description: `${r.fileName} · ${t("toast.downloads", "İndirilenler klasörüne kaydedildi")}` });
     }
     return r;
   };
@@ -518,9 +518,9 @@ export default function CNCDashboard({ theme = "light", onThemeChange = () => {}
         persistSnapshot();
       }
       toast.success(t("toast.saved"), {
-        description: `${r.fileName} · İndirilenler klasörüne kaydedildi`,
+        description: `${r.fileName} · ${t("toast.downloads", "İndirilenler klasörüne kaydedildi")}`,
         action: {
-          label: "Paylaş",
+          label: t("proj.share", "Paylaş"),
           onClick: () =>
             sharePdf({ blob: r.blob, fileName: r.fileName, title: r.fileName }).catch(() => {}),
         },
@@ -1037,7 +1037,7 @@ export default function CNCDashboard({ theme = "light", onThemeChange = () => {}
           <div className="relative">
             <Logo size={36} />
             <p className="ac-sub mt-2 text-[10.5px] font-semibold uppercase tracking-[0.12em]">
-              Tasarım ve Geliştirme · Design &amp; Development
+              {lang === "tr" ? "Tasarım ve Geliştirme · Design & Development" : "Design & Development"}
             </p>
             <p className="mt-2 text-base font-semibold text-slate-50">
               Murat Aköz <span style={{ color: "#2F6BFF" }}>&amp;</span> Sevde Nur Korkmaz
@@ -1063,7 +1063,7 @@ export default function CNCDashboard({ theme = "light", onThemeChange = () => {}
             <p className="ac-sub mt-3 text-[11px] leading-relaxed">
               © {new Date().getFullYear()} AtölyemCepte
               <br />
-              Tüm hakları saklıdır · All Rights Reserved
+              {lang === "tr" ? "Tüm hakları saklıdır · All Rights Reserved" : { de: "Alle Rechte vorbehalten", ru: "Все права защищены" }[lang] || "All Rights Reserved"}
             </p>
             <p className="ac-sub mt-1 text-[11px] opacity-80">{t("footer.disclaimer")}</p>
           </div>
@@ -1117,10 +1117,10 @@ const InfoTile = ({ label, value, unit }) => (
 
 /* Modül sayfası başlığı: modüle özel animasyonlu çizim + teklif başlığı */
 const MODULE_HERO = {
-  cnc: { label: "module.cnc", title: "Talaşlı imalat teklifi", text: "Ölçü, malzeme ve tezgâhı gir; satış fiyatın anında hazır.", color: "#2F6BFF" },
-  laser: { label: "module.laser", title: "Lazer kesim teklifi", text: "Sac ölçüsü, kesim yolu ve patlatmadan fiyat çıkar.", color: "#22B8E8" },
-  print3d: { label: "module.print3d", title: "3D baskı teklifi", text: "Hacim ve baskı süresinden maliyeti hesapla.", color: "#5B5BF0" },
-  construction: { label: "module.construction", title: "Şantiye keşif teklifi", text: "Malzeme, ekip, ekipman ve nakliyeyi tek teklifte topla.", color: "#2C4C86" },
+  cnc: { label: "module.cnc", title: "Talaşlı imalat teklifi", text: "Ölçü, malzeme ve tezgâhı gir; satış fiyatın anında hazır.", key: "hero.cnc", color: "#2F6BFF" },
+  laser: { label: "module.laser", title: "Lazer kesim teklifi", text: "Sac ölçüsü, kesim yolu ve patlatmadan fiyat çıkar.", key: "hero.laser", color: "#22B8E8" },
+  print3d: { label: "module.print3d", title: "3D baskı teklifi", text: "Hacim ve baskı süresinden maliyeti hesapla.", key: "hero.print3d", color: "#5B5BF0" },
+  construction: { label: "module.construction", title: "Şantiye keşif teklifi", text: "Malzeme, ekip, ekipman ve nakliyeyi tek teklifte topla.", key: "hero.construction", color: "#2C4C86" },
 };
 
 function ModuleHero({ moduleId, t }) {
@@ -1136,9 +1136,9 @@ function ModuleHero({ moduleId, t }) {
           {t(h.label)} · {t(`${h.label}.sub`)}
         </p>
         <h2 className="mt-1 text-[24px] font-semibold leading-tight tracking-tight text-slate-50 sm:text-[28px]">
-          {h.title}
+          {t(`${h.key}.title`, h.title)}
         </h2>
-        <p className="ac-sub mt-2 text-[13px] leading-snug">{h.text}</p>
+        <p className="ac-sub mt-2 text-[13px] leading-snug">{t(`${h.key}.text`, h.text)}</p>
         <div className="flex-1" />
         <span
           className="w-fit rounded-full px-3 py-1 text-[11px] font-semibold text-white"

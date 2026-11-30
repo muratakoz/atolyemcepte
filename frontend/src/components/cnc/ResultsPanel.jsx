@@ -57,7 +57,7 @@ export default function ResultsPanel({
   onSaveQuote,
   isValid,
 }) {
-  const { t } = useI18n();
+  const { t, px } = useI18n();
   const {
     weightKg,
     materialCost,
@@ -127,7 +127,7 @@ export default function ResultsPanel({
             sub={
               result.crewActive
                 ? t("consResult.labor.crew")
-                : result.constructionLaborDetails || t("consResult.labor.formula")
+                : px(result.constructionLaborDetails) || t("consResult.labor.formula")
             }
             value={consLabor}
             currency={currency}
@@ -155,7 +155,7 @@ export default function ResultsPanel({
             label={t("consResult.logistics")}
             sub={
               consLog > 0
-                ? result.consLogisticsDetails || t("consResult.logistics.combo")
+                ? px(result.consLogisticsDetails) || t("consResult.logistics.combo")
                 : t("consResult.logistics.empty")
             }
             value={consLog}
@@ -218,7 +218,7 @@ export default function ResultsPanel({
         <div className="space-y-2 font-mono text-sm">
           {machine && (
             <Row
-              label={`${t("row.machine")} · ${machine.name}`}
+              label={`${t("row.machine")} · ${px(machine.name)}`}
               value={`${formatNumber(Number(machine.hourlyRate) || 0, 0)} ₺/sa`}
               icon={Factory}
               muted
@@ -258,14 +258,14 @@ export default function ResultsPanel({
           {isCons && consEquipment > 0 && (
             <>
               <Row
-                label="🏗️ Ekipman Gideri"
+                label={`🏗️ ${t("consResult.equipment")}`}
                 value={formatCurrency(consEquipment, currency)}
                 testId="result-equipment-cost"
               />
               {(result.equipmentBreakdown || []).map((e) => (
                 <Row
                   key={e.key}
-                  label={`· ${e.label}`}
+                  label={`· ${px(e.label)}`}
                   value={formatCurrency(e.cost, currency)}
                   muted
                   inset
@@ -276,7 +276,7 @@ export default function ResultsPanel({
           )}
           {isCons && consLog > 0 && (
             <Row
-              label={`🚚 Nakliye (${result.consLogisticsDetails})`}
+              label={`🚚 ${t("consResult.logistics")} (${px(result.consLogisticsDetails)})`}
               value={formatCurrency(consLog, currency)}
               testId="result-logistics-cost"
             />
