@@ -245,6 +245,7 @@ export function restoreFromHistory(q, setters, defaults) {
         ...(q.cncExtra || {}),
         features: { ...DEFAULT_CNC_EXTRA.features, ...((q.cncExtra && q.cncExtra.features) || {}) },
         qc: { ...DEFAULT_CNC_EXTRA.qc, ...((q.cncExtra && q.cncExtra.qc) || {}) },
+        turnFeatures: { ...DEFAULT_CNC_EXTRA.turnFeatures, ...((q.cncExtra && q.cncExtra.turnFeatures) || {}) },
       });
   }
   if (q.quantity) setQuantity(String(q.quantity));

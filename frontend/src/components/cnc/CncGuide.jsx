@@ -11,6 +11,7 @@ import { MATERIALS, MATERIAL_KEYS, formatNumber } from "../../lib/cnc";
 import {
   CUTTING_DATA,
   TOOL_MATERIALS,
+  MILL_TYPES,
   cuttingCalc,
   METRIC_COARSE,
   METRIC_FINE,
@@ -79,17 +80,34 @@ function SpeedsTab() {
   const [tool, setTool] = useState("carbide");
   const [dia, setDia] = useState("10");
   const [z, setZ] = useState("3");
+  const [millType, setMillTypeRaw] = useState("end");
   const [vcO, setVcO] = useState("");
   const [chipO, setChipO] = useState("");
+  const isInsert = op === "mill" && millType === "insert";
+  // Parmak/uçlu freze değişince tipik çap ve diş sayısı önerilir
+  const setMillType = (mt) => {
+    setMillTypeRaw(mt);
+    if (mt === "insert") {
+      setDia("50");
+      setZ("5");
+      if (tool === "hss") setTool("carbide");
+    } else {
+      setDia("10");
+      setZ("3");
+    }
+  };
+  // Kesici uçlar HSS olmaz
+  const toolOptions = Object.values(TOOL_MATERIALS).filter((tm) => !(isInsert && tm.key === "hss"));
   // Malzeme, işlem veya takım değişince kullanıcının girdiği katalog değerleri sıfırlanır
   React.useEffect(() => {
     setVcO("");
     setChipO("");
-  }, [mat, op, tool]);
+  }, [mat, op, tool, millType]);
   const r = useMemo(
-    () => cuttingCalc({ materialKey: mat, diameter: dia, flutes: z, op, tool, vcOverride: vcO, chipOverride: chipO }),
-    [mat, dia, z, op, tool, vcO, chipO],
+    () => cuttingCalc({ materialKey: mat, diameter: dia, flutes: z, op, tool, millType, vcOverride: vcO, chipOverride: chipO }),
+    [mat, dia, z, op, tool, millType, vcO, chipO],
   );
+  const ok = r && !r.needsCatalog && !r.unsupported;
   const n0 = (v) => formatNumber(Math.round(v), 0);
 
   return (
@@ -109,8 +127,17 @@ function SpeedsTab() {
           {t("guide.op.turn", "Torna")}
         </button>
       </div>
-      <div className="segmented mb-4 grid-cols-2">
-        {Object.values(TOOL_MATERIALS).map((tm) => (
+      {op === "mill" && (
+        <div className="segmented mb-3 grid-cols-2" data-testid="guide-mill-type">
+          {Object.values(MILL_TYPES).map((mt) => (
+            <button key={mt.key} type="button" data-active={millType === mt.key} onClick={() => setMillType(mt.key)} data-testid={`guide-mill-${mt.key}`}>
+              {t(mt.labelKey, mt.label)}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className={`segmented mb-4 ${toolOptions.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
+        {toolOptions.map((tm) => (
           <button key={tm.key} type="button" data-active={tool === tm.key} onClick={() => setTool(tm.key)} data-testid={`guide-tool-${tm.key}`}>
             {t(tm.labelKey, tm.label)}
           </button>
@@ -143,7 +170,9 @@ function SpeedsTab() {
         </div>
         {op === "mill" && (
           <div>
-            <label className="label-tech mb-2 block">{t("guide.flutes", "Ağız sayısı")}</label>
+            <label className="label-tech mb-2 block">
+              {isInsert ? t("guide.inserts", "Uç sayısı") : t("guide.flutes", "Ağız sayısı")}
+            </label>
             <input type="number" inputMode="numeric" min="1" step="1" value={z} onChange={(e) => setZ(e.target.value)} className="dim-input h-12 w-full rounded-lg px-4" data-testid="guide-flutes" />
           </div>
         )}
@@ -177,7 +206,7 @@ function SpeedsTab() {
                 inputMode="decimal"
                 min="0"
                 value={vcO}
-                placeholder={String(Math.round(r.vcTable))}
+                placeholder={r.vcTable > 0 ? String(Math.round(r.vcTable)) : t("guide.enter", "girin")}
                 onChange={(e) => setVcO(e.target.value)}
                 className="num-sm w-full"
                 data-testid="guide-vc"
@@ -185,7 +214,7 @@ function SpeedsTab() {
             </label>
             <label className="block">
               <span className="mb-1 block text-[11px] text-slate-500">
-                {op === "mill" ? "fz (mm/diş)" : "f (mm/dev)"}
+                {op === "mill" ? (isInsert ? "fz (mm/uç)" : "fz (mm/diş)") : "f (mm/dev)"}
               </span>
               <input
                 type="number"
@@ -193,14 +222,24 @@ function SpeedsTab() {
                 min="0"
                 step="0.005"
                 value={chipO}
-                placeholder={String(Math.round(r.chipTable * 1000) / 1000)}
+                placeholder={r.chipTable > 0 ? String(Math.round(r.chipTable * 1000) / 1000) : ""}
                 onChange={(e) => setChipO(e.target.value)}
                 className="num-sm w-full"
                 data-testid="guide-chip"
               />
             </label>
           </div>
-          <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
+          {tool === "other" && (
+            <p className="mt-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-2 text-[11.5px] leading-relaxed text-slate-300" data-testid="guide-other-note">
+              {t("guide.otherNote", "Sermet, seramik, CBN ve PCD (elmas) takımların kesme hızı malzemeye göre çok değişir. Takımınızın kataloğundaki Vc değerini girin.")}
+            </p>
+          )}
+          {r.unsupported && (
+            <p className="mt-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-2 text-[11.5px] leading-relaxed text-slate-300" data-testid="guide-unsupported">
+              {t("guide.unsupported", "Bu malzeme genelde kesici uçla işlenmez (ahşap ve MDF parmak frezeyle işlenir). Yine de kullanıyorsanız katalog değerini girin.")}
+            </p>
+          )}
+          <p className={`mt-2 text-[11px] leading-relaxed text-slate-500 ${tool === "other" && !vcO ? "hidden" : ""}`}>
             {vcO || chipO
               ? t("guide.usingCatalog", "Sizin girdiğiniz değerle hesaplanıyor.")
               : t("guide.usingTable", "Boş bırakılırsa genel tablo değeri (gri yazan) kullanılır. Takımınızın kataloğundaki değeri yazarsanız hesap ona göre yapılır.")}
@@ -208,7 +247,7 @@ function SpeedsTab() {
         </div>
       )}
 
-      {r ? (
+      {ok ? (
         <div className="mt-5 grid grid-cols-2 gap-3" data-testid="guide-speeds-result">
           <div className="rounded-xl border border-sky-500/30 bg-sky-500/10 p-4">
             <div className="text-[11px] font-semibold text-slate-400">{t("guide.rpm", "Devir (n)")}</div>
@@ -222,13 +261,17 @@ function SpeedsTab() {
           </div>
           <div className="col-span-2 rounded-xl border border-slate-800 bg-slate-900/50 px-4 py-3 font-mono text-[12px] leading-relaxed text-slate-400">
             Vc = {n0(r.vc)} m/dk
-            {op === "mill" ? <> · fz = {formatNumber(r.fz, 3)} mm/diş</> : <> · f = {formatNumber(r.feedPerRev, 3)} mm/dev</>}
+            {op === "mill" ? <> · fz = {formatNumber(r.fz, 3)} {isInsert ? "mm/uç" : "mm/diş"}</> : <> · f = {formatNumber(r.feedPerRev, 3)} mm/dev</>}
             <br />n = 1000 × Vc ÷ (π × D)
             {op === "mill" ? <> · Vf = n × z × fz</> : <> · Vf = n × f</>}
           </div>
         </div>
       ) : (
-        <p className="mt-4 text-sm text-slate-500">{t("guide.speeds.empty", "Takım çapını girin.")}</p>
+        <p className="mt-4 text-sm text-slate-500" data-testid="guide-speeds-empty">
+          {r && (r.needsCatalog || r.unsupported)
+            ? t("guide.speeds.needVc", "Hesap için yukarıya Vc değerini girin.")
+            : t("guide.speeds.empty", "Takım çapını girin.")}
+        </p>
       )}
       <p className="mt-3 text-[11px] leading-relaxed text-slate-500">
         {t("guide.speeds.note", "Yaklaşık başlangıç değerleridir. Takım üreticisinin kataloğunu, makinenin gücünü ve bağlama rijitliğini göz önünde bulundurun; ilk parçada %70 ile başlayıp artırın.")}

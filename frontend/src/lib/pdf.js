@@ -214,6 +214,12 @@ export async function generateQuotePDF({
           ...(result.allowanceMm > 0
             ? [[t("pdf.spec.stock", "Ham malzeme"), `${result.stockLabel.replace(/×/g, "x")} (+${formatNumber(result.allowanceMm, 1)} mm)`]]
             : []),
+          ...(result.barInfo && result.barInfo.partsPerBar
+            ? [[
+                t("pdf.spec.bar", "Çubuk"),
+                `${formatNumber(result.barInfo.barLen / 1000, 1)} m: ${result.barInfo.partsPerBar} ${tr(t("pdf.spec.bar.per", "parça/çubuk"))}, ${result.barInfo.barsNeeded} ${tr(t("bar.bars", "çubuk"))}`,
+              ]]
+            : []),
           [t("pdf.spec.volume"), `${formatNumber(result.volumeCm3, 2)} cm³`],
           [t("pdf.spec.weight"), `${formatNumber(result.weightKg, 3)} kg`],
           ...(result.tolerance && result.tolerance.key !== "general"

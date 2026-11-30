@@ -122,6 +122,18 @@ export const PART_SHAPES = {
 };
 export const PART_SHAPE_KEYS = Object.keys(PART_SHAPES);
 
+// Piyasada satılan yuvarlak çubuk (mil) çapları, mm
+export const STANDARD_BAR_DIAMETERS = [
+  4, 5, 6, 8, 10, 12, 14, 15, 16, 18, 20, 22, 25, 28, 30, 32, 35, 38, 40, 42, 45, 48, 50, 55, 60, 65, 70,
+  75, 80, 85, 90, 95, 100, 105, 110, 115, 120, 125, 130, 140, 150, 160, 170, 180, 190, 200, 210, 220,
+  230, 240, 250, 260, 280, 300,
+];
+// Hesaplanan çaptan büyük ya da eşit en küçük piyasa çapı (listede yoksa hesaplanan çap)
+export function nextStandardBar(d) {
+  const x = Number(d) || 0;
+  return STANDARD_BAR_DIAMETERS.find((v) => v >= x - 1e-9) ?? x;
+}
+
 // --------------- İŞLEM DETAYLARI ---------------
 // Her özellik için alüminyumda tahmini süre (dk). Malzemenin işlenebilirlik katsayısı ile çarpılır.
 export const CNC_FEATURES = {
@@ -189,6 +201,9 @@ export const DEFAULT_CNC_EXTRA = {
   latheType: "xz",
   turnFeatures: Object.fromEntries(TURN_FEATURE_KEYS.map((k) => [k, ""])),
   partOff: true, // parça kesme kalemiyle ayrılıyor
+  roundToStandard: true, // ham çapı piyasa çapına yuvarla (yuvarlak mil)
+  barFeed: false, // tornada çubuktan art arda (true) veya tek tek kesilmiş kütükten (false)
+  barLengthMm: "3000", // çubuk boyu
 };
 
 // Adet kademeleri (teklif tablosu)
@@ -544,12 +559,33 @@ export function calculateQuote({
   let dimsLabel = "";
   let stockLabel = "";
   const f1 = (v) => (Math.round(v * 10) / 10).toLocaleString("tr-TR");
+  const qtyEarly = Math.max(Math.floor(Number(quantity) || 1), 1);
+  let barInfo = null;
+  let calcStockD = 0;
+  let stockD = 0;
   if (shape === "round") {
     partVolMm3 = (Math.PI / 4) * D * D * L;
-    const sD = D + 2 * a, sL = isTurn ? L + a + chuckMm + cutoffMm : L + 2 * a;
+    calcStockD = D + 2 * a;
+    const sD = ex.roundToStandard !== false ? nextStandardBar(calcStockD) : calcStockD;
+    let sL = isTurn ? L + a + chuckMm + cutoffMm : L + 2 * a;
+    // Çubuktan art arda tornalama: ayna payı çubuk başına bir kez kaybolur (son parça artığı)
+    if (isTurn && ex.barFeed) {
+      const barLen = Math.max(Number(ex.barLengthMm) || 3000, 100);
+      const perPart = L + a + cutoffMm;
+      const usable = barLen - chuckMm;
+      const partsPerBar = perPart > 0 ? Math.floor(usable / perPart) : 0;
+      if (partsPerBar >= 1) {
+        const remnantMm = barLen - partsPerBar * perPart;
+        sL = barLen / partsPerBar; // parça başına düşen çubuk boyu (artık dahil)
+        barInfo = { barLen, perPart, partsPerBar, remnantMm, barsNeeded: Math.ceil(qtyEarly / partsPerBar) };
+      } else {
+        barInfo = { barLen, perPart, tooLong: true };
+      }
+    }
     stockVolMm3 = (Math.PI / 4) * sD * sD * sL;
     dimsLabel = `Ø${f1(D)} × ${f1(L)} mm`;
     stockLabel = `Ø${f1(sD)} × ${f1(sL)} mm`;
+    stockD = sD;
   } else if (shape === "tube") {
     partVolMm3 = (Math.PI / 4) * (D * D - Di * Di) * L;
     const sD = D + 2 * a, sDi = Math.max(Di - 2 * a, 0), sL = isTurn ? L + a + chuckMm + cutoffMm : L + 2 * a;
@@ -592,7 +628,7 @@ export function calculateQuote({
     const fF = Math.max(Number(settings.turnFinishF) || 0.1, 0.01);
     const eff = Math.min(Math.max(Number(settings.turnEfficiency) || 0.6, 0.1), 1);
     const maxRpm = Math.max(Number(settings.maxRpm) || 4000, 100);
-    const sD = D + 2 * a;
+    const sD = shape === "round" && ex.roundToStandard !== false ? nextStandardBar(D + 2 * a) : D + 2 * a;
     const sDi = shape === "tube" ? Math.max(Di - 2 * a, 0) : 0;
     const cutLen = L + a; // alın payı dahil işlenen boy
     const machinedStock = (Math.PI / 4) * (sD * sD - sDi * sDi) * cutLen;
@@ -797,6 +833,9 @@ export function calculateQuote({
     featureTimeMin,
     isTurn,
     turning,
+    barInfo,
+    calcStockD,
+    stockD,
     latheType,
     latheRateMult,
     autoSetups,

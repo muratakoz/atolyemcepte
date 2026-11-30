@@ -31,6 +31,7 @@ import {
   PART_SHAPES,
   formatNumber,
 } from "../../lib/cnc";
+import { Switch } from "../ui/switch";
 import { useI18n } from "../../lib/i18n";
 
 const DimField = ({ id, label, value, onChange, icon: Icon, testId }) => (
@@ -250,10 +251,92 @@ export default function InputPanel({
               )}
             </p>
           )}
-          {result?.isTurn && (result.chuckMm > 0 || result.cutoffMm > 0) && (
+          {result?.isTurn && !result.barInfo?.partsPerBar && (result.chuckMm > 0 || result.cutoffMm > 0) && (
             <p className="mt-1 text-[11px] text-slate-400" data-testid="turn-stock-note">
               {t("allow.turnNote", "Ham boya ayna tutma payı ve kesme kalemi genişliği eklendi")}: +{formatNumber(result.chuckMm, 0)} + {formatNumber(result.cutoffMm, 0)} mm
             </p>
+          )}
+
+          {/* Piyasa çapına yuvarlama (yuvarlak mil) */}
+          {shape === "round" && result && (
+            <label className="mt-3 flex cursor-pointer items-center gap-3 rounded-lg border border-slate-800 bg-slate-950/40 px-3 py-2.5" data-testid="std-bar-row">
+              <span className="min-w-0 flex-1">
+                <span className="block text-[13px] font-semibold text-slate-100">{t("bar.std", "Piyasa çapına yuvarla")}</span>
+                <span className="block text-[11px] text-slate-500">
+                  {extra?.roundToStandard !== false && result.stockD !== result.calcStockD
+                    ? `${t("bar.calc", "Hesaplanan")} Ø${formatNumber(result.calcStockD, 1)} → ${t("bar.market", "piyasada")} Ø${formatNumber(result.stockD, 0)}`
+                    : t("bar.std.hint", "Satın alınabilen en yakın üst çubuk çapı kullanılır")}
+                </span>
+              </span>
+              <Switch
+                checked={extra?.roundToStandard !== false}
+                onCheckedChange={(v) => setEx({ roundToStandard: v })}
+                className="data-[state=checked]:bg-sky-500"
+                data-testid="std-bar-toggle"
+              />
+            </label>
+          )}
+
+          {/* Tornada ham malzeme şekli: kütük / çubuktan */}
+          {result?.isTurn && shape === "round" && (
+            <div className="mt-3" data-testid="bar-feed-box">
+              <div className="segmented grid-cols-2">
+                <button type="button" data-active={!extra?.barFeed} onClick={() => setEx({ barFeed: false })} data-testid="stock-billet">
+                  {t("bar.billet", "Kesilmiş kütük")}
+                </button>
+                <button type="button" data-active={!!extra?.barFeed} onClick={() => setEx({ barFeed: true })} data-testid="stock-bar">
+                  {t("bar.feed", "Çubuktan seri")}
+                </button>
+              </div>
+              {extra?.barFeed && (
+                <div className="mt-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[12px] text-slate-400">{t("bar.length", "Çubuk boyu")}</span>
+                    {["3000", "6000"].map((v) => (
+                      <button
+                        key={v}
+                        type="button"
+                        onClick={() => setEx({ barLengthMm: v })}
+                        className={`h-8 rounded-lg border px-3 font-mono text-[13px] font-semibold ${
+                          String(extra?.barLengthMm || "3000") === v
+                            ? "border-sky-500 bg-sky-500/15 text-sky-400"
+                            : "border-slate-800 bg-slate-950/70 text-slate-300"
+                        }`}
+                        data-testid={`bar-len-${v}`}
+                      >
+                        {Number(v) / 1000} m
+                      </button>
+                    ))}
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min="100"
+                      step="100"
+                      value={extra?.barLengthMm ?? "3000"}
+                      onChange={(e) => setEx({ barLengthMm: e.target.value })}
+                      className="num-sm w-24"
+                      aria-label={t("bar.length", "Çubuk boyu")}
+                      data-testid="bar-len-input"
+                    />
+                    <span className="text-[11px] text-slate-500">mm</span>
+                  </div>
+                  {result.barInfo?.tooLong ? (
+                    <p className="mt-2 text-[12px] font-semibold text-orange-500" data-testid="bar-too-long">
+                      {t("bar.tooLong", "Parça bu çubuk boyuna sığmıyor; kütük olarak hesaplandı.")}
+                    </p>
+                  ) : result.barInfo?.partsPerBar ? (
+                    <p className="mt-2 text-[12px] leading-relaxed text-slate-300" data-testid="bar-info">
+                      {t("bar.perBar", "Bir çubuktan")} <b>{result.barInfo.partsPerBar}</b> {t("bar.parts", "parça çıkar")} ·{" "}
+                      {result.quantity} {t("bar.forQty", "adet için")} <b>{result.barInfo.barsNeeded}</b> {t("bar.bars", "çubuk")} ·{" "}
+                      {t("bar.remnant", "çubuk sonu artığı")} {formatNumber(result.barInfo.remnantMm, 0)} mm
+                      <span className="mt-0.5 block text-[11px] text-slate-500">
+                        {t("bar.note", "Parça başı: boy + alın payı + kesme kalemi. Ayna payı çubuk başına bir kez düşülür; artık parçalara paylaştırılır.")}
+                      </span>
+                    </p>
+                  ) : null}
+                </div>
+              )}
+            </div>
           )}
           <p className="mt-1 text-[11px] text-slate-500">
             {t("allow.hint", "Malzeme bedeli ham ölçü üzerinden hesaplanır. Genelde 2–3 mm yeterlidir.")}

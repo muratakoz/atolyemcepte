@@ -26,21 +26,62 @@ export const CUTTING_DATA = {
   polycarbonate: { vc: 200, fz: 0.06, drill: 0.02 },
 };
 
+// Kaplamalı karbür kesici uç (uçlu freze ve torna) için kesme hızı (m/dk) ve uçlu frezede uç başı ilerleme (mm/uç)
+// Ahşap/MDF için kesici uç kullanılmaz → tabloda yok
+export const INSERT_DATA = {
+  aluminum: { vc: 500, fz: 0.15 },
+  aluminum7075: { vc: 450, fz: 0.15 },
+  steel: { vc: 200, fz: 0.15 },
+  steel1040: { vc: 210, fz: 0.15 },
+  freeCutting: { vc: 260, fz: 0.15 },
+  steel4140: { vc: 170, fz: 0.12 },
+  stainless: { vc: 160, fz: 0.12 },
+  stainless316: { vc: 150, fz: 0.12 },
+  brass: { vc: 300, fz: 0.15 },
+  copper: { vc: 250, fz: 0.12 },
+  titanium: { vc: 60, fz: 0.1 },
+  castIron: { vc: 180, fz: 0.18 },
+  kestamid: { vc: 300, fz: 0.15 },
+  delrin: { vc: 300, fz: 0.15 },
+  teflon: { vc: 250, fz: 0.15 },
+  fiber: { vc: 200, fz: 0.12 },
+  acrylic: { vc: 300, fz: 0.12 },
+  polycarbonate: { vc: 250, fz: 0.12 },
+};
+
 export const TOOL_MATERIALS = {
   carbide: { key: "carbide", labelKey: "guide.tool.carbide", label: "Karbür", factor: 1 },
   hss: { key: "hss", labelKey: "guide.tool.hss", label: "HSS", factor: 0.35 },
+  // Sermet, seramik, CBN, PCD: malzemeye çok bağlı olduğu için tablo değeri verilmez, katalog değeri istenir
+  other: { key: "other", labelKey: "guide.tool.other", label: "Diğer", factor: null },
+};
+
+export const MILL_TYPES = {
+  end: { key: "end", labelKey: "guide.mill.end", label: "Parmak freze" },
+  insert: { key: "insert", labelKey: "guide.mill.insert", label: "Uçlu freze" },
 };
 
 // Devir ve ilerleme hesabı
+// op: mill | drill | turn · millType: end (parmak) | insert (uçlu)
 // vcOverride / chipOverride: kullanıcı takım kataloğundaki değeri girerse tablo yerine o kullanılır
-export function cuttingCalc({ materialKey, diameter, flutes, op = "mill", tool = "carbide", vcOverride, chipOverride }) {
+export function cuttingCalc({ materialKey, diameter, flutes, op = "mill", tool = "carbide", millType = "end", vcOverride, chipOverride }) {
   const d = CUTTING_DATA[materialKey];
   const D = Number(diameter) || 0;
   const z = Math.max(Math.floor(Number(flutes) || 1), 1);
   if (!d || D <= 0) return null;
-  const tf = (TOOL_MATERIALS[tool] || TOOL_MATERIALS.carbide).factor;
-  const vcTable = (op === "drill" ? d.vc * 0.6 : d.vc) * tf;
+  const tm = TOOL_MATERIALS[tool] || TOOL_MATERIALS.carbide;
+  const useInsert = (op === "mill" && millType === "insert") || op === "turn";
+  const ins = INSERT_DATA[materialKey];
+  if (useInsert && !ins && !(Number(vcOverride) > 0)) return { unsupported: true };
+  // Tablo kesme hızı
+  let vcTable = null;
+  if (tm.factor != null) {
+    const base = useInsert ? ins.vc : op === "drill" ? d.vc * 0.6 : d.vc;
+    vcTable = base * tm.factor;
+  }
   const vc = Number(vcOverride) > 0 ? Number(vcOverride) : vcTable;
+  // "Diğer" takımda katalog değeri olmadan hesap yapılmaz
+  if (!(vc > 0)) return { needsCatalog: true };
   const rpm = (1000 * vc) / (Math.PI * D);
   if (op === "turn") {
     // Torna: D = iş parçası çapı, f = devir başı ilerleme (mm/dev)
@@ -53,7 +94,7 @@ export function cuttingCalc({ materialKey, diameter, flutes, op = "mill", tool =
     const f = Number(chipOverride) > 0 ? Number(chipOverride) : fTable;
     return { vc, vcTable, rpm, feedPerRev: f, chipTable: fTable, feed: rpm * f };
   }
-  const fzTable = d.fz * Math.min(Math.max(D / 10, 0.3), 2);
+  const fzTable = useInsert ? ins.fz : d.fz * Math.min(Math.max(D / 10, 0.3), 2);
   const fz = Number(chipOverride) > 0 ? Number(chipOverride) : fzTable;
   return { vc, vcTable, rpm, fz, chipTable: fzTable, feed: rpm * z * fz };
 }
