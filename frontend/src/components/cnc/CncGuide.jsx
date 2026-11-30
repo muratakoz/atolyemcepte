@@ -76,7 +76,17 @@ function SpeedsTab() {
   const [tool, setTool] = useState("carbide");
   const [dia, setDia] = useState("10");
   const [z, setZ] = useState("3");
-  const r = useMemo(() => cuttingCalc({ materialKey: mat, diameter: dia, flutes: z, op, tool }), [mat, dia, z, op, tool]);
+  const [vcO, setVcO] = useState("");
+  const [chipO, setChipO] = useState("");
+  // Malzeme, işlem veya takım değişince kullanıcının girdiği katalog değerleri sıfırlanır
+  React.useEffect(() => {
+    setVcO("");
+    setChipO("");
+  }, [mat, op, tool]);
+  const r = useMemo(
+    () => cuttingCalc({ materialKey: mat, diameter: dia, flutes: z, op, tool, vcOverride: vcO, chipOverride: chipO }),
+    [mat, dia, z, op, tool, vcO, chipO],
+  );
   const n0 = (v) => formatNumber(Math.round(v), 0);
 
   return (
@@ -130,6 +140,65 @@ function SpeedsTab() {
           </div>
         )}
       </div>
+
+      {r && (
+        <div className="mt-4 rounded-xl border border-slate-800 bg-slate-900/50 p-3" data-testid="guide-overrides">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-slate-200">
+              {t("guide.catalog", "Takım kataloğundaki değer")}
+            </span>
+            {(vcO || chipO) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setVcO("");
+                  setChipO("");
+                }}
+                className="text-[11px] font-semibold text-sky-500 underline underline-offset-2"
+                data-testid="guide-reset"
+              >
+                {t("guide.useTable", "Tablo değerine dön")}
+              </button>
+            )}
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <label className="block">
+              <span className="mb-1 block text-[11px] text-slate-500">Vc (m/dk)</span>
+              <input
+                type="number"
+                inputMode="decimal"
+                min="0"
+                value={vcO}
+                placeholder={String(Math.round(r.vcTable))}
+                onChange={(e) => setVcO(e.target.value)}
+                className="num-sm w-full"
+                data-testid="guide-vc"
+              />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-[11px] text-slate-500">
+                {op === "mill" ? "fz (mm/diş)" : "f (mm/dev)"}
+              </span>
+              <input
+                type="number"
+                inputMode="decimal"
+                min="0"
+                step="0.005"
+                value={chipO}
+                placeholder={String(Math.round(r.chipTable * 1000) / 1000)}
+                onChange={(e) => setChipO(e.target.value)}
+                className="num-sm w-full"
+                data-testid="guide-chip"
+              />
+            </label>
+          </div>
+          <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
+            {vcO || chipO
+              ? t("guide.usingCatalog", "Sizin girdiğiniz değerle hesaplanıyor.")
+              : t("guide.usingTable", "Boş bırakılırsa genel tablo değeri (gri yazan) kullanılır. Takımınızın kataloğundaki değeri yazarsanız hesap ona göre yapılır.")}
+          </p>
+        </div>
+      )}
 
       {r ? (
         <div className="mt-5 grid grid-cols-2 gap-3" data-testid="guide-speeds-result">

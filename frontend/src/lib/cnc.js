@@ -364,6 +364,8 @@ export const DEFAULT_SETTINGS = {
   handlingMinPerSetup: 2, // her ek bağlama için parça başı söküp takma (dk)
   featureMinutes: Object.fromEntries(CNC_FEATURE_KEYS.map((k) => [k, CNC_FEATURES[k].defaultMin])),
   qcCosts: Object.fromEntries(QC_KEYS.map((k) => [k, QC_OPTIONS[k].defaultCost])),
+  toleranceMult: Object.fromEntries(TOLERANCE_KEYS.map((k) => [k, TOLERANCES[k].multiplier])),
+  surfaceMult: Object.fromEntries(SURFACE_KEYS.map((k) => [k, SURFACES[k].multiplier])),
   fasonDefaults: Object.fromEntries(
     FASON_KEYS.map((k) => [
       k,
@@ -450,6 +452,8 @@ export function loadSettings() {
         ...(parsed.featureMinutes || {}),
       },
       qcCosts: { ...DEFAULT_SETTINGS.qcCosts, ...(parsed.qcCosts || {}) },
+      toleranceMult: { ...DEFAULT_SETTINGS.toleranceMult, ...(parsed.toleranceMult || {}) },
+      surfaceMult: { ...DEFAULT_SETTINGS.surfaceMult, ...(parsed.surfaceMult || {}) },
     };
   } catch {
     return { ...DEFAULT_SETTINGS };
@@ -545,7 +549,9 @@ export function calculateQuote({
   // Tolerans ve yüzey kalitesi süreyi uzatır
   const tolerance = TOLERANCES[ex.tolerance] || TOLERANCES.general;
   const surface = SURFACES[ex.surface] || SURFACES.ra32;
-  const qualityMult = tolerance.multiplier * surface.multiplier;
+  const tolMult = Number(settings.toleranceMult?.[tolerance.key]) || tolerance.multiplier;
+  const surfMult = Number(settings.surfaceMult?.[surface.key]) || surface.multiplier;
+  const qualityMult = tolMult * surfMult;
 
   // Bağlama sayısı: her ek bağlama parça başına söküp-takma süresi ekler
   const setups = Math.max(Math.floor(Number(ex.setups) || 1), 1);

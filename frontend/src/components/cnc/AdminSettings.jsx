@@ -26,6 +26,7 @@ import {
   Trash2,
   FlaskConical,
   Boxes,
+  Target,
 } from "lucide-react";
 import {
   Select,
@@ -45,6 +46,14 @@ import {
   FASON_TYPES,
   FASON_KEYS,
   FASON_MODES,
+  CNC_FEATURES,
+  CNC_FEATURE_KEYS,
+  QC_OPTIONS,
+  QC_KEYS,
+  TOLERANCES,
+  TOLERANCE_KEYS,
+  SURFACES,
+  SURFACE_KEYS,
 } from "../../lib/cnc";
 import { useI18n } from "../../lib/i18n";
 import { toast } from "sonner";
@@ -552,6 +561,108 @@ export default function AdminSettings({
                 </div>
               </div>
             </div>
+          </section>
+
+          <Separator className="bg-slate-800" />
+
+          {/* CNC işlem değerleri — tahmini başlangıç değerleri, kullanıcı kendi atölyesine göre değiştirir */}
+          <section data-testid="cnc-ops-settings-section" id="cnc-ops-settings">
+            <div className="mb-1 flex items-center gap-2">
+              <Target className="h-4 w-4 text-orange-400" />
+              <h3 className="text-sm font-bold uppercase tracking-wider text-slate-200">
+                {t("admin.section.cncOps", "CNC işlem süreleri ve ücretleri")}
+              </h3>
+            </div>
+            <p className="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-slate-200">
+              {t(
+                "admin.cncOps.note",
+                "Bu değerler tahmini başlangıç değerleridir. Kendi atölyenizin süre ve fiyatlarını girin; teklifler bu değerlerle hesaplanır.",
+              )}
+            </p>
+
+            <MiniGroup title={t("admin.cncOps.features", "İşlem başı süre (alüminyumda)")} suffix={t("unit.min", "dk")}>
+              {CNC_FEATURE_KEYS.map((k) => (
+                <MiniField
+                  key={k}
+                  label={t(CNC_FEATURES[k].labelKey, CNC_FEATURES[k].label)}
+                  step="0.1"
+                  suffix={t("unit.min", "dk")}
+                  value={local.featureMinutes?.[k] ?? CNC_FEATURES[k].defaultMin}
+                  onChange={(v) =>
+                    setLocal((s) => ({ ...s, featureMinutes: { ...(s.featureMinutes || {}), [k]: v } }))
+                  }
+                  testId={`feat-min-${k}`}
+                />
+              ))}
+            </MiniGroup>
+
+            <MiniGroup title={t("admin.cncOps.setup", "Programlama ve bağlama")}>
+              <MiniField
+                label={t("admin.cncOps.camRate", "CAM programlama")}
+                suffix="₺/sa"
+                value={local.camHourlyRate ?? DEFAULT_SETTINGS.camHourlyRate}
+                onChange={(v) => setLocal((s) => ({ ...s, camHourlyRate: v }))}
+                testId="cam-rate"
+              />
+              <MiniField
+                label={t("admin.cncOps.fixture", "Ek bağlama hazırlığı (tek sefer)")}
+                suffix={t("unit.min", "dk")}
+                value={local.fixtureMinPerSetup ?? DEFAULT_SETTINGS.fixtureMinPerSetup}
+                onChange={(v) => setLocal((s) => ({ ...s, fixtureMinPerSetup: v }))}
+                testId="fixture-min"
+              />
+              <MiniField
+                label={t("admin.cncOps.handling", "Ek bağlama (parça başı)")}
+                step="0.5"
+                suffix={t("unit.min", "dk")}
+                value={local.handlingMinPerSetup ?? DEFAULT_SETTINGS.handlingMinPerSetup}
+                onChange={(v) => setLocal((s) => ({ ...s, handlingMinPerSetup: v }))}
+                testId="handling-min"
+              />
+            </MiniGroup>
+
+            <MiniGroup title={t("admin.cncOps.qc", "Kalite kontrol ücretleri")}>
+              {QC_KEYS.map((k) => (
+                <MiniField
+                  key={k}
+                  label={t(QC_OPTIONS[k].labelKey, QC_OPTIONS[k].label)}
+                  suffix="₺"
+                  value={local.qcCosts?.[k] ?? QC_OPTIONS[k].defaultCost}
+                  onChange={(v) => setLocal((s) => ({ ...s, qcCosts: { ...(s.qcCosts || {}), [k]: v } }))}
+                  testId={`qc-cost-${k}`}
+                />
+              ))}
+            </MiniGroup>
+
+            <MiniGroup title={t("admin.cncOps.tol", "Tolerans süre çarpanı")}>
+              {TOLERANCE_KEYS.map((k) => (
+                <MiniField
+                  key={k}
+                  label={`${t(TOLERANCES[k].labelKey, TOLERANCES[k].label)} (${TOLERANCES[k].note})`}
+                  step="0.05"
+                  min="1"
+                  suffix="×"
+                  value={local.toleranceMult?.[k] ?? TOLERANCES[k].multiplier}
+                  onChange={(v) => setLocal((s) => ({ ...s, toleranceMult: { ...(s.toleranceMult || {}), [k]: v } }))}
+                  testId={`tol-mult-${k}`}
+                />
+              ))}
+            </MiniGroup>
+
+            <MiniGroup title={t("admin.cncOps.surf", "Yüzey kalitesi süre çarpanı")}>
+              {SURFACE_KEYS.map((k) => (
+                <MiniField
+                  key={k}
+                  label={`${SURFACES[k].label} · ${t(SURFACES[k].noteKey, SURFACES[k].note)}`}
+                  step="0.05"
+                  min="1"
+                  suffix="×"
+                  value={local.surfaceMult?.[k] ?? SURFACES[k].multiplier}
+                  onChange={(v) => setLocal((s) => ({ ...s, surfaceMult: { ...(s.surfaceMult || {}), [k]: v } }))}
+                  testId={`surf-mult-${k}`}
+                />
+              ))}
+            </MiniGroup>
           </section>
 
           <Separator className="bg-slate-800" />
@@ -1121,6 +1232,34 @@ const NumberField = ({
     </div>
   );
 };
+
+// ===== Küçük sayı alanları (CNC işlem değerleri) =====
+const MiniGroup = ({ title, children }) => (
+  <div className="mb-4">
+    <div className="mb-2 text-xs font-semibold text-slate-300">{title}</div>
+    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">{children}</div>
+  </div>
+);
+
+const MiniField = ({ label, value, onChange, suffix, step = "1", min = "0", testId }) => (
+  <label className="flex items-center gap-3 rounded-lg border border-slate-800 bg-slate-900/60 px-3 py-2">
+    <span className="min-w-0 flex-1 text-[12.5px] leading-snug text-slate-200">{label}</span>
+    <span className="relative shrink-0">
+      <Input
+        type="number"
+        min={min}
+        step={step}
+        value={value}
+        onChange={(e) => onChange(e.target.value === "" ? "" : Number(e.target.value))}
+        className="h-9 w-[124px] border-slate-800 bg-slate-950 pr-10 text-right font-mono text-sm font-bold text-slate-100"
+        data-testid={testId}
+      />
+      <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 font-mono text-[10px] text-slate-500">
+        {suffix}
+      </span>
+    </span>
+  </label>
+);
 
 // ===== Construction module prices grid =====
 const CONS_PRICE_GROUPS = [

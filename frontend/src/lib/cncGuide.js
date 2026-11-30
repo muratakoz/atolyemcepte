@@ -29,20 +29,24 @@ export const TOOL_MATERIALS = {
 };
 
 // Devir ve ilerleme hesabı
-export function cuttingCalc({ materialKey, diameter, flutes, op = "mill", tool = "carbide" }) {
+// vcOverride / chipOverride: kullanıcı takım kataloğundaki değeri girerse tablo yerine o kullanılır
+export function cuttingCalc({ materialKey, diameter, flutes, op = "mill", tool = "carbide", vcOverride, chipOverride }) {
   const d = CUTTING_DATA[materialKey];
   const D = Number(diameter) || 0;
   const z = Math.max(Math.floor(Number(flutes) || 1), 1);
   if (!d || D <= 0) return null;
   const tf = (TOOL_MATERIALS[tool] || TOOL_MATERIALS.carbide).factor;
-  const vc = (op === "drill" ? d.vc * 0.6 : d.vc) * tf;
+  const vcTable = (op === "drill" ? d.vc * 0.6 : d.vc) * tf;
+  const vc = Number(vcOverride) > 0 ? Number(vcOverride) : vcTable;
   const rpm = (1000 * vc) / (Math.PI * D);
   if (op === "drill") {
-    const f = D * d.drill;
-    return { vc, rpm, feedPerRev: f, feed: rpm * f };
+    const fTable = D * d.drill;
+    const f = Number(chipOverride) > 0 ? Number(chipOverride) : fTable;
+    return { vc, vcTable, rpm, feedPerRev: f, chipTable: fTable, feed: rpm * f };
   }
-  const fz = d.fz * Math.min(Math.max(D / 10, 0.3), 2);
-  return { vc, rpm, fz, feed: rpm * z * fz };
+  const fzTable = d.fz * Math.min(Math.max(D / 10, 0.3), 2);
+  const fz = Number(chipOverride) > 0 ? Number(chipOverride) : fzTable;
+  return { vc, vcTable, rpm, fz, chipTable: fzTable, feed: rpm * z * fz };
 }
 
 // Metrik kaba diş: [ölçü, hatve, kılavuz matkabı, geçiş deliği (orta)]

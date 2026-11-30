@@ -14,6 +14,7 @@ import {
   Table2,
   Minus,
   Plus,
+  Info,
 } from "lucide-react";
 import { Switch } from "../ui/switch";
 import {
@@ -54,6 +55,32 @@ const Header = ({ icon: Icon, tone = "sky", title, sub, tag }) => (
   </header>
 );
 
+// "Tahmini değer" notu + ayarlara git düğmesi
+function EstimateNote({ text, onOpenSettings }) {
+  const { t } = useI18n();
+  return (
+    <div className="mt-4 flex items-start gap-2.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2.5" data-testid="estimate-note">
+      <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
+      <p className="min-w-0 flex-1 text-[11.5px] leading-relaxed text-slate-300">
+        {text}
+        {onOpenSettings && (
+          <>
+            {" "}
+            <button
+              type="button"
+              onClick={onOpenSettings}
+              className="font-semibold text-sky-500 underline underline-offset-2"
+              data-testid="estimate-open-settings"
+            >
+              {t("est.edit", "Ayarlardan değiştir")}
+            </button>
+          </>
+        )}
+      </p>
+    </div>
+  );
+}
+
 // Küçük sayaç: − [n] +
 function Counter({ value, onChange, min = 0, testId }) {
   const n = Math.max(parseInt(value, 10) || 0, min);
@@ -91,7 +118,7 @@ function Counter({ value, onChange, min = 0, testId }) {
   );
 }
 
-export function OperationsCard({ extra, setExtra, result }) {
+export function OperationsCard({ extra, setExtra, result, onOpenSettings }) {
   const { t } = useI18n();
   const setFeature = (k, v) =>
     setExtra((p) => ({ ...p, features: { ...(p.features || {}), [k]: v } }));
@@ -171,11 +198,15 @@ export function OperationsCard({ extra, setExtra, result }) {
           </b>
         </p>
       )}
+      <EstimateNote
+        text={t("est.ops", "İşlem süreleri, bağlama süresi ve CAM saat ücreti tahmini başlangıç değerleridir; kendi atölyenize göre ayarlayın.")}
+        onOpenSettings={onOpenSettings}
+      />
     </section>
   );
 }
 
-export function QualityCard({ extra, setExtra, result, tiers, currency = "₺", locale = "tr-TR", onPickQuantity }) {
+export function QualityCard({ extra, setExtra, result, tiers, settings, currency = "₺", locale = "tr-TR", onPickQuantity, onOpenSettings }) {
   const { t } = useI18n();
   const money = (v) =>
     `${Number(v || 0).toLocaleString(locale, { maximumFractionDigits: v >= 100 ? 0 : 2 })} ${currency}`;
@@ -210,7 +241,7 @@ export function QualityCard({ extra, setExtra, result, tiers, currency = "₺", 
                 {t(o.labelKey, o.label)}
               </span>
               <span className="block font-mono text-[11px] text-slate-500">
-                {o.note} · ×{o.multiplier}
+                {o.note} · ×{Number(settings?.toleranceMult?.[o.key]) || o.multiplier}
               </span>
             </button>
           );
@@ -238,7 +269,7 @@ export function QualityCard({ extra, setExtra, result, tiers, currency = "₺", 
                 {o.label}
               </span>
               <span className="block text-[11px] text-slate-500">
-                {t(o.noteKey, o.note)} · ×{o.multiplier}
+                {t(o.noteKey, o.note)} · ×{Number(settings?.surfaceMult?.[o.key]) || o.multiplier}
               </span>
             </button>
           );
@@ -253,7 +284,7 @@ export function QualityCard({ extra, setExtra, result, tiers, currency = "₺", 
         {QC_KEYS.map((k) => {
           const o = QC_OPTIONS[k];
           const on = !!extra.qc?.[k];
-          const cost = result?.qcBreakdown?.[k]?.cost;
+          const cost = Number(settings?.qcCosts?.[k] ?? o.defaultCost) || 0;
           return (
             <label
               key={k}
@@ -267,7 +298,7 @@ export function QualityCard({ extra, setExtra, result, tiers, currency = "₺", 
                   {t(o.labelKey, o.label)}
                 </span>
                 <span className="block text-[11px] text-slate-500">
-                  {on && cost ? `${money(cost)} · ` : ""}
+                  {cost ? `${money(cost)} · ` : ""}
                   {t("qual.qc.once", "Sipariş başına bir kez")}
                 </span>
               </span>
@@ -281,6 +312,11 @@ export function QualityCard({ extra, setExtra, result, tiers, currency = "₺", 
           );
         })}
       </div>
+
+      <EstimateNote
+        text={t("est.qual", "Tolerans ve yüzey çarpanları ile kalite kontrol ücretleri tahminidir.")}
+        onOpenSettings={onOpenSettings}
+      />
 
       {Array.isArray(tiers) && tiers.length > 0 && (
         <>

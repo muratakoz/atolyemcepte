@@ -831,12 +831,14 @@ export default function CNCDashboard({ theme = "light", onThemeChange = () => {}
                   )}
                 </section>
 
-                <OperationsCard extra={cncExtra} setExtra={setCncExtra} result={result} />
+                <OperationsCard extra={cncExtra} setExtra={setCncExtra} result={result} onOpenSettings={() => setAdminOpen(true)} />
                 <QualityCard
                   extra={cncExtra}
                   setExtra={setCncExtra}
                   result={result}
                   tiers={cncTiers}
+                  settings={settings}
+                  onOpenSettings={() => setAdminOpen(true)}
                   currency={settings.currency}
                   locale={locale}
                   onPickQuantity={(q) => setQuantity(String(q))}
