@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { ArrowLeft, Gauge, Hexagon, Layers3, Target, BookOpen } from "lucide-react";
+import { ArrowLeft, Gauge, Hexagon, Layers3, Target, BookOpen, Move3d } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -19,6 +19,8 @@ import {
   ISO286,
   FITS,
   ROUGHNESS,
+  LATHE_AXES,
+  LATHE_CONFIGS,
 } from "../../lib/cncGuide";
 import { useI18n } from "../../lib/i18n";
 
@@ -27,6 +29,7 @@ const TABS = [
   { id: "threads", icon: Hexagon, labelKey: "guide.tab.threads", label: "Diş tablosu" },
   { id: "materials", icon: Layers3, labelKey: "guide.tab.materials", label: "Malzemeler" },
   { id: "tolerances", icon: Target, labelKey: "guide.tab.tolerances", label: "Toleranslar" },
+  { id: "axes", icon: Move3d, labelKey: "guide.tab.axes", label: "Torna eksenleri" },
 ];
 
 const Card = ({ title, sub, children, testId }) => (
@@ -95,12 +98,15 @@ function SpeedsTab() {
       sub={t("guide.speeds.sub", "Takım çapı ve malzemeye göre başlangıç değerleri")}
       testId="guide-speeds"
     >
-      <div className="segmented mb-3 grid-cols-2">
+      <div className="segmented mb-3 grid-cols-3">
         <button type="button" data-active={op === "mill"} onClick={() => setOp("mill")} data-testid="guide-op-mill">
           {t("guide.op.mill", "Freze")}
         </button>
         <button type="button" data-active={op === "drill"} onClick={() => setOp("drill")} data-testid="guide-op-drill">
           {t("guide.op.drill", "Matkap")}
+        </button>
+        <button type="button" data-active={op === "turn"} onClick={() => setOp("turn")} data-testid="guide-op-turn">
+          {t("guide.op.turn", "Torna")}
         </button>
       </div>
       <div className="segmented mb-4 grid-cols-2">
@@ -127,7 +133,9 @@ function SpeedsTab() {
 
       <div className={`grid gap-3 ${op === "mill" ? "grid-cols-2" : "grid-cols-1"}`}>
         <div>
-          <label className="label-tech mb-2 block">{t("guide.dia", "Takım çapı")}</label>
+          <label className="label-tech mb-2 block">
+            {op === "turn" ? t("guide.workDia", "İş parçası çapı") : t("guide.dia", "Takım çapı")}
+          </label>
           <div className="relative">
             <input type="number" inputMode="decimal" min="0.5" step="0.5" value={dia} onChange={(e) => setDia(e.target.value)} className="dim-input h-12 w-full rounded-lg px-4" data-testid="guide-dia" />
             <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 font-mono text-xs text-slate-500">mm</span>
@@ -319,6 +327,94 @@ function TolerancesTab() {
   );
 }
 
+
+// Torna eksenleri: şematik çizim + açıklama + tezgâh tipleri
+const AX = { X: "#2F6BFF", Z: "#F97316", C: "#10B981", Y: "#E11D48" };
+function LatheDiagram() {
+  const { t } = useI18n();
+  return (
+    <svg viewBox="0 0 340 210" className="h-auto w-full" role="img" aria-label={t("guide.axes.diagram", "Torna eksenleri şeması")}>
+      <defs>
+        {Object.entries(AX).map(([k, c]) => (
+          <marker key={k} id={`ah-${k}`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 0L10 5L0 10z" fill={c} />
+          </marker>
+        ))}
+      </defs>
+      {/* fener mili ekseni */}
+      <line x1="20" y1="120" x2="330" y2="120" stroke="currentColor" strokeOpacity=".25" strokeDasharray="6 5" />
+      {/* ayna */}
+      <rect x="30" y="72" width="34" height="96" rx="6" fill="currentColor" fillOpacity=".14" stroke="currentColor" strokeOpacity=".45" />
+      <rect x="62" y="92" width="14" height="10" rx="2" fill="currentColor" fillOpacity=".35" />
+      <rect x="62" y="138" width="14" height="10" rx="2" fill="currentColor" fillOpacity=".35" />
+      <text x="47" y="186" textAnchor="middle" fontSize="10" fill="currentColor" fillOpacity=".6">{t("guide.axes.chuck", "Ayna")}</text>
+      {/* iş parçası */}
+      <rect x="76" y="102" width="170" height="36" rx="3" fill="currentColor" fillOpacity=".08" stroke="currentColor" strokeOpacity=".55" />
+      <ellipse cx="246" cy="120" rx="6" ry="18" fill="currentColor" fillOpacity=".12" stroke="currentColor" strokeOpacity=".55" />
+      <text x="160" y="124" textAnchor="middle" fontSize="10" fill="currentColor" fillOpacity=".55">{t("guide.axes.work", "İş parçası")}</text>
+      {/* punta */}
+      <path d="M262 120 L282 110 L282 130 Z" fill="currentColor" fillOpacity=".35" />
+      <rect x="282" y="100" width="34" height="40" rx="6" fill="currentColor" fillOpacity=".14" stroke="currentColor" strokeOpacity=".45" />
+      <text x="299" y="160" textAnchor="middle" fontSize="10" fill="currentColor" fillOpacity=".6">{t("guide.axes.tail", "Punta")}</text>
+      {/* takım */}
+      <path d="M196 100 L208 84 L184 84 Z" fill="#334155" />
+      <rect x="186" y="54" width="20" height="30" rx="2" fill="currentColor" fillOpacity=".3" />
+      <text x="180" y="70" textAnchor="end" fontSize="10" fill="currentColor" fillOpacity=".6">{t("guide.axes.tool", "Takım")}</text>
+      {/* Z ekseni */}
+      <line x1="100" y1="34" x2="168" y2="34" stroke={AX.Z} strokeWidth="2.5" markerEnd="url(#ah-Z)" />
+      <text x="100" y="26" fontSize="11" fontWeight="700" fill={AX.Z}>+Z →</text>
+      {/* X ekseni */}
+      <line x1="236" y1="96" x2="236" y2="44" stroke={AX.X} strokeWidth="2.5" markerEnd="url(#ah-X)" />
+      <text x="242" y="48" fontSize="11" fontWeight="700" fill={AX.X}>+X</text>
+      {/* Y ekseni (X ve Z'ye dik, perspektif) */}
+      <line x1="262" y1="66" x2="296" y2="40" stroke={AX.Y} strokeWidth="2.5" markerEnd="url(#ah-Y)" />
+      <text x="300" y="40" fontSize="11" fontWeight="700" fill={AX.Y}>Y</text>
+      {/* C ekseni (Z etrafında dönüş) */}
+      <path d="M92 84 A 22 40 0 0 1 92 156" fill="none" stroke={AX.C} strokeWidth="2.5" markerEnd="url(#ah-C)" />
+      <text x="98" y="168" fontSize="11" fontWeight="700" fill={AX.C}>C</text>
+    </svg>
+  );
+}
+
+function AxesTab() {
+  const { t } = useI18n();
+  return (
+    <div className="space-y-4">
+      <Card title={t("guide.axes.title", "CNC torna eksenleri")} sub={t("guide.axes.sub", "ISO 841'e göre eksen yönleri")} testId="guide-axes">
+        <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-2 text-slate-300">
+          <LatheDiagram />
+        </div>
+        <div className="mt-3 space-y-2">
+          {LATHE_AXES.map(([ax, txt]) => (
+            <div key={ax} className="flex gap-3 rounded-xl border border-slate-800 bg-slate-900/50 px-3 py-2.5">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg font-mono text-sm font-bold text-white" style={{ background: AX[ax] }}>
+                {ax}
+              </span>
+              <span className="text-[12.5px] leading-relaxed text-slate-300">{t(`guide.axes.${ax}`, txt)}</span>
+            </div>
+          ))}
+        </div>
+      </Card>
+      <Card title={t("guide.axes.configs", "Tezgâh tipine göre yapılabilenler")} testId="guide-axes-configs">
+        <div className="space-y-2">
+          {LATHE_CONFIGS.map(([name, axes, can]) => (
+            <div key={name} className="rounded-xl border border-slate-800 bg-slate-900/50 px-3 py-2.5">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-sm font-bold text-slate-100">{name}</span>
+                <span className="font-mono text-[11.5px] font-semibold text-sky-400">{axes}</span>
+              </div>
+              <p className="mt-0.5 text-[12px] leading-relaxed text-slate-500">{can}</p>
+            </div>
+          ))}
+        </div>
+        <p className="mt-3 text-[11px] leading-relaxed text-slate-500">
+          {t("guide.axes.note", "Y ekseni her makinede tam düşey değildir; eğik kızaklı tornalarda X ve Z'ye dik yönde hareket eder. \"4 eksen\" bazı üreticilerde çift taretli (X1 Z1 X2 Z2) tezgâh anlamında kullanılır.")}
+        </p>
+      </Card>
+    </div>
+  );
+}
+
 export default function CncGuide({ onBack }) {
   const { t } = useI18n();
   const [tab, setTab] = useState("speeds");
@@ -365,6 +461,7 @@ export default function CncGuide({ onBack }) {
       {tab === "threads" && <ThreadsTab />}
       {tab === "materials" && <MaterialsTab />}
       {tab === "tolerances" && <TolerancesTab />}
+      {tab === "axes" && <AxesTab />}
     </div>
   );
 }

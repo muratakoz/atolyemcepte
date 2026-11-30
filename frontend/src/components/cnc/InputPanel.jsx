@@ -250,6 +250,11 @@ export default function InputPanel({
               )}
             </p>
           )}
+          {result?.isTurn && (result.chuckMm > 0 || result.cutoffMm > 0) && (
+            <p className="mt-1 text-[11px] text-slate-400" data-testid="turn-stock-note">
+              {t("allow.turnNote", "Ham boya ayna tutma payı ve kesme kalemi genişliği eklendi")}: +{formatNumber(result.chuckMm, 0)} + {formatNumber(result.cutoffMm, 0)} mm
+            </p>
+          )}
           <p className="mt-1 text-[11px] text-slate-500">
             {t("allow.hint", "Malzeme bedeli ham ölçü üzerinden hesaplanır. Genelde 2–3 mm yeterlidir.")}
           </p>

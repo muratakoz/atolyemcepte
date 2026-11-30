@@ -7,6 +7,9 @@ export const CUTTING_DATA = {
   aluminum: { vc: 300, fz: 0.06, drill: 0.02 },
   aluminum7075: { vc: 250, fz: 0.05, drill: 0.02 },
   steel: { vc: 140, fz: 0.04, drill: 0.015 },
+  steel1040: { vc: 160, fz: 0.04, drill: 0.015 },
+  freeCutting: { vc: 220, fz: 0.05, drill: 0.018 },
+  steel4140: { vc: 120, fz: 0.035, drill: 0.013 },
   stainless: { vc: 90, fz: 0.03, drill: 0.012 },
   stainless316: { vc: 80, fz: 0.03, drill: 0.012 },
   brass: { vc: 200, fz: 0.05, drill: 0.02 },
@@ -39,6 +42,12 @@ export function cuttingCalc({ materialKey, diameter, flutes, op = "mill", tool =
   const vcTable = (op === "drill" ? d.vc * 0.6 : d.vc) * tf;
   const vc = Number(vcOverride) > 0 ? Number(vcOverride) : vcTable;
   const rpm = (1000 * vc) / (Math.PI * D);
+  if (op === "turn") {
+    // Torna: D = iş parçası çapı, f = devir başı ilerleme (mm/dev)
+    const fTable = 0.2;
+    const f = Number(chipOverride) > 0 ? Number(chipOverride) : fTable;
+    return { vc, vcTable, rpm, feedPerRev: f, chipTable: fTable, feed: rpm * f };
+  }
   if (op === "drill") {
     const fTable = D * d.drill;
     const f = Number(chipOverride) > 0 ? Number(chipOverride) : fTable;
@@ -85,6 +94,9 @@ export const MATERIAL_NOTES = {
   aluminum: "Genel amaçlı, kolay işlenir. Talaş sıvanmasına karşı keskin ve parlak takım kullanın.",
   aluminum7075: "Yüksek mukavemetli; havacılık, kalıp ve fikstür parçaları. 6061'den daha iyi yüzey verir.",
   steel: "Orta karbonlu imalat çeliği. Isıl işlem görebilir; bol soğutma sıvısıyla işleyin.",
+  steel1040: "Genel makine parçaları, miller ve cıvatalar. Kolay işlenir, ısıl işlem görebilir.",
+  freeCutting: "Kükürt ve kurşun katkılı; talaşı kırılır, tornada çok hızlı işlenir. Seri torna parçaları için ilk tercih. Kaynak ve ısıl işleme uygun değildir.",
+  steel4140: "Krom-molibden ıslah çeliği; mil, dişli ve yüksek dayanımlı parçalar. 1050'den zor işlenir, ıslah edilmiş halde daha da sertleşir.",
   stainless: "İşlerken sertleşir. Düşük devir, sabit ve kesintisiz ilerleme; takımı yerinde bekletmeyin.",
   stainless316: "Gıda, kimya ve denizcilik için. 304'ten daha zor işlenir, takım ömrü kısadır.",
   brass: "Çok kolay işlenir, talaşı kırılır. Sıfır talaş açılı takım uygun; delerken matkap çekmesine dikkat.",
@@ -140,4 +152,18 @@ export const ROUGHNESS = [
   ["Ra 1,6", "İnce finiş, sızdırmazlık yüzeyleri"],
   ["Ra 0,8", "Taşlama, rulman yatakları"],
   ["Ra 0,4", "Hassas taşlama, honlama, parlatma"],
+];
+
+// Torna eksenleri ve tezgâh kabiliyetleri
+export const LATHE_AXES = [
+  ["Z", "Fener mili (iş mili) ekseni boyunca boyuna hareket. Aynaya doğru −Z, puntaya doğru +Z."],
+  ["X", "Takımın iş mili eksenine dik, çap yönündeki hareketi. Merkeze doğru −X, merkezden uzağa +X."],
+  ["C", "Aynanın (iş milinin) açısal olarak döndürülüp konumlanması. Canlı takımla alında ve çevrede delik, kanal açılır."],
+  ["Y", "X ve Z eksenlerine dik hareket. Merkez dışı delik, frezeleme ve düz yüzey tek bağlamada yapılır."],
+];
+export const LATHE_CONFIGS = [
+  ["2 eksen", "X · Z", "Dış/iç çap, alın, kanal, vida açma, eksenel delik"],
+  ["3 eksen", "X · Z · C", "Yukarıdakiler + canlı takımla alında ve çevrede delik, merkezden geçen kanal"],
+  ["4 eksen", "X · Z · C · Y", "Yukarıdakiler + merkez dışı delik, düz yüzey, kama kanalı"],
+  ["Çift taret", "X1 · Z1 · X2 · Z2", "İki takım aynı anda keser; seri üretimde süre kısalır"],
 ];

@@ -831,7 +831,7 @@ export default function CNCDashboard({ theme = "light", onThemeChange = () => {}
                   )}
                 </section>
 
-                <OperationsCard extra={cncExtra} setExtra={setCncExtra} result={result} onOpenSettings={() => setAdminOpen(true)} />
+                <OperationsCard extra={cncExtra} setExtra={setCncExtra} result={result} settings={settings} onOpenSettings={() => setAdminOpen(true)} />
                 <QualityCard
                   extra={cncExtra}
                   setExtra={setCncExtra}

@@ -227,11 +227,14 @@ export async function generateQuotePDF({
                 t("pdf.spec.ops", "İşlemler"),
                 Object.entries(result.featureBreakdown)
                   .filter(([, v]) => v.count > 0)
-                  .map(([k, v]) => `${v.count} ${tr(t(`feat.${k}`, k)).toLowerCase()}`)
+                  .map(([k, v]) => `${v.count} ${tr(t(result.isTurn ? `turn.${k}` : `feat.${k}`, k)).toLowerCase()}`)
                   .join(", "),
               ]]
             : []),
           ...(result.setups > 1 ? [[t("pdf.spec.setups", "Bağlama sayısı"), `${result.setups}`]] : []),
+          ...(result.isTurn
+            ? [[t("pdf.spec.process", "İşleme"), `${tr(t("proc.turn", "CNC Torna"))} · ${tr(t(`lathe.${result.latheType}`, result.latheType))}`]]
+            : []),
           ...(result.qcBreakdown && Object.values(result.qcBreakdown).some((v) => v.active)
             ? [[
                 t("pdf.spec.qc", "Kalite kontrol"),

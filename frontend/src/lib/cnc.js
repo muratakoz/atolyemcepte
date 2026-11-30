@@ -1,5 +1,6 @@
 // CNC Quoting calculation logic + material/tool catalog + localStorage persistence
 import { CONSTRUCTION_DEFAULT_PRICES } from "./constructionModules";
+import { CUTTING_DATA } from "./cncGuide";
 
 export const MATERIAL_CATEGORIES = {
   metals: "Metaller",
@@ -19,6 +20,9 @@ export const MATERIALS = {
   aluminum: { key: "aluminum", labelKey: "mat.aluminum", category: "metals", label: "Alüminyum 6061", shortLabel: "Alüminyum 6061", density: 2.7, machinability: 1.0, defaultPricePerKg: 180 },
   aluminum7075: { key: "aluminum7075", labelKey: "mat.aluminum7075", category: "metals", label: "Alüminyum 7075", shortLabel: "Alüminyum 7075", density: 2.81, machinability: 1.3, defaultPricePerKg: 320 },
   steel: { key: "steel", labelKey: "mat.steel", category: "metals", label: "İmalat Çeliği 1050", shortLabel: "İmalat Çeliği", density: 7.85, machinability: 2.2, defaultPricePerKg: 60 },
+  steel1040: { key: "steel1040", labelKey: "mat.steel1040", category: "metals", label: "Karbon Çeliği 1040", shortLabel: "Çelik 1040", density: 7.85, machinability: 2.0, defaultPricePerKg: 58 },
+  freeCutting: { key: "freeCutting", labelKey: "mat.freeCutting", category: "metals", label: "Otomat Çeliği (11SMnPb30)", shortLabel: "Otomat Çeliği", density: 7.85, machinability: 1.5, defaultPricePerKg: 65 },
+  steel4140: { key: "steel4140", labelKey: "mat.steel4140", category: "metals", label: "Islah Çeliği 4140 (42CrMo4)", shortLabel: "4140 Islah", density: 7.85, machinability: 2.8, defaultPricePerKg: 75 },
   stainless: { key: "stainless", labelKey: "mat.stainless", category: "metals", label: "Paslanmaz Çelik 304", shortLabel: "Paslanmaz 304", density: 8.0, machinability: 3.5, defaultPricePerKg: 220 },
   stainless316: { key: "stainless316", labelKey: "mat.stainless316", category: "metals", label: "Paslanmaz Çelik 316", shortLabel: "Paslanmaz 316", density: 8.02, machinability: 4.2, defaultPricePerKg: 290 },
   brass: { key: "brass", labelKey: "mat.brass", category: "metals", label: "Pirinç MS58", shortLabel: "Pirinç", density: 8.5, machinability: 0.8, defaultPricePerKg: 450 },
@@ -151,6 +155,25 @@ export const QC_OPTIONS = {
 };
 export const QC_KEYS = Object.keys(QC_OPTIONS);
 
+// --------------- TORNA ---------------
+// Torna tezgâh tipleri: eksen kabiliyeti ve saat ücreti çarpanı (tahmini, ayarlardan değişir)
+export const LATHE_TYPES = {
+  xz: { key: "xz", labelKey: "lathe.xz", label: "2 eksen (X-Z)", noteKey: "lathe.xz.note", note: "Sadece tornalama. Yan delik ve kama kanalı için parça frezeye gider.", rateMult: 1.0 },
+  c: { key: "c", labelKey: "lathe.c", label: "C eksenli (canlı takım)", noteKey: "lathe.c.note", note: "Alında ve çevrede delik, kanal aynı bağlamada yapılır.", rateMult: 1.2 },
+  y: { key: "y", labelKey: "lathe.y", label: "Y eksenli", noteKey: "lathe.y.note", note: "Merkez dışı delik ve düz yüzey de tek bağlamada yapılır.", rateMult: 1.4 },
+};
+export const LATHE_KEYS = Object.keys(LATHE_TYPES);
+// Torna işlemleri: süre alüminyumda (dk), malzemeye göre ölçeklenir. live: canlı takım gerektirir
+export const TURN_FEATURES = {
+  grooves: { key: "grooves", labelKey: "turn.grooves", label: "Kanal", defaultMin: 0.8 },
+  threads: { key: "threads", labelKey: "turn.threads", label: "Vida açma", defaultMin: 2.0 },
+  chamfers: { key: "chamfers", labelKey: "turn.chamfers", label: "Pah / Radyüs", defaultMin: 0.2 },
+  axialHoles: { key: "axialHoles", labelKey: "turn.axialHoles", label: "Eksenel delik", defaultMin: 1.0 },
+  crossHoles: { key: "crossHoles", labelKey: "turn.crossHoles", label: "Yan delik", defaultMin: 1.2, live: true },
+  flats: { key: "flats", labelKey: "turn.flats", label: "Kama kanalı / Düz yüzey", defaultMin: 3.0, live: true, needsY: true },
+};
+export const TURN_FEATURE_KEYS = Object.keys(TURN_FEATURES);
+
 export const DEFAULT_CNC_EXTRA = {
   shape: "block",
   diameter: "40",
@@ -162,10 +185,15 @@ export const DEFAULT_CNC_EXTRA = {
   tolerance: "general",
   surface: "ra32",
   qc: Object.fromEntries(QC_KEYS.map((k) => [k, false])),
+  process: "mill", // mill | turn (torna yalnız yuvarlak mil ve boruda)
+  latheType: "xz",
+  turnFeatures: Object.fromEntries(TURN_FEATURE_KEYS.map((k) => [k, ""])),
+  partOff: true, // parça kesme kalemiyle ayrılıyor
 };
 
 // Adet kademeleri (teklif tablosu)
 export const QUANTITY_TIERS = [1, 5, 10, 50, 100];
+
 
 // --------------- MAKINE PARKI ---------------
 export const DEFAULT_MACHINES = [
@@ -365,6 +393,17 @@ export const DEFAULT_SETTINGS = {
   featureMinutes: Object.fromEntries(CNC_FEATURE_KEYS.map((k) => [k, CNC_FEATURES[k].defaultMin])),
   qcCosts: Object.fromEntries(QC_KEYS.map((k) => [k, QC_OPTIONS[k].defaultCost])),
   toleranceMult: Object.fromEntries(TOLERANCE_KEYS.map((k) => [k, TOLERANCES[k].multiplier])),
+  // Torna
+  chuckMm: 15, // ayna tutma payı (mm)
+  cutoffMm: 3, // kesme kalemi genişliği (mm)
+  turnRoughAp: 2, // kaba paso derinliği (mm)
+  turnRoughF: 0.25, // kaba ilerleme (mm/dev)
+  turnFinishF: 0.1, // finiş ilerleme (mm/dev)
+  turnEfficiency: 0.6, // gerçek kesme oranı (yaklaşma, geri dönüş, takım değişimi)
+  maxRpm: 4000, // tezgâhın en yüksek devri
+  partOffMin: 0.8, // kesme süresi (alüminyumda, dk)
+  turnFeatureMinutes: Object.fromEntries(TURN_FEATURE_KEYS.map((k) => [k, TURN_FEATURES[k].defaultMin])),
+  latheRateMult: Object.fromEntries(LATHE_KEYS.map((k) => [k, LATHE_TYPES[k].rateMult])),
   surfaceMult: Object.fromEntries(SURFACE_KEYS.map((k) => [k, SURFACES[k].multiplier])),
   fasonDefaults: Object.fromEntries(
     FASON_KEYS.map((k) => [
@@ -453,6 +492,8 @@ export function loadSettings() {
       },
       qcCosts: { ...DEFAULT_SETTINGS.qcCosts, ...(parsed.qcCosts || {}) },
       toleranceMult: { ...DEFAULT_SETTINGS.toleranceMult, ...(parsed.toleranceMult || {}) },
+      turnFeatureMinutes: { ...DEFAULT_SETTINGS.turnFeatureMinutes, ...(parsed.turnFeatureMinutes || {}) },
+      latheRateMult: { ...DEFAULT_SETTINGS.latheRateMult, ...(parsed.latheRateMult || {}) },
       surfaceMult: { ...DEFAULT_SETTINGS.surfaceMult, ...(parsed.surfaceMult || {}) },
     };
   } catch {
@@ -490,6 +531,11 @@ export function calculateQuote({
 
   // Parça şekli: blok (L×G×Y), yuvarlak mil (Ø×L), boru (Ø dış, Ø iç, L)
   const shape = PART_SHAPES[ex.shape] ? ex.shape : "block";
+  // Torna yalnızca yuvarlak mil ve boruda
+  const isTurn = ex.process === "turn" && (shape === "round" || shape === "tube");
+  // Tornada ham boy: parça + alın payı + ayna tutma payı + kesme kalemi
+  const chuckMm = isTurn ? Math.max(Number(settings.chuckMm) || 0, 0) : 0;
+  const cutoffMm = isTurn && ex.partOff !== false ? Math.max(Number(settings.cutoffMm) || 0, 0) : 0;
   const D = Number(ex.diameter) || 0;
   const Di = Math.min(Number(ex.innerDiameter) || 0, Math.max(D - 0.1, 0));
   const a = Math.max(Number(ex.allowanceMm) || 0, 0); // talaş payı (her yüzey, mm)
@@ -500,13 +546,13 @@ export function calculateQuote({
   const f1 = (v) => (Math.round(v * 10) / 10).toLocaleString("tr-TR");
   if (shape === "round") {
     partVolMm3 = (Math.PI / 4) * D * D * L;
-    const sD = D + 2 * a, sL = L + 2 * a;
+    const sD = D + 2 * a, sL = isTurn ? L + a + chuckMm + cutoffMm : L + 2 * a;
     stockVolMm3 = (Math.PI / 4) * sD * sD * sL;
     dimsLabel = `Ø${f1(D)} × ${f1(L)} mm`;
     stockLabel = `Ø${f1(sD)} × ${f1(sL)} mm`;
   } else if (shape === "tube") {
     partVolMm3 = (Math.PI / 4) * (D * D - Di * Di) * L;
-    const sD = D + 2 * a, sDi = Math.max(Di - 2 * a, 0), sL = L + 2 * a;
+    const sD = D + 2 * a, sDi = Math.max(Di - 2 * a, 0), sL = isTurn ? L + a + chuckMm + cutoffMm : L + 2 * a;
     stockVolMm3 = (Math.PI / 4) * (sD * sD - sDi * sDi) * sL;
     dimsLabel = `Ø${f1(D)} / Ø${f1(Di)} × ${f1(L)} mm`;
     stockLabel = `Ø${f1(sD)} / Ø${f1(sDi)} × ${f1(sL)} mm`;
@@ -532,19 +578,65 @@ export function calculateQuote({
   const materialCost = rawMaterialCost + scrapCost;
 
   const baseSpeed = Number(settings.baseSpeed) || 1;
-  const baseMachiningMin =
+  let baseMachiningMin =
     volumeCm3 * material.machinability * complexity.multiplier * (1 / baseSpeed);
+
+  // ---- TORNA: kaba + finiş süresi geometriden hesaplanır ----
+  // Kaba: kaldırılacak hacim ÷ talaş kaldırma hızı (Q = Vc × ap × f)
+  // Finiş: yüzey uzunluğu ÷ (devir × ilerleme), devir tezgâhın üst sınırını aşamaz
+  let turning = null;
+  if (isTurn) {
+    const vcBase = (CUTTING_DATA[materialKey] && CUTTING_DATA[materialKey].vc) || 150 / material.machinability;
+    const ap = Math.max(Number(settings.turnRoughAp) || 2, 0.1);
+    const fR = Math.max(Number(settings.turnRoughF) || 0.25, 0.01);
+    const fF = Math.max(Number(settings.turnFinishF) || 0.1, 0.01);
+    const eff = Math.min(Math.max(Number(settings.turnEfficiency) || 0.6, 0.1), 1);
+    const maxRpm = Math.max(Number(settings.maxRpm) || 4000, 100);
+    const sD = D + 2 * a;
+    const sDi = shape === "tube" ? Math.max(Di - 2 * a, 0) : 0;
+    const cutLen = L + a; // alın payı dahil işlenen boy
+    const machinedStock = (Math.PI / 4) * (sD * sD - sDi * sDi) * cutLen;
+    const roughVolCm3 = Math.max(machinedStock - partVolMm3, 0) / 1000;
+    const q = vcBase * ap * fR * eff; // cm³/dk
+    const roughMin = q > 0 ? roughVolCm3 / q : 0;
+    const rpmAt = (d) => Math.min((1000 * vcBase * 1.2) / (Math.PI * Math.max(d, 1)), maxRpm);
+    const odMin = L / (rpmAt(D) * fF);
+    const faceMin = (D / 2) / (rpmAt(D * 0.6) * fF);
+    const idMin = shape === "tube" && Di > 0 ? L / (rpmAt(Di) * fF) : 0;
+    const finishMin = (odMin + faceMin + idMin) / eff;
+    turning = { vc: vcBase, roughVolCm3, roughMin, finishMin, rpm: rpmAt(D) };
+    baseMachiningMin = (roughMin + finishMin) * complexity.multiplier / baseSpeed;
+  }
 
   // İşlem detayları: delik, diş, cep, kanal, pah — malzemeye göre ölçeklenir
   const featMins = { ...DEFAULT_SETTINGS.featureMinutes, ...(settings.featureMinutes || {}) };
   const featureBreakdown = {};
   let featureTimeMin = 0;
-  CNC_FEATURE_KEYS.forEach((k) => {
-    const count = Math.max(Math.floor(Number(ex.features?.[k]) || 0), 0);
-    const per = (Number(featMins[k]) || 0) * material.machinability / baseSpeed;
-    featureBreakdown[k] = { count, minutes: count * per };
-    featureTimeMin += count * per;
-  });
+  const latheType = LATHE_TYPES[ex.latheType] ? ex.latheType : "xz";
+  let liveOnMill = 0; // 2 eksen tornada canlı takım işi → frezede ek bağlama
+  if (isTurn) {
+    const tMins = { ...DEFAULT_SETTINGS.turnFeatureMinutes, ...(settings.turnFeatureMinutes || {}) };
+    TURN_FEATURE_KEYS.forEach((k) => {
+      const count = Math.max(Math.floor(Number(ex.turnFeatures?.[k]) || 0), 0);
+      const per = (Number(tMins[k]) || 0) * material.machinability / baseSpeed;
+      featureBreakdown[k] = { count, minutes: count * per };
+      featureTimeMin += count * per;
+      const f = TURN_FEATURES[k];
+      if (count > 0 && f.live && (latheType === "xz" || (f.needsY && latheType === "c"))) liveOnMill += 1;
+    });
+    if (ex.partOff !== false) {
+      const per = (Number(settings.partOffMin) || 0) * material.machinability / baseSpeed;
+      featureBreakdown.partOff = { count: 1, minutes: per };
+      featureTimeMin += per;
+    }
+  } else {
+    CNC_FEATURE_KEYS.forEach((k) => {
+      const count = Math.max(Math.floor(Number(ex.features?.[k]) || 0), 0);
+      const per = (Number(featMins[k]) || 0) * material.machinability / baseSpeed;
+      featureBreakdown[k] = { count, minutes: count * per };
+      featureTimeMin += count * per;
+    });
+  }
 
   // Tolerans ve yüzey kalitesi süreyi uzatır
   const tolerance = TOLERANCES[ex.tolerance] || TOLERANCES.general;
@@ -554,7 +646,10 @@ export function calculateQuote({
   const qualityMult = tolMult * surfMult;
 
   // Bağlama sayısı: her ek bağlama parça başına söküp-takma süresi ekler
-  const setups = Math.max(Math.floor(Number(ex.setups) || 1), 1);
+  const userSetups = Math.max(Math.floor(Number(ex.setups) || 1), 1);
+  // 2 eksen tornada canlı takım gerektiren işler frezede ayrı bağlamada yapılır
+  const autoSetups = liveOnMill > 0 ? 1 : 0;
+  const setups = userSetups + autoSetups;
   const extraSetups = setups - 1;
   const handlingMin = extraSetups * (Number(settings.handlingMinPerSetup) || 0);
 
@@ -567,8 +662,11 @@ export function calculateQuote({
       : DEFAULT_MACHINES;
   const machine =
     machines.find((m) => m.id === selectedMachineId) || machines[0];
+  const latheRateMult = isTurn
+    ? Number(settings.latheRateMult?.[latheType]) || LATHE_TYPES[latheType].rateMult
+    : 1;
   const hourlyRate =
-    Number(machine?.hourlyRate) || Number(settings.machineHourlyRate) || 650;
+    (Number(machine?.hourlyRate) || Number(settings.machineHourlyRate) || 650) * latheRateMult;
   const minuteRate = advancedMode
     ? Number(settings.machineMinuteRate) || hourlyRate / 60
     : hourlyRate / 60;
@@ -697,6 +795,13 @@ export function calculateQuote({
     partWeightKg,
     baseMachiningMin,
     featureTimeMin,
+    isTurn,
+    turning,
+    latheType,
+    latheRateMult,
+    autoSetups,
+    chuckMm,
+    cutoffMm,
     featureBreakdown,
     handlingMin,
     setups,

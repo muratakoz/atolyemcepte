@@ -15,6 +15,8 @@ import {
   Minus,
   Plus,
   Info,
+  Disc3,
+  Scissors,
 } from "lucide-react";
 import { Switch } from "../ui/switch";
 import {
@@ -24,9 +26,21 @@ import {
   SURFACES,
   QC_OPTIONS,
   QC_KEYS,
+  LATHE_TYPES,
+  TURN_FEATURES,
+  TURN_FEATURE_KEYS,
   formatNumber,
 } from "../../lib/cnc";
 import { useI18n } from "../../lib/i18n";
+
+const TURN_ICONS = {
+  grooves: RectangleHorizontal,
+  threads: Hexagon,
+  chamfers: Triangle,
+  axialHoles: CircleDot,
+  crossHoles: CircleDot,
+  flats: Square,
+};
 
 const FEATURE_ICONS = {
   holes: CircleDot,
@@ -118,8 +132,10 @@ function Counter({ value, onChange, min = 0, testId }) {
   );
 }
 
-export function OperationsCard({ extra, setExtra, result, onOpenSettings }) {
+export function OperationsCard({ extra, setExtra, result, settings, onOpenSettings }) {
   const { t } = useI18n();
+  const canTurn = extra.shape === "round" || extra.shape === "tube";
+  const isTurn = canTurn && extra.process === "turn";
   const setFeature = (k, v) =>
     setExtra((p) => ({ ...p, features: { ...(p.features || {}), [k]: v } }));
   return (
@@ -127,30 +143,111 @@ export function OperationsCard({ extra, setExtra, result, onOpenSettings }) {
       <Header
         icon={Wrench}
         title={t("ops.title", "İşlem detayları")}
-        sub={t("ops.sub", "Delik, diş, cep ve bağlama sayısıyla daha doğru süre")}
+        sub={
+          isTurn
+            ? t("ops.sub.turn", "Kaba ve finiş süresi ölçüden hesaplanır; kanal, vida ve delikleri ekleyin")
+            : t("ops.sub", "Delik, diş, cep ve bağlama sayısıyla daha doğru süre")
+        }
         tag={`05 · ${t("ops.tag", "Operasyon")}`}
       />
 
+      {canTurn && (
+        <div className="segmented mb-4 grid-cols-2" data-testid="process-segmented">
+          <button type="button" data-active={!isTurn} onClick={() => setExtra((p) => ({ ...p, process: "mill" }))} data-testid="process-mill">
+            <Wrench className="h-4 w-4" />
+            <span>{t("proc.mill", "CNC Freze")}</span>
+          </button>
+          <button type="button" data-active={isTurn} onClick={() => setExtra((p) => ({ ...p, process: "turn" }))} data-testid="process-turn">
+            <Disc3 className="h-4 w-4" />
+            <span>{t("proc.turn", "CNC Torna")}</span>
+          </button>
+        </div>
+      )}
+
+      {isTurn && (
+        <>
+          <div className="mb-2 text-xs font-semibold text-slate-300">{t("lathe.title", "Tezgâh tipi")}</div>
+          <div className="mb-4 grid grid-cols-1 gap-2" data-testid="lathe-types">
+            {Object.values(LATHE_TYPES).map((lt) => {
+              const on = (extra.latheType || "xz") === lt.key;
+              return (
+                <button
+                  key={lt.key}
+                  type="button"
+                  onClick={() => setExtra((p) => ({ ...p, latheType: lt.key }))}
+                  className={`rounded-xl border px-3 py-2.5 text-left transition-colors ${
+                    on ? "border-sky-500/60 bg-sky-500/10" : "border-slate-800 bg-slate-900/50"
+                  }`}
+                  data-testid={`lathe-${lt.key}`}
+                >
+                  <span className={`block text-sm font-semibold ${on ? "text-sky-400" : "text-slate-100"}`}>
+                    {t(lt.labelKey, lt.label)}
+                    <span className="ml-2 font-mono text-[11px] font-normal text-slate-500">
+                      ×{Number(settings?.latheRateMult?.[lt.key]) || lt.rateMult} {t("lathe.rate", "saat ücreti")}
+                    </span>
+                  </span>
+                  <span className="mt-0.5 block text-[11.5px] leading-snug text-slate-500">{t(lt.noteKey, lt.note)}</span>
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
+
       <div className="divide-y divide-slate-800/70 rounded-xl border border-slate-800 bg-slate-900/40">
-        {CNC_FEATURE_KEYS.map((k) => {
-          const f = CNC_FEATURES[k];
-          const Icon = FEATURE_ICONS[k] || CircleDot;
+        {(isTurn ? TURN_FEATURE_KEYS : CNC_FEATURE_KEYS).map((k) => {
+          const f = isTurn ? TURN_FEATURES[k] : CNC_FEATURES[k];
+          const Icon = (isTurn ? TURN_ICONS[k] : FEATURE_ICONS[k]) || CircleDot;
           const fb = result?.featureBreakdown?.[k];
+          const val = isTurn ? extra.turnFeatures?.[k] : extra.features?.[k];
+          const lt = extra.latheType || "xz";
+          const offTurret = isTurn && f.live && (lt === "xz" || (f.needsY && lt === "c"));
           return (
             <div key={k} className="flex items-center gap-3 px-3 py-2.5" data-testid={`feature-row-${k}`}>
               <Icon className="h-4 w-4 shrink-0 text-sky-400" />
               <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-semibold text-slate-100">{t(f.labelKey, f.label)}</div>
-                <div className="truncate text-[11px] text-slate-500">
-                  {fb && fb.count > 0
+                <div className="text-sm font-semibold leading-tight text-slate-100">{t(f.labelKey, f.label)}</div>
+                <div className={`mt-0.5 text-[11px] leading-snug ${offTurret && Number(val) > 0 ? "font-semibold text-orange-500" : "text-slate-500"}`}>
+                  {offTurret && Number(val) > 0
+                    ? t("turn.offTurret", "Bu tezgâhta yapılamaz → frezede +1 bağlama")
+                    : fb && fb.count > 0
                     ? `≈ ${formatNumber(fb.minutes, 1)} ${t("unit.min", "dk")}`
+                    : isTurn && f.live
+                    ? t(f.needsY ? "turn.needsY" : "turn.needsC", f.needsY ? "Y eksen veya freze gerekir" : "Canlı takım (C ekseni) gerekir")
                     : t(`${f.labelKey}.hint`, "")}
                 </div>
               </div>
-              <Counter value={extra.features?.[k] ?? ""} onChange={(v) => setFeature(k, v)} testId={`feature-${k}`} />
+              <Counter
+                value={val ?? ""}
+                onChange={(v) =>
+                  setExtra((p) =>
+                    isTurn
+                      ? { ...p, turnFeatures: { ...(p.turnFeatures || {}), [k]: v } }
+                      : { ...p, features: { ...(p.features || {}), [k]: v } },
+                  )
+                }
+                testId={`feature-${k}`}
+              />
             </div>
           );
         })}
+        {isTurn && (
+          <label className="flex cursor-pointer items-center gap-3 px-3 py-2.5" data-testid="partoff-row">
+            <Scissors className="h-4 w-4 shrink-0 text-sky-400" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold text-slate-100">{t("turn.partOff", "Kesme ile ayırma")}</span>
+              <span className="block text-[11px] text-slate-500">
+                {t("turn.partOff.hint", "Parça çubuktan kesme kalemiyle ayrılır")}
+              </span>
+            </span>
+            <Switch
+              checked={extra.partOff !== false}
+              onCheckedChange={(v) => setExtra((p) => ({ ...p, partOff: v }))}
+              className="data-[state=checked]:bg-sky-500"
+              data-testid="partoff-toggle"
+            />
+          </label>
+        )}
       </div>
 
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -188,10 +285,24 @@ export function OperationsCard({ extra, setExtra, result, onOpenSettings }) {
 
       {result && (
         <p className="mt-4 rounded-lg border border-sky-500/20 bg-sky-500/5 px-3 py-2 font-mono text-[11px] leading-relaxed text-slate-400" data-testid="ops-summary">
-          {t("ops.sum.base", "Talaş kaldırma")} {formatNumber(result.baseMachiningMin, 1)} +{" "}
+          {result.turning ? (
+            <>
+              {t("ops.sum.rough", "Kaba")} {formatNumber(result.turning.roughMin, 1)} + {t("ops.sum.finish", "finiş")}{" "}
+              {formatNumber(result.turning.finishMin, 1)}
+              {result.baseMachiningMin !== result.turning.roughMin + result.turning.finishMin && (
+                <> ({t("ops.sum.complexity", "karmaşıklık dahil")} {formatNumber(result.baseMachiningMin, 1)})</>
+              )}{" "}
+              +{" "}
+            </>
+          ) : (
+            <>
+              {t("ops.sum.base", "Talaş kaldırma")} {formatNumber(result.baseMachiningMin, 1)} +{" "}
+            </>
+          )}
           {t("ops.sum.features", "işlemler")} {formatNumber(result.featureTimeMin, 1)}
           {result.qualityMult !== 1 && <> × {t("ops.sum.quality", "kalite")} {formatNumber(result.qualityMult, 2)}</>}
           {result.handlingMin > 0 && <> + {t("ops.sum.handling", "bağlama")} {formatNumber(result.handlingMin, 1)}</>}
+          {result.autoSetups > 0 && <> ({t("ops.sum.autoSetup", "frezede +1 bağlama eklendi")})</>}
           {" = "}
           <b className="text-slate-50">
             {formatNumber(result.machiningTimeMin, 1)} {t("unit.min", "dk")}

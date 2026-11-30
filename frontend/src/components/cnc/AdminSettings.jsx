@@ -54,6 +54,10 @@ import {
   TOLERANCE_KEYS,
   SURFACES,
   SURFACE_KEYS,
+  TURN_FEATURES,
+  TURN_FEATURE_KEYS,
+  LATHE_TYPES,
+  LATHE_KEYS,
 } from "../../lib/cnc";
 import { useI18n } from "../../lib/i18n";
 import { toast } from "sonner";
@@ -619,6 +623,62 @@ export default function AdminSettings({
                 onChange={(v) => setLocal((s) => ({ ...s, handlingMinPerSetup: v }))}
                 testId="handling-min"
               />
+            </MiniGroup>
+
+            <MiniGroup title={t("admin.turn.stock", "Torna: ham malzeme ve kesme")}>
+              {[
+                ["chuckMm", t("admin.turn.chuck", "Ayna tutma payı"), "mm", "1"],
+                ["cutoffMm", t("admin.turn.cutoff", "Kesme kalemi genişliği"), "mm", "0.5"],
+                ["turnRoughAp", t("admin.turn.ap", "Kaba paso derinliği"), "mm", "0.1"],
+                ["turnRoughF", t("admin.turn.fR", "Kaba ilerleme"), "mm/dev", "0.01"],
+                ["turnFinishF", t("admin.turn.fF", "Finiş ilerleme"), "mm/dev", "0.01"],
+                ["turnEfficiency", t("admin.turn.eff", "Gerçek kesme oranı (0–1)"), "", "0.05"],
+                ["maxRpm", t("admin.turn.maxRpm", "Tezgâhın en yüksek devri"), "dev/dk", "100"],
+                ["partOffMin", t("admin.turn.partOff", "Kesme süresi (alüminyumda)"), t("unit.min", "dk"), "0.1"],
+              ].map(([k, label, suf, step]) => (
+                <MiniField
+                  key={k}
+                  label={label}
+                  step={step}
+                  suffix={suf}
+                  value={local[k] ?? DEFAULT_SETTINGS[k]}
+                  onChange={(v) => setLocal((s) => ({ ...s, [k]: v }))}
+                  testId={`turn-${k}`}
+                />
+              ))}
+            </MiniGroup>
+
+            <MiniGroup title={t("admin.turn.features", "Torna: işlem başı süre (alüminyumda)")}>
+              {TURN_FEATURE_KEYS.map((k) => (
+                <MiniField
+                  key={k}
+                  label={t(TURN_FEATURES[k].labelKey, TURN_FEATURES[k].label)}
+                  step="0.1"
+                  suffix={t("unit.min", "dk")}
+                  value={local.turnFeatureMinutes?.[k] ?? TURN_FEATURES[k].defaultMin}
+                  onChange={(v) =>
+                    setLocal((s) => ({ ...s, turnFeatureMinutes: { ...(s.turnFeatureMinutes || {}), [k]: v } }))
+                  }
+                  testId={`turn-min-${k}`}
+                />
+              ))}
+            </MiniGroup>
+
+            <MiniGroup title={t("admin.turn.rate", "Torna tezgâh tipi: saat ücreti çarpanı")}>
+              {LATHE_KEYS.map((k) => (
+                <MiniField
+                  key={k}
+                  label={t(LATHE_TYPES[k].labelKey, LATHE_TYPES[k].label)}
+                  step="0.05"
+                  min="0.5"
+                  suffix="×"
+                  value={local.latheRateMult?.[k] ?? LATHE_TYPES[k].rateMult}
+                  onChange={(v) =>
+                    setLocal((s) => ({ ...s, latheRateMult: { ...(s.latheRateMult || {}), [k]: v } }))
+                  }
+                  testId={`lathe-mult-${k}`}
+                />
+              ))}
             </MiniGroup>
 
             <MiniGroup title={t("admin.cncOps.qc", "Kalite kontrol ücretleri")}>
