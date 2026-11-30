@@ -850,21 +850,7 @@ export function calculate3DPrintQuote({
 
   // Setup (kalibre/print hazırlama) — adete bölünür
   const qty = Math.max(Math.floor(Number(quantity) || 1), 1);
-  // Tek seferlik giderler: setup + CAM programlama + ek bağlama hazırlığı + kalite kontrol
-  const baseSetupCost = Number(settings.setupCost) || 0;
-  const camMinutes = Math.max(Number(ex.camMinutes) || 0, 0);
-  const camCost = (camMinutes / 60) * (Number(settings.camHourlyRate) || 0);
-  const fixtureCost = extraSetups * (Number(settings.fixtureMinPerSetup) || 0) * minuteRate;
-  const qcCosts = { ...DEFAULT_SETTINGS.qcCosts, ...(settings.qcCosts || {}) };
-  const qcBreakdown = {};
-  let qcCost = 0;
-  QC_KEYS.forEach((k) => {
-    const on = !!ex.qc?.[k];
-    const cost = on ? Number(qcCosts[k]) || 0 : 0;
-    qcBreakdown[k] = { active: on, cost };
-    qcCost += cost;
-  });
-  const setupCostTotal = baseSetupCost + camCost + fixtureCost + qcCost;
+  const setupCostTotal = Number(settings.setupCost) || 0;
   const setupCostPerUnit = setupCostTotal / qty;
 
   const productionCost =
@@ -1046,21 +1032,7 @@ export function calculateLaserQuote({
 
   // Setup (programlama / nest hazırlama) — adete bölünür
   const qty = Math.max(Math.floor(Number(quantity) || 1), 1);
-  // Tek seferlik giderler: setup + CAM programlama + ek bağlama hazırlığı + kalite kontrol
-  const baseSetupCost = Number(settings.setupCost) || 0;
-  const camMinutes = Math.max(Number(ex.camMinutes) || 0, 0);
-  const camCost = (camMinutes / 60) * (Number(settings.camHourlyRate) || 0);
-  const fixtureCost = extraSetups * (Number(settings.fixtureMinPerSetup) || 0) * minuteRate;
-  const qcCosts = { ...DEFAULT_SETTINGS.qcCosts, ...(settings.qcCosts || {}) };
-  const qcBreakdown = {};
-  let qcCost = 0;
-  QC_KEYS.forEach((k) => {
-    const on = !!ex.qc?.[k];
-    const cost = on ? Number(qcCosts[k]) || 0 : 0;
-    qcBreakdown[k] = { active: on, cost };
-    qcCost += cost;
-  });
-  const setupCostTotal = baseSetupCost + camCost + fixtureCost + qcCost;
+  const setupCostTotal = Number(settings.setupCost) || 0;
   const setupCostPerUnit = setupCostTotal / qty;
 
   const productionCost =
